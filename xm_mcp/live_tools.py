@@ -1,13 +1,22 @@
 """MCP client for one XM window on the same Windows account and library."""
 from base64 import b64decode
+from contextvars import ContextVar
 import time
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import Image
 
 from . import workflow
 from .editing import Patch, apply_patch, check_existing, difference
 from mainapp.xm_control import channel, documents
+
+
+cancellation = ContextVar("xm_cancellation", default=None)
+
+
+def cancelled():
+    token = cancellation.get()
+    return token is not None and token.is_set()
 
 
 def call(method, **args):
@@ -80,27 +89,56 @@ def xm_run_status(name: str) -> dict[str, Any]:
     return call("run_status", name=name)
 
 
-def xm_run_workflow(name: str, revision: str, wait_ms: int = 0) -> dict[str, Any]:
+def xm_run_workflow(name: str, revision: str, wait_ms: int = 0, breakpoints: list[int] | None = None,
+                    run_timeout_ms: int = 0) -> dict[str, Any]:
     """仅在用户要求实际执行时启动已保存的指定版本。遵守热键模式和本机授权。
 
-    wait_ms 为可选观察时长（0 到 10000）。观察结束不会自动停止，仍活动时可继续查询或停止。
+    wait_ms 仅观察（0 到 10000）。直接启动可设 breakpoints 节点列表和 run_timeout_ms 硬时限
+    （0 不限，最长 600000）。断点前暂停，查询 debug.waiting 后单步或继续。
     """
     if not 0 <= wait_ms <= 10000:
         raise ValueError("wait_ms 应在 0 到 10000 之间。")
     doc = documents.read(workflow.library(), name, revision)
     warnings = check_existing(name, doc.graph)
-    result = call("run", name=name, revision=revision, timeout_ms=60000)
+    options = {}
+    if breakpoints:
+        options["breakpoints"] = breakpoints
+    if run_timeout_ms:
+        options["run_timeout_ms"] = run_timeout_ms
+    if cancelled():
+        raise RuntimeError("请求已取消。")
+    result = call("run", name=name, revision=revision, timeout_ms=60000, **options)
     result["warnings"].extend(warnings)
     deadline = time.monotonic() + wait_ms / 1000
-    while result["active"] and not result["armed"] and time.monotonic() < deadline:
+    while result["active"] and not result["armed"] and time.monotonic() < deadline and not cancelled():
         time.sleep(min(0.05, max(0, deadline - time.monotonic())))
         state = xm_run_status(name)
         if state["session_id"] != result["session_id"]:
             raise ValueError("已有其他会话启动，请重新确认最新运行状态。")
         result.update(state)
+        if (state.get("debug") or {}).get("waiting"):
+            break
     return result
 
 
 def xm_stop_workflow(name: str, session_id: str = "") -> dict[str, Any]:
     """停止指定工作流或取消热键等待。已知 session_id 时传入，避免误停后续运行。"""
     return call("stop", name=name, session_id=session_id)
+
+
+def xm_run_logs(name: str, session_id: str = "", after: int = 0, limit: int = 100,
+                kind: str = "", node_id: str = "") -> dict[str, Any]:
+    """读取本次编辑器内存日志。用 session_id 限定会话，after 传上次 next_cursor，limit 为 1 至 200。
+
+    可筛选 node_id 或 kind，如 error、state、node_finished、edge_traversed、node_elapsed。
+    """
+    return call("logs", name=name, session_id=session_id, after=after, limit=limit, kind=kind, node_id=node_id)
+
+
+def xm_debug_control(name: str, session_id: str, action: Literal["pause", "resume", "step", "breakpoints"],
+                     node_ids: list[int] | None = None) -> dict[str, Any]:
+    """控制 MCP 直接启动的会话。下张卡前暂停、继续、单步放行一个等待卡片或替换断点列表。
+
+    动作执行中不会强制打断。等待超过 120 秒将取消会话，暂停期间计时仍继续。
+    """
+    return call("debug_control", name=name, session_id=session_id, action=action, node_ids=node_ids or [])

@@ -77,7 +77,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:102",
+            "source": "XM源码/mainapp/script_engine/manager.py:101",
             "fallback": "直接启动"
           },
           {

@@ -186,9 +186,9 @@
   ],
   "notes": [
     {
-      "status": "仅源码确认",
+      "status": "已验证",
       "scope": "循环终止通知",
-      "detail": "终止命中后的 _emit 调用传入 node_id，但函数只收 node 参数。通知可能丢失，场景 12 按实际循环轮数验证退出。",
+      "detail": "引擎使用节点对象发送终止事件，场景 12 核对终止通知与实际循环轮数。",
       "sources": [
         "XM源码/mainapp/script_engine/session.py:1134",
         "XM源码/mainapp/script_engine/session.py:1360"

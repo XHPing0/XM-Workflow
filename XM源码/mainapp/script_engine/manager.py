@@ -76,9 +76,6 @@ class EngineManager:
         register_release_hook(self._release_hook)
         install_process_guards()
 
-
-
-
         self.pre_start_check: Optional[Callable[[str, Any], bool]] = None
         self._monitor.start()
 
@@ -94,6 +91,8 @@ class EngineManager:
         script_name: str,
         script_dir: str = "",
         progress_callback: Optional[Callable[[int, int], Any]] = None,
+        *,
+        before_node: Optional[Callable] = None,
     ) -> Optional[ScriptSession]:
         plan = compile_workflow(snapshot, script_name, script_dir)
         start = plan.node(plan.start_node_id or "")
@@ -106,6 +105,7 @@ class EngineManager:
             return None
         session, record = self._reserve_run_slot(plan)
         try:
+            session.before_node = before_node
             session.start()
         except Exception:
             self._release_slot_after_failure(record)

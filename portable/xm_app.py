@@ -69,6 +69,16 @@ def main():
     install_yolo_parallel()
 
     class XMWindow(MainWindow):
+        def _on_engine_event(self, event):
+            controls = getattr(self, "_xm_controls", None)
+            if (controls is not None and event.kind == "error" and event.state == "FAILED"
+                    and event.session_id in controls.runs):
+                # A modal error would stall an unattended debug pass. Keep the
+                # message visible and let the normal final state unlock the UI.
+                self.status.showMessage(f"MCP 运行失败：{event.message}", 12000)
+                return
+            super()._on_engine_event(event)
+
         def dispose(self):
             # Unload QML while the linked Python scene and models are still valid.
             from PySide6.QtCore import QEvent, QUrl

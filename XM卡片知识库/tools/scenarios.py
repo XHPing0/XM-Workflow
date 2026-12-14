@@ -266,7 +266,8 @@ def simulate(plan, spec, scratch):
         [members] = [d['members'] for d in details if 'members' in d]
         require(members[1]['details']['milliseconds'] == spec['member_delay'], ctx)
     if 'termination' in spec:
-        # XM 2.0.0 stores the hit but its event emitter may silently drop loop_terminated.
+        require(any(e.kind == 'loop_terminated' and e.details.get('terminated_by') == '3'
+                    for e in events) == spec['termination'], ctx)
         require(service.calls['3'] >= 2, ctx)  # Background probe and final condition.
         waits = sum('members' in d for d in details)
         require(1 <= waits < 7 if spec['termination'] else waits == 7, ctx)

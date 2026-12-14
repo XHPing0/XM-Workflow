@@ -1,1 +1,1 @@
-"""Local MCP tools for authoring new XM workflows."""
+"""XM workflow authoring, versioned editing, live control and diagnostics."""

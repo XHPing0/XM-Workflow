@@ -207,6 +207,13 @@ class Canvas:
             cached = self.window.scripts.get(name)
             if not cached or not self.window._data_equal(cached, doc.graph):
                 raise ValueError("原文件已在外部变化，请先在 XM 中核对或另存。")
+            # GraphScene serializes only native fields. Do not silently discard
+            # extension metadata that was never represented on the visible canvas.
+            if (doc.graph.keys() - graph.keys() or doc.graph.get("settings", {}) != graph.get("settings", {})
+                    or any(n.keys() - {"id", "type", "x", "y", "params", "workflow", "card_id",
+                                       "display_name", "annotation"} for n in doc.graph["nodes"])
+                    or any(e.keys() - {"from", "to", "params"} for e in doc.graph["edges"])):
+                raise ValueError("原文件有画布不能保留的额外字段，请改用文件补丁或另存。")
             result = documents.commit(self.root, name, revision, graph)
         self._mark_saved(name, graph)
         return {**result, "canvas_revision": self.version(graph)}

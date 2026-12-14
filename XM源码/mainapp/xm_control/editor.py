@@ -4,12 +4,15 @@ from __future__ import annotations
 import os
 import threading
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import QMenu, QToolButton
 
 from mainapp.zujian import run_prechecks
+from diaoyong.server_config import APP_VERSION
 from . import channel, documents
 from .canvas import Canvas
+from .stepping import StepGate
+from .trace import Trace
 
 
 def external_actions(graph):
@@ -39,6 +42,15 @@ class Controls(QObject):
         self.execution = execution
         self._lock = threading.Lock()
         self.sessions = {}
+        self.trace = Trace()
+        self.runs = {}
+        self.gate = None
+        self.gate_session = ""
+        self.deadline = QTimer(self)
+        self.deadline.setTimerType(Qt.PreciseTimer)
+        self.deadline.setSingleShot(True)
+        self.deadline.timeout.connect(self._timeout)
+        self.timed_run = None
         self.listener = channel.Listener(self.root, self.dispatch, self)
         self.manager.subscribe(self.observe)
         self.button = QToolButton(window.status)
@@ -55,6 +67,9 @@ class Controls(QObject):
         self.external.toggled.connect(self._refresh)
         self.button.setMenu(menu)
         window.status.addPermanentWidget(self.button)
+        self.indicator = QTimer(self)
+        self.indicator.timeout.connect(self._pause_indicator)
+        self.indicator.start(250)
         self._refresh()
 
     def _refresh(self):
@@ -69,6 +84,14 @@ class Controls(QObject):
         self.button.setText(text)
         self.button.setToolTip("本机 MCP 画布控制。默认仅允许纯延迟测试。授权外部操作后可触发识别、键鼠和系统动作，退出后重置。")
 
+    def _pause_indicator(self):
+        if self.gate is None:
+            return
+        state = self.gate.snapshot()
+        if state["waiting"]:
+            self.window.status.showMessage("MCP 断点暂停，等待卡片 " + ", ".join(state["waiting"]) +
+                                           "。可单步、继续或停止。", 600)
+
     def observe(self, event):
         if not event.script_name:
             return
@@ -77,9 +100,11 @@ class Controls(QObject):
                 self.sessions[event.script_name] = ""
             elif event.session_id:
                 self.sessions[event.script_name] = event.session_id
+        self.trace.observe(event)
 
     def status(self):
-        return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(),
+        return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
+                "debugging": self.execution,
                 "enabled": self.enabled.isChecked(), "execution": self.execution,
                 "external_actions": self.external.isChecked(),
                 "active": list(self.manager.active_scripts()) if self.enabled.isChecked() else [],
@@ -89,10 +114,15 @@ class Controls(QObject):
         documents.validate_name(name)
         with self._lock:
             session_id = self.sessions.get(name, "")
+        active = self.manager.is_active(name)
+        run = self.runs.get(session_id, {})
+        debug = self.gate.snapshot() if self.gate is not None and self.gate_session == session_id else None
+        if debug and not active:
+            debug["paused"] = False
         return {"name": name, "session_id": session_id, "state": self.manager.state(name),
-                "active": self.manager.is_active(name)}
+                "active": active, "debug": debug, "timed_out": run.get("timed_out", False)}
 
-    def run(self, name, revision):
+    def run(self, name, revision, breakpoints=None, run_timeout_ms=0):
         if not self.execution:
             raise ValueError("源码编辑模式不支持运行，请启动便携版。")
         self.canvas.require_idle()
@@ -103,6 +133,13 @@ class Controls(QObject):
         if self.canvas.name == name and not self.window._workflow_matches_saved(name):
             raise ValueError("当前画布有未保存的改动，请先核对。")
         self.canvas._check_cache(name)
+        gate = StepGate(doc.graph, breakpoints or [])
+        if not 0 <= run_timeout_ms <= 600000:
+            raise ValueError("运行时限应在 0 至 600000 毫秒。")
+        direct = any(n["type"] == "启停" and n.get("params", {}).get("启停控制") == "直接启动"
+                     for n in doc.graph["nodes"])
+        if not direct and (breakpoints or run_timeout_ms):
+            raise ValueError("断点和自动限时只支持直接启动模式。")
         actions = external_actions(doc.graph)
         if actions and not self.external.isChecked():
             raise ValueError("此工作流含外部操作（" + "、".join(actions) +
@@ -116,15 +153,43 @@ class Controls(QObject):
             raise ValueError(run_prechecks.format_elevation_problems(elevation, "zh_CN"))
         self.window._engine_lock_canvas(True)
         try:
-            session = self.manager.run_script(doc.graph, name, str(doc.path.parent))
+            session = self.manager.run_script(doc.graph, name, str(doc.path.parent), before_node=gate.before_node)
         except Exception:
             self.window._engine_lock_canvas(False)
             raise
+        if session is not None:
+            sid = session.session_id
+            self.deadline.stop()
+            self.gate, self.gate_session = gate, sid
+            self.runs[sid] = {"revision": revision, "timed_out": False}
+            if len(self.runs) > 128:
+                del self.runs[next(iter(self.runs))]
+            if run_timeout_ms:
+                self.timed_run = name, sid
+                self.deadline.start(run_timeout_ms)
         self.window._refresh_run_buttons()
         result = self.run_status(name)
         result.update(revision=revision, session_id=session.session_id if session else "",
                       armed=session is None, external_actions=actions,
                       warnings=[run_prechecks.format_window_pending(pending, "zh_CN")] if pending else [])
+        return result
+
+    def _timeout(self):
+        name, session_id = self.timed_run
+        current = self.run_status(name)
+        if current["session_id"] == session_id and current["active"]:
+            self.runs[session_id]["timed_out"] = self.manager.stop_script(name)
+
+    def debug_control(self, name, session_id, action, node_ids):
+        current = self.run_status(name)
+        if (not session_id or not current["active"] or not self.gate or current["session_id"] != session_id
+                or session_id != self.gate_session):
+            raise ValueError("该会话没有可调试的 MCP 直接启动任务。")
+        return {"name": name, "session_id": session_id, "debug": self.gate.control(action, node_ids)}
+
+    def report(self, name, session_id=""):
+        result = self.trace.report(name, session_id)
+        result.update(self.runs.get(result["session_id"], {}))
         return result
 
     def stop(self, name, session_id=""):
@@ -140,12 +205,15 @@ class Controls(QObject):
         operations = {"status": self.status, "open": self.canvas.open, "canvas": self.canvas.snapshot,
                       "focus": self.canvas.focus, "image": self.canvas.image, "edit": self.canvas.edit,
                       "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,
-                      "run": self.run, "stop": self.stop, "run_status": self.run_status}
+                      "run": self.run, "stop": self.stop, "run_status": self.run_status,
+                      "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control}
         if method not in operations:
             raise ValueError("不支持的编辑器操作。")
         return operations[method](**args)
 
     def close(self):
+        self.deadline.stop()
+        self.indicator.stop()
         self.manager.unsubscribe(self.observe)
         self.listener.close()
 

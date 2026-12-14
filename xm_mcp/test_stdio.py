@@ -53,6 +53,8 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                 "xm_editor_status", "xm_get_canvas", "xm_open_workflow", "xm_focus_canvas",
                 "xm_canvas_preview", "xm_edit_canvas", "xm_save_canvas", "xm_undo_canvas",
                 "xm_run_status", "xm_run_workflow", "xm_stop_workflow",
+                "xm_run_logs", "xm_debug_control", "xm_simulate_workflow", "xm_diagnose_workflow",
+                "xm_repair_workflow", "xm_debug_workflow",
             })
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
@@ -66,7 +68,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                          "workflow.library=lambda:Path(sys.argv[2]);server.server.run()")
             async with session(["-c", bootstrap, str(ROOT), temp]) as client:
                 tools = {t.name for t in (await client.list_tools()).tools}
-                self.assertEqual(len(tools), 22)
+                self.assertEqual(len(tools), 28)
                 for fn, args in (("xm_catalog", {}), ("xm_card", {"name": "间隔延迟"}),
                                  ("xm_rule", {"name": "循环"}), ("xm_scenario", {"name": "06"}),
                                  ("xm_validate_workflow", example())):

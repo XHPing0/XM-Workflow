@@ -112,7 +112,7 @@ def render():
         '### 明确排除的组合']
     dif=read('reports/differences.json')
     out.append('\n'.join(f"- **{d['card']} · {d['feature']}**　{d['detail']}{d['advice']}" for d in dif['conflicts']))
-    out.append('**其他边界**　循环终止通知可能缺失，场景 12 按实际重复次数确认退出。YOLO 类别不匹配提示中有一个未解析的文本常量，不涉及字段定义。')
+    out.append('**其他边界**　场景 12 核对循环终止通知和实际重复次数。YOLO 类别不匹配提示中有一个未解析的文本常量，不涉及字段定义。')
     out+=['[覆盖率](reports/coverage.json) · [差异和待验证范围](reports/differences.json) · [面板观察](reports/panels.json) · [编译片段](reports/snippets.json) · [场景报告](reports/scenarios.json) · [画布往返](reports/roundtrip.json)',
         '## 给 AI 的读取顺序','1. 读取 [manifest.json](manifest.json)，按场景意图、内部名称或别名选择卡片。\n2. 读取所需卡片的 fields、ports.common、examples 和 conflicts。容器再按 [成员规则](rules/containers.json) 展开端口。\n3. 识别条件、传值和动作分别接线。按 [资源规则](rules/resources.json) 核对窗口、坐标及文件。不得复用样例标识或虚构实际资源。\n4. 确认节点 ID、成员索引及循环终止目标的引用，参照[存储格式](rules/workflow-format.json)区分工作流图和剪贴板。未验证的功能保留为待确认项。',
         '## 字段与可信度',

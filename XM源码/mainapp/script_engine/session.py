@@ -92,7 +92,7 @@ class ScriptSession:
         # 回归见 tools/activation_flood_check.py。
         self._node_active: 'set[str]' = set()
         self._node_pending: Dict[str, tuple] = {}
-
+        self.before_node = None  # Optional per-session debugger, on flow boundaries only.
 
 
         self._loop_iter: Dict[Tuple[str, str, str, str], int] = {}
@@ -207,7 +207,7 @@ class ScriptSession:
                         state=SessionState.FAILED,
                         message=str(submit_errors[0]),
                         details={_afd('OaizT9s='): repr(submit_errors[0])},
-                        node_id=start_id,
+                        node=self.plan.node(start_id),
                     )
             with self._lock:
                 if self._outstanding == 0 and not self._finalizing:
@@ -404,14 +404,14 @@ class ScriptSession:
         if node.node_type in (NodeType.START_STOP, NodeType.RELAY):
             raise NodeExecutionError(f"node {node_id!r} cannot receive flow activation")
         try:
+            if self.before_node is not None:
+                self.before_node(node, token)
             self._emit(
                 _afd('MrWlRfYzBHKCL0Cb'),
                 node=node,
                 input_port=input_port,
                 details={_afd('NbSxVd0fAHyCLw=='): input_port},
             )
-
-
 
 
 
@@ -1133,7 +1133,7 @@ class ScriptSession:
                     try:
                         self._emit(
                             _afd('MLWuUPY0FWGdMkueIUyR'),
-                            node_id=spec.head,
+                            node=self.plan.node(spec.head),
                             input_port=_afd('uWRrxyfv'),
                             details={_afd('KL+zTcAuEWeVP3qdLA=='): source.node_id,
                                      _afd('L7W0UsolL2eJK0A='): source.node_type,
@@ -1212,7 +1212,7 @@ class ScriptSession:
                 try:
                     self._emit(
                         _afd('MLWuUPYwAnyXKUCMJg=='),
-                        node_id=source_node,
+                        node=self.plan.node(source_node),
                         input_port=source_port,
                         details={
                             _afd('Ob6mRQ=='): key,

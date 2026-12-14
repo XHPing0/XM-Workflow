@@ -74,10 +74,20 @@ def _check_run(app, window):
 @contextmanager
 def isolated_window(app, window_class):
     """Isolate document storage, settings, drivers, global input, tray and audio."""
+    from PySide6.QtGui import QFont, QFontDatabase
     from mainapp.script_engine.hotkeys import GlobalInputMonitor
     from mainapp.script_engine.services import audio
     from mainapp.ui_widgets.driver_status_indicator import DriverStatusIndicator
     from mainapp.zujian import app_settings, hardware_detect, sound_effects, window_target_store
+
+    if app.platformName() == "offscreen" and not QFontDatabase.families():
+        # Windows' offscreen platform doesn't enumerate the installed fonts.
+        for font in ("msyh.ttc", "msyhbd.ttc", "simsun.ttc", "arial.ttf"):
+            path = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / font
+            if path.is_file():
+                QFontDatabase.addApplicationFont(str(path))
+        if "Microsoft YaHei" in QFontDatabase.families():
+            app.setFont(QFont("Microsoft YaHei", 9))
 
     def inactive(*args, **kwargs):
         return None

@@ -178,7 +178,7 @@ def make():
         'excluded':[{'keys':['真','假'],'source':ref(SRC/'ui.py',3831),'reason':'_show_decision_controls 恒为 False，判断通过端口和参数表达。'}],
         'pending':[{'card':t,'status':STATUS[3],'scope':p['limitations']} for t,p in probes.items()],
         'notes':[
-        {'status':STATUS[1],'scope':'循环终止通知','detail':'终止命中后的 _emit 调用传入 node_id，但函数只收 node 参数。通知可能丢失，场景 12 按实际循环轮数验证退出。','sources':[ref(SRC/'script_engine/session.py',1134),ref(SRC/'script_engine/session.py',1360)]},
+        {'status':STATUS[0],'scope':'循环终止通知','detail':'引擎使用节点对象发送终止事件，场景 12 核对终止通知与实际循环轮数。','sources':[ref(SRC/'script_engine/session.py',1134),ref(SRC/'script_engine/session.py',1360)]},
         {'status':STATUS[3],'scope':'YOLO 类别缺失提示','detail':'未能解析一个位于类别不匹配错误信息中的文本常量。它不参与参数键、枚举或默认值定义。'}],
         'unresolvedLiterals':sorted(set(UNRESOLVED))})
     stats={t:dict(fields=len(v['fields']),fieldStatus=dict(Counter(f['status'] for f in v['fields'].values())),

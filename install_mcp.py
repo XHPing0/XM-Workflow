@@ -45,9 +45,10 @@ def main():
     subprocess.run([PYTHON, "-I", "-m", "pip", "install", "--disable-pip-version-check",
                     "--quiet", "-r", ROOT / "xm_mcp/requirements.txt"], check=True)
 
-    print("正在检查服务入口和 22 个工具，测试文件仅写入临时目录…", file=sys.stderr)
+    print("正在检查服务入口、28 个工具和隔离画布，测试文件仅写入临时目录…", file=sys.stderr)
     subprocess.run([PYTHON, "-E", "-s", "-B", "-X", "utf8", "-m", "unittest",
-                    "xm_mcp.test_stdio"], cwd=ROOT, check=True, timeout=120)
+                    "xm_mcp.test_stdio", "xm_mcp.test_editing", "xm_mcp.test_debug", "xm_mcp.test_live"],
+                   cwd=ROOT, check=True, timeout=180)
     if options.no_register:
         entry = {"command": str(PYTHON), "args": ARGS}
         print(json.dumps({"mcpServers": {NAME: entry}}, indent=2, ensure_ascii=False))
@@ -57,7 +58,7 @@ def main():
         subprocess.run([codex, "mcp", "add", NAME, "--", PYTHON, *ARGS], check=True)
         if not registered(codex):
             sys.exit("Codex 注册校验失败，请运行 codex mcp get xm-workflow 检查路径。")
-    print("xm-workflow 安装成功，22 个工具自检通过。请新开 Codex 对话。")
+    print("xm-workflow 安装成功，28 个工具自检通过。请新开 Codex 对话。")
 
 
 if __name__ == "__main__":

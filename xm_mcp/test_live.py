@@ -12,7 +12,10 @@ from unittest.mock import patch
 
 from xm_mcp.test_stdio import ROOT, session
 from xm_mcp.test_editing import delay_graph
-from mainapp.xm_control import channel
+from xm_mcp.knowledge import scenario
+from xm_mcp import workflow
+from xm_mcp.editing import apply_patch, Patch
+from mainapp.xm_control import channel, documents
 from mainapp.xm_control.editor import external_actions
 
 
@@ -63,6 +66,121 @@ async def flag(folder, name):
 
 
 class LiveTests(unittest.IsolatedAsyncioTestCase):
+    def test_thirteen_native_scenes(self):
+        with window() as (_, root), patch.object(workflow, "library", return_value=root):
+            for i in range(1, 14):
+                sample = scenario(str(i))
+                name, spec = sample["title"], sample["graph"]
+                if i == 3:
+                    # Resource check only, no image recognition is run.
+                    resource = root.parent / "template.png"
+                    resource.write_bytes(b"unused")
+                    spec["nodes"][1]["params"]["图片列表"][0]["saved_path"] = str(resource)
+                with self.subTest(name=name):
+                    graph, _ = workflow.prepare(name, workflow.Graph.model_validate(spec))
+                    workflow.publish(name, graph)
+                    opened = channel.request(root, "open", name=name)
+                    self.assertFalse(opened["dirty"])
+                    edit = Patch(update_nodes=[{"id": 2, "annotation": "临时批注"}])
+                    modified, _ = apply_patch(name, opened["graph"], edit)
+                    edited = channel.request(root, "edit", name=name, canvas_revision=opened["canvas_revision"],
+                                             graph=modified)
+                    saved = channel.request(root, "save", name=name, canvas_revision=edited["canvas_revision"],
+                                            revision=opened["revision"])
+                    self.assertEqual(documents.read(root, name, saved["revision"]).graph, modified)
+                    self.assertFalse(channel.request(root, "canvas")["dirty"])
+
+    async def test_live_debug_and_recovery(self):
+        name = "调试验收"
+        with window() as (_, root):
+            async with library_session(root) as client:
+                async def call(tool, **args):
+                    response = await client.call_tool("xm_" + tool, {"name": name, **args})
+                    self.assertFalse(response.isError, response.content)
+                    return response.structuredContent
+
+                graph = delay_graph(name)
+                graph["nodes"].append({"id": 3, "type": "延迟", "params": {"时长": 12}, "x": 720, "y": 0})
+                graph["edges"].append({"from": {"node": 2, "port": "出口"}, "to": {"node": 3, "port": "入口"}})
+                created = await call("create_workflow", graph=graph)
+                rev = created["revision"]
+                await call("open_workflow")
+                first = await call("run_workflow", revision=rev, breakpoints=[2], wait_ms=1000)
+                self.assertEqual(first["debug"]["waiting"], ["2"])
+                sid = first["session_id"]
+                await call("debug_control", session_id=sid, action="step")
+                for _ in range(50):
+                    state = await call("run_status")
+                    if state["debug"]["waiting"] == ["3"]:
+                        break
+                    await asyncio.sleep(.02)
+                self.assertEqual(state["debug"]["waiting"], ["3"])
+                partial = await call("run_logs", session_id=sid, kind="node_finished")
+                self.assertEqual([e["node_id"] for e in partial["events"]], ["2"])
+                await call("debug_control", session_id=sid, action="resume")
+                for _ in range(50):
+                    state = await call("run_status")
+                    if not state["active"]:
+                        break
+                    await asyncio.sleep(.02)
+                self.assertEqual(state["state"], "COMPLETED")
+                tail = await call("run_logs", session_id=sid, after=partial["next_cursor"])
+                self.assertEqual(tail["events"][-1]["state"], "COMPLETED")
+                checks = [{"node_id": 2, "milliseconds": 18}, {"node_id": 3, "visits": 1}]
+                report = await call("diagnose_workflow", session_id=sid, expectations=checks)
+                self.assertFalse(report["passed"])
+                self.assertEqual(report["report"]["branches"][0]["to"], "3")
+                preview = await call("repair_workflow", revision=rev, session_id=sid, expectations=checks)
+                self.assertTrue(preview["can_apply"])
+                self.assertFalse(preview["saved"])
+                self.assertEqual(preview["fixes"][0]["after"], 18)
+
+                result = await call("debug_workflow", mode="live", revision=rev, expectations=checks, auto_repair=True)
+                self.assertTrue(result["passed"], result)
+                self.assertTrue(result["executed"])
+                self.assertTrue(result["saved"])
+                self.assertEqual(len(result["attempts"]), 2)
+                self.assertEqual(result["backup_revision"], rev)
+                fixed = result["revision"]
+                self.assertEqual((await call("read_workflow"))["revision"], fixed)
+                self.assertEqual(result["attempts"][-1]["report"]["nodes"]["2"]["last"]["milliseconds"], 18)
+                stale = await call("repair_workflow", revision=fixed, session_id=sid, expectations=checks, apply=True)
+                self.assertFalse(stale["saved"])
+                bad = [{"node_id": 2, "milliseconds": 11}, {"node_id": 3, "visits": 3}]
+                retry = await call("debug_workflow", mode="live", revision=fixed, expectations=bad, auto_repair=True)
+                self.assertFalse(retry["passed"], retry)
+                self.assertTrue(retry["rolled_back"], retry)
+                self.assertEqual((await call("read_workflow"))["revision"], fixed)
+                self.assertEqual(channel.request(root, "canvas")["revision"], fixed)
+
+                limited = await call("run_workflow", revision=fixed, breakpoints=[2], run_timeout_ms=200)
+                self.assertEqual(limited["state"], "RUNNING")
+                for _ in range(60):
+                    state = await call("run_status")
+                    if not state["active"]:
+                        break
+                    await asyncio.sleep(.02)
+                self.assertEqual(state["state"], "STOPPED")
+                self.assertTrue(state["timed_out"])
+                # A pending wait must not monopolize this same stdio connection.
+                slow = await call("update_workflow", revision=fixed,
+                                  patch={"update_nodes": [{"id": 2, "params": {"时长": 4000}}]}, apply=True)
+                pending = asyncio.create_task(call("run_workflow", revision=slow["revision"], wait_ms=5000))
+                for _ in range(40):
+                    await asyncio.sleep(.025)
+                    running = await call("run_status")
+                    if running["active"]:
+                        break
+                self.assertTrue(running["active"])
+                await call("stop_workflow", session_id=running["session_id"])
+                self.assertEqual((await pending)["state"], "STOPPED")
+                demo = await call("simulate_workflow", graph=scenario("06")["graph"],
+                                  samples={"2": [{"text": "继续等待"}, {"text": "就绪"}]})
+                self.assertTrue(demo["passed"], demo)
+                self.assertEqual(demo["report"]["observations"], {"2": 2})
+                self.assertEqual(demo["report"]["actions"], ["键盘"])
+                self.assertFalse(demo["report"]["external_actions_executed"])
+
     def test_control_boundaries(self):
         graph = delay_graph()
         self.assertEqual(external_actions(graph), [])

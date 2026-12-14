@@ -1,8 +1,8 @@
-# XM 工作流编辑器 v2.1.0
+# XM 工作流编辑器 v2.2.0
 
-**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.1.0/XM-Workflow-v2.1.0.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.1.0) · [SHA-256 校验值](SHA256SUMS.txt)
+**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.2.0/XM-Workflow-v2.2.0.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.2.0) · [SHA-256 校验值](SHA256SUMS.txt)
 
-XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，可用自然语言新建、分析和修改 `.af`，查看真实画布、编辑卡片、保存或撤销，并按要求启动和停止工作流。
+XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，可用自然语言新建、分析和修改 `.af`，查看真实画布、编辑卡片、保存或撤销，并按要求启动、停止、单步调试和修复工作流。
 
 ## 一键安装 MCP · Windows + Codex
 
@@ -19,13 +19,13 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 **让 AI 代装**　复制这段话给能操作本机终端的智能体。
 
-> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 22 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录中测试生成文件，不要运行工作流。
+> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 28 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录里使用模拟数据和延迟测试，保留个人工作流。
 
-**验证安装**　看到“22 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
+**验证安装**　看到“28 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
 
 ## 启动编辑器
 
-1. 用有仓库访问权限的 GitHub 账号下载 `XM-Workflow-v2.1.0.zip`。要运行便携版，请选择发布页的这个附件。
+1. 用有仓库访问权限的 GitHub 账号下载 `XM-Workflow-v2.2.0.zip`。要运行便携版，请选择发布页的这个附件。
 2. 在 Windows 10 或 11 64 位系统上把 ZIP 完整解压到新的可写目录，保留 `runtime`。升级时先保存并退出旧窗口，避免把新旧运行库混在一起。
 3. 双击 `XM_Workflow\XM工作流编辑器.exe`。工作流列表沿用系统文档目录下的 `AF自动化工作流`，已有工作流无需迁移。
 
@@ -50,6 +50,14 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 > 运行“分段等待”并检查完成状态。如需中止，只停止这一次运行。
 
 每次启动默认只允许通过 MCP 运行纯等待类测试。识别、热键、键鼠或系统动作需要在状态栏的 MCP 菜单里开启本次授权。授权在退出后重置。请先核对目标窗口和素材。
+
+## 让 AI 调试工作流
+
+> 模拟“识别重试”，给 OCR 节点 2 依次输入“等待”“等待”“就绪”。检查节点 3 是否只执行一次。不要操作真实设备。
+
+> 对“分段等待”做实机调试。检查节点 2 是否等待 250 毫秒。如果不符合，修复后重新运行，失败时恢复原文件。
+
+`xm_debug_workflow` 默认模拟，需明确打开自动修复才会写回。可查运行日志、停在卡片前并单步、按运行证据调整延迟和循环次数。用户也可指定失败后要尝试的修改。工具无法凭空补齐素材或证明实际画面一定能识别。详见[断点、日志与修复](xm_mcp/README.md#断点日志与修复)。
 
 ## 文档与开发
 
