@@ -125,7 +125,8 @@ class OfflineStart(QObject):
             if visibility is not None:
                 visibility.finish()
             app._af_offline_window = MainWindow()
-            app._af_offline_window.setWindowTitle("AF工作流编辑器 v1.5.8 - 免登录版")
+            app.setApplicationDisplayName("XM工作流编辑器")
+            app._af_offline_window.setWindowTitle("XM工作流编辑器")
             app._af_offline_window.show()
             try:
                 debug_path = Path(sys.executable).resolve().parent / "免登录启动器" / "runtime_debug.py"

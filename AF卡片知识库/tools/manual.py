@@ -95,7 +95,7 @@ def card_page(c):
 def render():
     m=read('manifest.json')
     totals=read('reports/coverage.json')['counts']
-    out=['# AF 卡片知识库 · 1.5.8','本地免登录版 · 简体中文 · 第一阶段',
+    out=['# XM工作流编辑器 · 卡片知识库 1.5.8','本地免登录版 · 简体中文 · 第一阶段',
         f"收录 **{totals['cards']} 类卡片、{totals['fields']} 个顶层字段、{totals['rules']} 份通用规则和 {totals['scenarios']} 个合成场景**。共享字段按每种卡片分别计数，嵌套字段单列。",
         '先看[场景手册](docs/场景.md)，按目标选例子。要核对参数可打开下方卡片，排查连线或编译问题请看[通用规则](docs/规则.md)和[编译诊断](docs/编译诊断.md)。',
         '## 卡片目录']
