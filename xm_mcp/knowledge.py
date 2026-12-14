@@ -74,7 +74,10 @@ def catalog(query: str = "") -> dict[str, Any]:
              for r in _rules(index) if matches(r["name"], r["label"], r["title"])]
     scenarios = [{k: v for k, v in s.items() if k != "file"}
                  for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
-    return {"afVersion": index["afVersion"], "guide": index["guide"],
+    guide = [*index["guide"],
+             "便携版 v2.3.0 可在用户授权后观察指定窗口。先核对 xm_editor_status 的 vision，然后按名称查询和绑定。",
+             "以客户区物理像素为准，取样后用 xm_test_card 核对。示范需本机开始。观察、写入、真实执行分别确认。"]
+    return {"afVersion": index["afVersion"], "guide": guide,
             "cards": cards, "rules": rules, "scenarios": scenarios}
 
 

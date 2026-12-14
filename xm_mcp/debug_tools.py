@@ -48,8 +48,8 @@ def xm_repair_workflow(name: str, revision: str, session_id: str = "",
     return result
 
 
-def _live(doc, timeout_ms, outcome):
-    result = live_tools.xm_run_workflow(doc.name, doc.revision, run_timeout_ms=timeout_ms)
+def _live(doc, timeout_ms, outcome, observe_target=""):
+    result = live_tools.start_run(doc.name, doc.revision, run_timeout_ms=timeout_ms, observe_target=observe_target)
     sid = result["session_id"]
     outcome.update(executed=True, session_id=sid)
     deadline = time.monotonic() + timeout_ms / 1000 + 3

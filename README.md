@@ -1,6 +1,6 @@
-# XM 工作流编辑器 v2.2.0
+# XM 工作流编辑器 v2.3.0
 
-**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.2.0/XM-Workflow-v2.2.0.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.2.0) · [SHA-256 校验值](SHA256SUMS.txt)
+[窗口观察、单卡识别和示范录制](xm_mcp/观察与示范.md) · [便携版构建和自检](portable/修复说明.md) · [SHA-256 校验值](SHA256SUMS.txt) · [旧版 v2.2.0](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.2.0)
 
 XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，可用自然语言新建、分析和修改 `.af`，查看真实画布、编辑卡片、保存或撤销，并按要求启动、停止、单步调试和修复工作流。
 
@@ -9,7 +9,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 
 > [!IMPORTANT]
 > **便携 ZIP 只包含编辑器。** 想用 AI 管理工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
 
-**自己安装**　首次安装时，在 PowerShell 复制运行这一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+**自己安装**　本地 v2.3.0 源码可直接运行 `py -3.11 .\install_mcp.py`。从远程仓库首次安装时，请先核对远程分支版本。在 PowerShell 复制运行这一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
 
 ```powershell
 gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
@@ -19,13 +19,13 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 **让 AI 代装**　复制这段话给能操作本机终端的智能体。
 
-> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 28 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录里使用模拟数据和延迟测试，保留个人工作流。
+> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 42 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录里使用模拟数据和延迟测试，保留个人工作流。
 
-**验证安装**　看到“28 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
+**验证安装**　看到“42 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
 
 ## 启动编辑器
 
-1. 用有仓库访问权限的 GitHub 账号下载 `XM-Workflow-v2.2.0.zip`。要运行便携版，请选择发布页的这个附件。
+1. 使用配套的 `XM-Workflow-v2.3.0.zip`，或按照[便携版说明](portable/修复说明.md)从源码构建。旧版 v2.2.0 支持原有画布、运行和调试功能。
 2. 在 Windows 10 或 11 64 位系统上把 ZIP 完整解压到新的可写目录，保留 `runtime`。升级时先保存并退出旧窗口，避免把新旧运行库混在一起。
 3. 双击 `XM_Workflow\XM工作流编辑器.exe`。工作流列表沿用系统文档目录下的 `AF自动化工作流`，已有工作流无需迁移。
 
@@ -59,10 +59,22 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 `xm_debug_workflow` 默认模拟，需明确打开自动修复才会写回。可查运行日志、停在卡片前并单步、按运行证据调整延迟和循环次数。用户也可指定失败后要尝试的修改。工具无法凭空补齐素材或证明实际画面一定能识别。详见[断点、日志与修复](xm_mcp/README.md#断点日志与修复)。
 
+## 让 AI 观察指定窗口
+
+在便携版 v2.3.0 状态栏的 MCP 菜单勾选「本次允许 MCP 观察目标窗口」。智能体能看到选中窗口的标题和客户区画面。截图、裁剪和单卡测试无需开启外部操作。用完可随时释放目标或关闭观察。
+
+> 只看我指定的窗口。截取客户区，框出「准备」按钮，测试 OCR 和模板匹配，返回标注图。先不保存、不点击。
+
+> 用两张应该命中和两张不应命中的画面，优化「领取」流程里的第 5 张颜色卡，再用一张新截图复验。先给我看差异。
+
+> 打开示范面板，等我演示鼠标操作。结束后转成带批注的工作流，只预览。
+
+可选的「本次允许 MCP 运行含外部操作的工作流」会允许实机识别和输入。请先检查动作和窗口。详细步骤见[观察与示范](xm_mcp/观察与示范.md)。
+
 ## 文档与开发
 
 - [使用说明](使用说明.md) · [启动修复、自检与重建](portable/修复说明.md) · [MCP 工具](xm_mcp/README.md)
 - [卡片知识库](XM卡片知识库/README.md) · [13 个场景](XM卡片知识库/docs/场景.md) · [连线和参数](XM卡片知识库/docs/规则.md) · [AI 索引](XM卡片知识库/manifest.json)
 - [编辑器源码](XM源码/mainapp/) · [便携入口](portable/xm_app.py) · [打包脚本](portable/package.py) · [验证边界](XM卡片知识库/reports/differences.json)
 
-旧版 `build_portable.py` 和旧启动器仅供历史对照。当前打包脚本可从校验过的 v2.0.0 便携包提取 Python、Qt 和运行资源。
+旧版 `build_portable.py` 和旧启动器仅供历史对照。当前打包脚本可从校验过的 v2.0.0 或 v2.2.0 便携包提取 Python、Qt 和运行资源。

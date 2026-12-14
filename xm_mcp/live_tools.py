@@ -96,11 +96,17 @@ def xm_run_workflow(name: str, revision: str, wait_ms: int = 0, breakpoints: lis
     wait_ms 仅观察（0 到 10000）。直接启动可设 breakpoints 节点列表和 run_timeout_ms 硬时限
     （0 不限，最长 600000）。断点前暂停，查询 debug.waiting 后单步或继续。
     """
+    return start_run(name, revision, wait_ms, breakpoints, run_timeout_ms)
+
+
+def start_run(name, revision, wait_ms=0, breakpoints=None, run_timeout_ms=0, observe_target=""):
     if not 0 <= wait_ms <= 10000:
         raise ValueError("wait_ms 应在 0 到 10000 之间。")
     doc = documents.read(workflow.library(), name, revision)
     warnings = check_existing(name, doc.graph)
     options = {}
+    if observe_target:
+        options["observe_target"] = observe_target
     if breakpoints:
         options["breakpoints"] = breakpoints
     if run_timeout_ms:

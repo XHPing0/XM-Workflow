@@ -1,5 +1,5 @@
 """Isolated XM startup, document and delay self-test. Call in a fresh process."""
-from contextlib import ExitStack, chdir, contextmanager
+from contextlib import ExitStack, chdir, contextmanager, nullcontext
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -72,7 +72,7 @@ def _check_run(app, window):
 
 
 @contextmanager
-def isolated_window(app, window_class):
+def isolated_window(app, window_class, *, storage=None):
     """Isolate document storage, settings, drivers, global input, tray and audio."""
     from PySide6.QtGui import QFont, QFontDatabase
     from mainapp.script_engine.hotkeys import GlobalInputMonitor
@@ -95,7 +95,10 @@ def isolated_window(app, window_class):
     def unexpected_dialog(parent, title, message, *args, **kwargs):
         raise RuntimeError(f"自测出现意外对话框 {title} {message}")
 
-    with TemporaryDirectory(prefix="xm-startup-") as folder, ExitStack() as stack:
+    # A separate test process may keep graphics-driver cache handles open until it
+    # exits. In that case the parent owns and cleans up its temporary directory.
+    owner = TemporaryDirectory(prefix="xm-startup-") if storage is None else nullcontext(storage)
+    with owner as folder, ExitStack() as stack:
         root = Path(folder).resolve()
         stack.enter_context(chdir(root))
         stack.enter_context(patch.dict(os.environ, {k: str(root) for k in
@@ -132,6 +135,8 @@ def verify(app, window_class) -> str:
         controls = Controls(window)
         try:
             _check_document(window, root)
+            _require(not controls.status()["vision"]["enabled"] and not controls.status()["external_actions"],
+                     "窗口观察和外部动作应默认关闭")
             _require(controls.status()["canvas"]["nodes"] == 2, "MCP 未能读取画布")
             _check_run(app, window)
             _require(controls.run_status(window.active_script)["state"] == "COMPLETED", "MCP 未读到运行结果")

@@ -13,6 +13,7 @@ from . import channel, documents
 from .canvas import Canvas
 from .stepping import StepGate
 from .trace import Trace
+from .vision import Vision
 
 
 def external_actions(graph):
@@ -60,10 +61,16 @@ class Controls(QObject):
         self.enabled = menu.addAction("允许本机 MCP 连接画布")
         self.enabled.setCheckable(True)
         self.enabled.setChecked(True)
+        self.visual = menu.addAction("本次允许 MCP 观察目标窗口（标题、截图与识别）")
+        self.visual.setCheckable(True)
+        self.vision = Vision(self)
+        self.release_target = menu.addAction("释放目标窗口并清空临时画面")
+        self.release_target.triggered.connect(self._release)
         self.external = menu.addAction("本次允许 MCP 运行含外部操作的工作流")
         self.external.setCheckable(True)
         self.external.setEnabled(execution)
         self.enabled.toggled.connect(self._refresh)
+        self.visual.toggled.connect(self._refresh)
         self.external.toggled.connect(self._refresh)
         self.button.setMenu(menu)
         window.status.addPermanentWidget(self.button)
@@ -72,17 +79,30 @@ class Controls(QObject):
         self.indicator.start(250)
         self._refresh()
 
+    def _release(self):
+        self.vision.reset()
+        self._refresh()
+
     def _refresh(self):
         if not self.enabled.isChecked():
             self.external.setChecked(False)
+            self.visual.setChecked(False)
             text = "MCP 已暂停"
         elif self.external.isChecked():
             text = "MCP · 可运行"
         else:
             text = "MCP · 编排"
         self.external.setEnabled(self.execution and self.enabled.isChecked())
+        self.visual.setEnabled(self.execution and self.enabled.isChecked())
+        if not self.vision.allowed:
+            self.vision.reset()
+        target = self.vision.targets.item
+        self.release_target.setEnabled(bool(target))
+        if self.vision.allowed:
+            text += " · 已绑定" if target else " · 可观察"
         self.button.setText(text)
-        self.button.setToolTip("本机 MCP 画布控制。默认仅允许纯延迟测试。授权外部操作后可触发识别、键鼠和系统动作，退出后重置。")
+        self.button.setToolTip("观察授权允许向智能体返回目标窗口画面。外部操作单独授权，退出后重置。"
+                               + (f" 当前目标 PID {target['pid']}，{target['title'][:70]}" if target else ""))
 
     def _pause_indicator(self):
         if self.gate is None:
@@ -105,6 +125,7 @@ class Controls(QObject):
     def status(self):
         return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
                 "debugging": self.execution,
+                "vision": self.vision.status(),
                 "enabled": self.enabled.isChecked(), "execution": self.execution,
                 "external_actions": self.external.isChecked(),
                 "active": list(self.manager.active_scripts()) if self.enabled.isChecked() else [],
@@ -122,9 +143,14 @@ class Controls(QObject):
         return {"name": name, "session_id": session_id, "state": self.manager.state(name),
                 "active": active, "debug": debug, "timed_out": run.get("timed_out", False)}
 
-    def run(self, name, revision, breakpoints=None, run_timeout_ms=0):
+    def run(self, name, revision, breakpoints=None, run_timeout_ms=0, observe_target=""):
         if not self.execution:
             raise ValueError("源码编辑模式不支持运行，请启动便携版。")
+        if self.vision.recording:
+            raise ValueError("请先结束示范，再启动工作流。")
+        if observe_target:
+            self.vision.authorize(observe_target)
+            self.vision.targets.check(observe_target)
         self.canvas.require_idle()
         doc = documents.read(self.root, name)
         doc.check(revision)
@@ -206,12 +232,14 @@ class Controls(QObject):
                       "focus": self.canvas.focus, "image": self.canvas.image, "edit": self.canvas.edit,
                       "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,
                       "run": self.run, "stop": self.stop, "run_status": self.run_status,
-                      "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control}
+                      "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control,
+                      "vision": self.vision.dispatch}
         if method not in operations:
             raise ValueError("不支持的编辑器操作。")
         return operations[method](**args)
 
     def close(self):
+        self.vision.close()
         self.deadline.stop()
         self.indicator.stop()
         self.manager.unsubscribe(self.observe)

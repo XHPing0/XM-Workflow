@@ -34,15 +34,42 @@ class Window(MainWindow):
 def main(folder):
     app = QApplication([])
     app.setApplicationName("XM 临时测试")
-    with isolated_window(app, Window) as (window, root):
+    storage = folder / "isolated"
+    storage.mkdir()
+    with isolated_window(app, Window, storage=storage) as (window, root):
         bridge = Controls(window)
         assert bridge.root.is_relative_to(root)
         window._xm_controls = bridge
+        def mark_on_run():
+            (folder / "watch_run").touch()
+
+        def demo_input():
+            # Only simulated button edges on the temporary dialog. No system input.
+            from mainapp.xm_control import demonstration
+            demonstration._sample = lambda hwnd: (None, [])
+            dialog = bridge.vision.demo
+            dialog.start.click()
+            dialog.insert.click()
+            gesture = dialog.gesture
+            for ms, buttons in ((100, []), (140, ["左键"]), (210, [])):
+                step = gesture.tick(ms, [120, 80], buttons)
+                if step:
+                    dialog.append(step)
+
         def check():
             if (folder / "quit").exists():
                 app.exit(0)
+            if (folder / "watch_run").exists() and bridge.manager.is_active("临时变化"):
+                (folder / "watch_run").unlink()
+                (folder / "WAIT").touch()
             for name, action in (("pause", lambda: bridge.enabled.setChecked(False)),
                                  ("resume", lambda: bridge.enabled.setChecked(True)),
+                                 ("observe", lambda: bridge.visual.setChecked(True)),
+                                 ("revoke", lambda: bridge.visual.setChecked(False)),
+                                 ("demo_input", demo_input),
+                                 ("change_during_run", mark_on_run),
+                                 ("enable_recognition", lambda: bridge.external.setChecked(True)),
+                                 ("disable_recognition", lambda: bridge.external.setChecked(False)),
                                  ("new", window.script_list.add_new_workflow)):
                 signal = folder / name
                 if signal.exists():
