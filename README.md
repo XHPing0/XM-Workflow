@@ -2,7 +2,26 @@
 
 **[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.0.0/XM-Workflow-v2.0.0.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.0.0) · [SHA-256 校验值](SHA256SUMS.txt)
 
-XM 支持在画布上编排卡片、连接分支并运行工作流。v2.0.0 从随包提供的 Python 和 Qt 直接启动编辑器，也可以通过本地 MCP 服务让智能体生成可编辑的 `.af` 工作流。
+XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，还可以让 AI 根据一句话生成可编辑的 `.af` 文件。
+
+## 一键安装 MCP · Windows + Codex
+
+> [!IMPORTANT]
+> **便携 ZIP 只包含编辑器。** 想让 AI 创建工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
+
+**自己安装**　首次安装时，在 PowerShell 复制运行这一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+
+```powershell
+gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
+```
+
+**已有源码或需要修复**　在包含 [install_mcp.py](install_mcp.py) 的仓库根目录运行 `py -3.11 .\install_mcp.py`。
+
+**让 AI 代装**　复制这段话给能操作本机终端的智能体。
+
+> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 6 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录中测试生成文件，不要运行工作流。
+
+**验证安装**　看到“6 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
 
 ## 启动编辑器
 
@@ -14,7 +33,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。v2.0.0 从�
 
 ## 让 AI 创建工作流
 
-便携 ZIP 提供编辑器。要让 Codex 或其他支持 stdio 的智能体创建工作流，另请下载或克隆 [v2.0.0 源码](https://github.com/XHPing0/XM-Workflow/tree/v2.0.0)，按 [MCP 安装说明](xm_mcp/README.md) 注册 `xm-workflow`。注册后可以直接描述需求。
+安装 MCP 后，可以直接向智能体描述需求。
 
 > 用 XM 新建“分段等待”。先等 1 秒，再随机等待 200 到 500 毫秒，最后等半秒。给每张延迟卡加批注，只保存，不运行。
 

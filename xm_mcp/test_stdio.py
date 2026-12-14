@@ -42,6 +42,17 @@ async def session(args):
 
 
 class StdioTests(unittest.IsolatedAsyncioTestCase):
+    async def test_server_entrypoint(self):
+        # Use the registered entry point for discovery. Writes stay in test_mcp's sandbox.
+        async with session([str(ROOT / "xm_mcp/server.py")]) as client:
+            self.assertEqual({t.name for t in (await client.list_tools()).tools}, {
+                "xm_catalog", "xm_card", "xm_rule", "xm_scenario",
+                "xm_validate_workflow", "xm_create_workflow",
+            })
+            catalog = await client.call_tool("xm_catalog", {})
+            self.assertFalse(catalog.isError, catalog.content)
+            self.assertIn("启停", catalog.structuredContent["cards"])
+
     async def test_mcp(self):
         # The test entry point overrides the library *only* in this child process.
         with TemporaryDirectory() as temp:
