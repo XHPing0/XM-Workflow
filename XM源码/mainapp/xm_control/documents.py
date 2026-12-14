@@ -166,6 +166,29 @@ def staged(folder: Path, raw: bytes):
         path.unlink(missing_ok=True)
 
 
+def save_new_canvas(root: Path, name: str, graph: dict) -> dict:
+    """XM already reserves a folder for a new, never-saved canvas."""
+    folder = _folder(root, name)
+    try:
+        locate(root, name)
+    except FileNotFoundError:
+        pass
+    else:
+        raise ValueError("同名文件已经存在，请重新读取版本。")
+    raw = MainWindow.encode_workflow(graph, encrypt=True)
+    if fingerprint(decode(raw)) != fingerprint(graph):
+        raise ValueError("工作流编码回读不一致。")
+    target = folder / (name + ".af")
+    with staged(folder, raw) as tmp:
+        if os.name == "nt":
+            tmp.rename(target)  # Fails if another program just created the document.
+        else:
+            os.link(tmp, target)
+    updated = read(root, name, sha256(raw).hexdigest())
+    return {"name": name, "saved": True, "verified": True, "revision": updated.revision,
+            "file": str(updated.path)}
+
+
 def commit(root: Path, name: str, revision: str, graph: dict, *, restore: str = "") -> dict:
     """Write only the named document. A restore uses the exact original bytes."""
     folder = _folder(root, name)

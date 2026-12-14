@@ -84,10 +84,16 @@ def main():
         QMessageBox.critical(None, "XM", "无法加载 XM 的 QML 画布，请检查 PySide6 和源码目录。")
         return 1
     window.setWindowTitle(f"XM 工作流编辑器 v{APP_VERSION} · 源码编辑模式")
+    from mainapp.xm_control.editor import install
+    controls = install(window, execution=False)
     window.show()
     if args.open:
         QTimer.singleShot(150, lambda: window.select_document(args.open))
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        if controls is not None:
+            controls.close()
 
 
 if __name__ == "__main__":

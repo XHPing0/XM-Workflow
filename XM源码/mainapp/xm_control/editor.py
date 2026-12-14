@@ -1,0 +1,161 @@
+"""Local, explicitly enumerated operations on the running XM editor."""
+from __future__ import annotations
+
+import os
+import threading
+
+from PySide6.QtCore import QObject
+from PySide6.QtWidgets import QMenu, QToolButton
+
+from mainapp.zujian import run_prechecks
+from . import channel, documents
+from .canvas import Canvas
+
+
+def external_actions(graph):
+    """Identify capabilities of the saved graph, including embedded actions."""
+    types = set()
+    for node in graph["nodes"]:
+        kind = node["type"]
+        params = node.get("params", {})
+        if kind == "启停":
+            if params.get("启停控制", "热键控制") != "直接启动":
+                types.add("热键")
+        elif kind == "顺序":
+            types.update(params.get("成员", []))
+        else:
+            types.add(kind)
+    return sorted(types - {"延迟", "中转"})
+
+
+class Controls(QObject):
+    def __init__(self, window, *, execution=True):
+        super().__init__(window)
+        self.window = window
+        self.canvas = Canvas(window)
+        self.root = self.canvas.root
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.manager = window._engine_manager
+        self.execution = execution
+        self._lock = threading.Lock()
+        self.sessions = {}
+        self.listener = channel.Listener(self.root, self.dispatch, self)
+        self.manager.subscribe(self.observe)
+        self.button = QToolButton(window.status)
+        self.button.setObjectName("xmMcpStatus")
+        self.button.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(self.button)
+        self.enabled = menu.addAction("允许本机 MCP 连接画布")
+        self.enabled.setCheckable(True)
+        self.enabled.setChecked(True)
+        self.external = menu.addAction("本次允许 MCP 运行含外部操作的工作流")
+        self.external.setCheckable(True)
+        self.external.setEnabled(execution)
+        self.enabled.toggled.connect(self._refresh)
+        self.external.toggled.connect(self._refresh)
+        self.button.setMenu(menu)
+        window.status.addPermanentWidget(self.button)
+        self._refresh()
+
+    def _refresh(self):
+        if not self.enabled.isChecked():
+            self.external.setChecked(False)
+            text = "MCP 已暂停"
+        elif self.external.isChecked():
+            text = "MCP · 可运行"
+        else:
+            text = "MCP · 编排"
+        self.external.setEnabled(self.execution and self.enabled.isChecked())
+        self.button.setText(text)
+        self.button.setToolTip("本机 MCP 画布控制。默认仅允许纯延迟测试。授权外部操作后可触发识别、键鼠和系统动作，退出后重置。")
+
+    def observe(self, event):
+        if not event.script_name:
+            return
+        with self._lock:
+            if event.kind == "state" and event.state == "ARMED":
+                self.sessions[event.script_name] = ""
+            elif event.session_id:
+                self.sessions[event.script_name] = event.session_id
+
+    def status(self):
+        return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(),
+                "enabled": self.enabled.isChecked(), "execution": self.execution,
+                "external_actions": self.external.isChecked(),
+                "active": list(self.manager.active_scripts()) if self.enabled.isChecked() else [],
+                "canvas": self.canvas.snapshot(False) if self.enabled.isChecked() else None}
+
+    def run_status(self, name):
+        documents.validate_name(name)
+        with self._lock:
+            session_id = self.sessions.get(name, "")
+        return {"name": name, "session_id": session_id, "state": self.manager.state(name),
+                "active": self.manager.is_active(name)}
+
+    def run(self, name, revision):
+        if not self.execution:
+            raise ValueError("源码编辑模式不支持运行，请启动便携版。")
+        self.canvas.require_idle()
+        doc = documents.read(self.root, name)
+        doc.check(revision)
+        if not doc.canonical:
+            raise ValueError("请先将工作流另存为同名 .af。")
+        if self.canvas.name == name and not self.window._workflow_matches_saved(name):
+            raise ValueError("当前画布有未保存的改动，请先核对。")
+        self.canvas._check_cache(name)
+        actions = external_actions(doc.graph)
+        if actions and not self.external.isChecked():
+            raise ValueError("此工作流含外部操作（" + "、".join(actions) +
+                             "）。请在 XM 状态栏的 MCP 菜单中开启本次运行授权。")
+        issues = run_prechecks.collect_all_problems(doc.graph)
+        blocking, pending = run_prechecks.split_problems(issues)
+        if blocking:
+            raise ValueError(run_prechecks.format_problems(blocking, "zh_CN"))
+        elevation = run_prechecks.collect_elevation_problems(doc.graph)
+        if elevation:
+            raise ValueError(run_prechecks.format_elevation_problems(elevation, "zh_CN"))
+        self.window._engine_lock_canvas(True)
+        try:
+            session = self.manager.run_script(doc.graph, name, str(doc.path.parent))
+        except Exception:
+            self.window._engine_lock_canvas(False)
+            raise
+        self.window._refresh_run_buttons()
+        result = self.run_status(name)
+        result.update(revision=revision, session_id=session.session_id if session else "",
+                      armed=session is None, external_actions=actions,
+                      warnings=[run_prechecks.format_window_pending(pending, "zh_CN")] if pending else [])
+        return result
+
+    def stop(self, name, session_id=""):
+        current = self.run_status(name)
+        if session_id and current["session_id"] != session_id:
+            raise ValueError("运行会话已变化，未停止其他会话。")
+        requested = self.manager.stop_script(name)
+        return {**self.run_status(name), "stop_requested": requested}
+
+    def dispatch(self, method, **args):
+        if not self.enabled.isChecked() and method not in ("status", "stop"):
+            raise ValueError("当前编辑器已暂停 MCP 连接，请检查状态栏。")
+        operations = {"status": self.status, "open": self.canvas.open, "canvas": self.canvas.snapshot,
+                      "focus": self.canvas.focus, "image": self.canvas.image, "edit": self.canvas.edit,
+                      "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,
+                      "run": self.run, "stop": self.stop, "run_status": self.run_status}
+        if method not in operations:
+            raise ValueError("不支持的编辑器操作。")
+        return operations[method](**args)
+
+    def close(self):
+        self.manager.unsubscribe(self.observe)
+        self.listener.close()
+
+
+def install(window, *, execution=True):
+    """An occupied library must not prevent normal use of the standalone GUI."""
+    try:
+        controls = Controls(window, execution=execution)
+    except (OSError, RuntimeError) as exc:
+        window.status.showMessage(f"MCP 未连接，{exc}", 12000)
+        return None
+    window._xm_controls = controls
+    return controls

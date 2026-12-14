@@ -111,6 +111,8 @@ def main():
         window._show_from_tray()
 
     server.newConnection.connect(activate)
+    from mainapp.xm_control.editor import install
+    controls = install(window)
     window.show()
     if server.hasPendingConnections():
         activate()
@@ -118,6 +120,8 @@ def main():
     try:
         return app.exec()
     finally:
+        if controls is not None:
+            controls.close()
         server.close()
         window.dispose()
         guard.unlock()

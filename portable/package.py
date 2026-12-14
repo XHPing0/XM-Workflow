@@ -17,6 +17,7 @@ PYTHON = "python-3.11.9-embed-amd64.zip"
 PYTHON_HASH = "009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b"
 # Only the non-application assets below are taken from the original release.
 ASSETS_HASH = "5721be1557e2992c8bb4c36f0cb0917b8abfb0b7546b4555d9a74fa4e982b64f"
+RUNTIME_HASH = "6e91a6876538bf4599e74bbaee44d18362c2f785cb398f49e6ee9be77d2044b1"
 
 
 def digest(path):
@@ -38,6 +39,35 @@ def assemble(assets, deps, target):
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "*.log", "*.af", "*.ini", "*.jslz", "*.pfz",
                                     "bin", "*.obj", "*.pdb", "*.lib", "*.pyi", "*.exe")
     shutil.copytree(deps / "packages", runtime / "packages", ignore=ignore)
+    with ZipFile(assets) as original:
+        prefix = APP + "/runtime/"
+        for file in original.namelist():
+            if file.startswith((prefix + "icons/", prefix + "mainapp/Lib/")) and not file.endswith("/"):
+                out = runtime / file[len(prefix):]
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(original.read(file))
+    install_source(target)
+
+
+def from_runtime(archive_path, target):
+    """Use only pinned Python, packages and non-application resources from v2.0.0."""
+    if digest(archive_path) != RUNTIME_HASH:
+        raise ValueError("v2.0.0 便携包 SHA-256 不匹配")
+    target.mkdir(parents=True, exist_ok=False)
+    prefix = APP + "/runtime/"
+    with ZipFile(archive_path) as z:
+        for entry in z.infolist():
+            if not entry.filename.startswith(prefix) or entry.is_dir():
+                continue
+            name = entry.filename[len(prefix):]
+            if (name.startswith(("icons/", "mainapp/Lib/", "packages/"))
+                    or ("/" not in name and not name.endswith(".py"))):
+                z.extract(entry, target.parent)
+    install_source(target)
+
+
+def install_source(target):
+    runtime = target / "runtime"
     # Source modules and QML are kept together so __file__-relative resources resolve.
     for folder in ("mainapp", "diaoyong", "player"):
         src = ROOT / "XM源码" / folder
@@ -46,13 +76,6 @@ def assemble(assets, deps, target):
                 out = runtime / folder / f.relative_to(src)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, out)
-    with ZipFile(assets) as original:
-        prefix = APP + "/runtime/"
-        for file in original.namelist():
-            if file.startswith((prefix + "icons/", prefix + "mainapp/Lib/")) and not file.endswith("/"):
-                out = runtime / file[len(prefix):]
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(original.read(file))
     for script in ("hotkey_capture.py", "yolo_parallel.py"):
         shutil.copyfile(UI / "启动器" / script, runtime / script)
     for script in ("xm_app.py", "startup_test.py"):
@@ -95,16 +118,22 @@ def archive(target, output):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("assets", type=Path, help="v1.0.0 原始 XM.zip")
-    ap.add_argument("dependencies", type=Path, help="嵌入式 Python ZIP 和 packages 的父目录")
+    ap.add_argument("assets", type=Path, help="v2.0.0 便携包或 v1.0.0 原始 XM.zip")
+    ap.add_argument("dependencies", nargs="?", type=Path, help="使用 v1.0.0 时提供嵌入式 Python ZIP 和 packages 的父目录")
     ap.add_argument("output", type=Path, help="新输出目录")
     args = ap.parse_args()
     base = args.output.resolve()
     base.mkdir(parents=True, exist_ok=False)
     target = base / APP
-    assemble(args.assets.resolve(), args.dependencies.resolve(), target)
+    if args.dependencies:
+        assemble(args.assets.resolve(), args.dependencies.resolve(), target)
+    else:
+        from_runtime(args.assets.resolve(), target)
     test(target)
-    archive(target, base / "XM-Workflow-v2.0.0.zip")
+    version = (HERE / "Entry.cs").read_text(encoding="utf-8").split('AssemblyInformationalVersion("')[1].split('"')[0]
+    output = base / f"XM-Workflow-v{version}.zip"
+    archive(target, output)
+    (base / "SHA256SUMS.txt").write_text(f"{digest(output)}  {output.name}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

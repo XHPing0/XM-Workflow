@@ -3,7 +3,7 @@ from typing import Any
 
 from . import workflow
 from .editing import Patch, analyze, apply_patch, describe, difference
-from mainapp.xm_control import documents
+from mainapp.xm_control import channel, documents
 
 
 def xm_list_workflows(query: str = "") -> dict[str, Any]:
@@ -25,7 +25,16 @@ def xm_workflow_history(name: str) -> dict[str, Any]:
 
 
 def save(doc: documents.Document, graph: dict, restore: str = "") -> dict:
-    return documents.commit(workflow.library(), doc.name, doc.revision, graph, restore=restore)
+    root = workflow.library()
+    lock = channel.guard(root)
+    if not lock.tryLock(0):
+        # A connected window owns the library. A timeout must never fall back to
+        # writing behind its back, even if the user paused the live connection.
+        return channel.request(root, "commit", name=doc.name, revision=doc.revision, graph=graph, restore=restore)
+    try:
+        return documents.commit(root, doc.name, doc.revision, graph, restore=restore)
+    finally:
+        lock.unlock()
 
 
 def xm_update_workflow(name: str, revision: str, patch: Patch, apply: bool = False) -> dict[str, Any]:

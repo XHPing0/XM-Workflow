@@ -1,5 +1,5 @@
 """Isolated XM startup, document and delay self-test. Call in a fresh process."""
-from contextlib import ExitStack, chdir
+from contextlib import ExitStack, chdir, contextmanager
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -71,8 +71,9 @@ def _check_run(app, window):
     _require(delays == [30], f"延迟节点执行结果异常 {delays}")
 
 
-def verify(app, window_class) -> str:
-    """Verify the supplied XM window on the Qt main thread, without personal data."""
+@contextmanager
+def isolated_window(app, window_class):
+    """Isolate document storage, settings, drivers, global input, tray and audio."""
     from mainapp.script_engine.hotkeys import GlobalInputMonitor
     from mainapp.script_engine.services import audio
     from mainapp.ui_widgets.driver_status_indicator import DriverStatusIndicator
@@ -107,18 +108,31 @@ def verify(app, window_class) -> str:
             app.processEvents()
             _require(window.isVisible() and window.view.rootObject() is not None and not window.view.errors(),
                      f"主窗口或 QML 画布加载失败 {window.view.errors()}")
-            _check_document(window, root)
-            _check_run(app, window)
-            # Exercise quick exit with startup callbacks still pending.
-            window._tray_quit_requested = True
-            watchdog = QTimer()
-            watchdog.timeout.connect(lambda: app.exit(2))
-            watchdog.start(5000)
-            QTimer.singleShot(10, window.close)
-            _require(app.exec() == 0 and not window.isVisible(), "主窗口未正常退出")
-            watchdog.stop()
+            yield window, root
         finally:
             if window.isVisible():
                 window.shutdown_engine()
             window.dispose()
+
+
+def verify(app, window_class) -> str:
+    """Verify the supplied XM window on the Qt main thread, without personal data."""
+    with isolated_window(app, window_class) as (window, root):
+        from mainapp.xm_control.editor import Controls
+        controls = Controls(window)
+        try:
+            _check_document(window, root)
+            _require(controls.status()["canvas"]["nodes"] == 2, "MCP 未能读取画布")
+            _check_run(app, window)
+            _require(controls.run_status(window.active_script)["state"] == "COMPLETED", "MCP 未读到运行结果")
+        finally:
+            controls.close()
+        # Exercise quick exit with startup callbacks still pending.
+        window._tray_quit_requested = True
+        watchdog = QTimer()
+        watchdog.timeout.connect(lambda: app.exit(2))
+        watchdog.start(5000)
+        QTimer.singleShot(10, window.close)
+        _require(app.exec() == 0 and not window.isVisible(), "主窗口未正常退出")
+        watchdog.stop()
     return f"XM v{app.applicationVersion()} 主窗口和 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。"
