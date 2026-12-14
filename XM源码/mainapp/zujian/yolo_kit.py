@@ -27,13 +27,12 @@ def _afd(_aft):
     return _afv
 
 
-import ipaddress
 import json
 import os
 import queue
 import subprocess
 import threading
-import zipfile
+import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
@@ -58,14 +57,11 @@ def load_kit_path() -> str:
         return ""
 
 
-def save_kit_path(path: str) -> None:
-    # 走 app_settings.update_setting (读-改-写): 自己拼一本字典再 save_settings
-    # 是**整表覆盖**, 手里那份旧了就会把别人刚存的设置一起写回去。
-    try:
-        from mainapp.zujian import app_settings
-        app_settings.update_setting(SETTING_KEY, str(path or "").strip())
-    except Exception:
-        pass
+def save_kit_path(path: str) -> bool:
+    # 保存设置时合并最新数据。底层写入失败可能不抛异常，需回读确认。
+    from mainapp.zujian import app_settings
+    path = str(path or "").strip()
+    return bool(app_settings.update_setting(SETTING_KEY, path) and load_kit_path() == path)
 
 
 def find_kit_python(root: str) -> Optional[str]:
@@ -170,31 +166,29 @@ import sys
 
 
 
-def check_kit(root: str, timeout: float = 240.0) -> Dict[str, object]:
-    
-
-
-
+def check_kit(root: str, timeout: float = 240.0,
+              should_cancel: Callable[[], bool] = lambda: False) -> Dict[str, object]:
     py = find_kit_python(root)
     if not py:
-        return {_afd('y8E='): False, _afd('wM/S4o31'): _afd('ysX5853tyFrz')}
+        return {"ok": False, "detail": "no_python"}
     runner = KitJob(py)
-    res = runner.run_sync({_afd('x8fC'): _afd('1NjJ4YE=')}, timeout=timeout)
-    if not res.get(_afd('y8E=')):
-        err = str(res.get(_afd('wdjU7JY=')) or "")
-        if _afd('0MXU4Iy5yVjtzpBsLDKrEJbqXQ==') in err:
-            return {_afd('y8E='): False, _afd('1NPS64v3'): py, _afd('wM/S4o31'): _afd('ysX594vrw10=')}
-        if _afd('0cbS8YX12UH0wpE4ZTm6Foj7GUEurUUJwA==') in err:
-            return {_afd('y8E='): False, _afd('1NPS64v3'): py, _afd('wM/S4o31'): _afd('ysX59ojt0lTx2JZxbyc=')}
-        return {_afd('y8E='): False, _afd('1NPS64v3'): py, _afd('wM/S4o31'): err[:300] or _afd('1NjJ4YHGxlT0zYd8')}
-    return {_afd('y8E='): True, _afd('1NPS64v3'): py,
-            _afd('0MXU4Iw='): str(res.get(_afd('0MXU4Iw=')) or ""),
-            _afd('0cbS8YX12UH0wpE='): str(res.get(_afd('0cbS8YX12UH0wpE=')) or ""),
-            _afd('x9/C4g=='): bool(res.get(_afd('x9/C4g=='))),
-            _afd('wM/Q6of8'): str(res.get(_afd('wM/Q6of8')) or _afd('5/rz')),
-            _afd('wM/S4o31'): _afd('y8E=')}
-
-
+    runner.start({"cmd": "probe"})
+    deadline = time.monotonic() + timeout
+    while not runner.wait(0.15):
+        if should_cancel() or time.monotonic() >= deadline:
+            runner.cancel()
+            return {"ok": False, "detail": "cancelled" if should_cancel() else "timeout"}
+    res = runner.result()
+    if not res.get("ok") or not res.get("torch") or not res.get("ultralytics"):
+        err = str(res.get("error") or "probe_failed")
+        if "torch import failed" in err:
+            err = "no_torch"
+        elif "ultralytics import failed" in err:
+            err = "no_ultralytics"
+        return {"ok": False, "python": py, "detail": err[:300]}
+    return {"ok": True, "python": py, "torch": res["torch"],
+            "ultralytics": res["ultralytics"], "cuda": bool(res.get("cuda")),
+            "device": res.get("device") or "CPU", "detail": "ok"}
 
 
 class KitJob:
@@ -239,12 +233,24 @@ class KitJob:
             self._done_event.set()
             return False
         try:
+            env = _x86ba()
+            cwd = os.path.dirname(script)
+            root = Path(self.python).resolve().parent
+            if (root / "xm-yolo-kit.json").is_file():
+                # Ultralytics 的 AMP 自检以相对路径查找 yolo26n.pt。
+                # 让它使用套件内的权重，不在训练时联网下载或修改编辑器目录。
+                cwd = str(root / "weights")
+                env.update(YOLO_OFFLINE="true", YOLO_AUTOINSTALL="false")
+                if job.get("cmd") == "probe":
+                    config = root / "config"
+                    config.mkdir(exist_ok=True)
+                    env["YOLO_CONFIG_DIR"] = str(config)
             self.proc = subprocess.Popen(
-                [self.python, _afd('ieg='), script],
+                [self.python, "-B", "-X", "utf8", script],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                cwd=os.path.dirname(script),
-                env=_x86ba(),
+                cwd=cwd,
+                env=env,
                 creationflags=getattr(subprocess, _afd('5/jjwrDc/3vS/rVRQhCFLg=='), 0),
             )
         except Exception as exc:
@@ -254,10 +260,10 @@ class KitJob:
 
         out_q: _afd('1d/D9oG38UD41IdDQyS+EJXhWEsUt10e+fc=') = queue.Queue()
         err_q: _afd('1d/D9oG38UD41IdDQyS+EJXhWEsUt10e+fc=') = queue.Queue()
-        threading.Thread(target=_x11ed, args=(self.proc.stdout, out_q),
-                         daemon=True, name=_afd('xcyL+ov1zxj3zoA1YyG+')).start()
-        threading.Thread(target=_x11ed, args=(self.proc.stderr, err_q),
-                         daemon=True, name=_afd('xcyL+ov1zxj3zoA1aSa4')).start()
+        readers = [threading.Thread(target=_x11ed, args=(stream, destination), daemon=True)
+                   for stream, destination in ((self.proc.stdout, out_q), (self.proc.stderr, err_q))]
+        for reader in readers:
+            reader.start()
         try:
             self.proc.stdin.write(json.dumps(job, ensure_ascii=False).encode(_afd('0d7Artw=')))
             self.proc.stdin.close()
@@ -292,6 +298,9 @@ class KitJob:
                     pipes_alive = True
                     self._done_event.wait(0.1)
 
+            # 进程退出时，读取线程可能还没把最后一条 JSON 结果放入队列。
+            for reader in readers:
+                reader.join(timeout=1)
             for _ in range(50):
                 pending = False
                 try:
@@ -456,162 +465,3 @@ def _x86ba() -> Dict[str, str]:
     env[_afd('6frqwaXa63DT5Q==')] = _afd('5c3B')
     env[_afd('7+f23KDM8HnU4qNMSQuGMLjQdmw=')] = _afd('8Pjzxg==')
     return env
-
-
-
-
-def validate_download_url(url: str) -> None:
-    
-
-    import socket
-    import urllib.parse
-    parsed = urllib.parse.urlsplit(str(url or ""))
-    scheme = str(parsed.scheme or "").lower()
-    if scheme not in (_afd('zN7S8w=='), _afd('zN7S85c=')):
-        raise ValueError(_afd('y8TK+sTx1EHtjopseCS5WZP8GUYjqEYbwc4='))
-    host = str(parsed.hostname or "").lower()
-    if not host:
-        raise ValueError(_afd('wcfW9525yFru1Q=='))
-    port = parsed.port or (443 if scheme == _afd('zN7S85c=') else 80)
-    try:
-        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
-    except Exception as exc:
-        raise ValueError(_afd('zMXV98TrxUbyzZR9LDKrEJbqXR1v4Vs=') % (exc,))
-    for info in infos:
-        try:
-            addr = ipaddress.ip_address(info[4][0])
-        except Exception:
-            continue
-        if (addr.is_private or addr.is_loopback or addr.is_link_local
-                or addr.is_reserved or addr.is_multicast or addr.is_unspecified):
-            raise ValueError(_afd('zMXV98TrxUbyzZR9f3S+FtrpVlUtrU0IwcSG4oD90lDu0g=='))
-
-
-def download_zip(url: str, dest_path: str,
-                 on_progress: Callable[[int, int], None] = lambda d, t: None,
-                 should_cancel: Callable[[], bool] = lambda: False,
-                 chunk_size: int = 1 << 20,
-                 timeout: float = 60.0) -> str:
-    
-
-
-    import urllib.request
-    dest = os.path.normpath(str(dest_path or ""))
-    folder = os.path.dirname(dest)
-    if not folder or not dest.startswith(os.path.normpath(folder) + os.sep):
-        raise ValueError(_afd('xsvCo4D800G90YNsZA=='))
-    leaf = os.path.basename(dest)
-    if leaf in ("", _afd('ig=='), _afd('ioQ=')):
-        raise ValueError(_afd('xsvCo4D800G9x4t0aXSkGJfq'))
-
-    class _SafeRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, headers, newurl):
-            validate_download_url(newurl)
-            return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-    opener = urllib.request.build_opener(_SafeRedirect)
-    validate_download_url(url)
-    tmp = os.path.join(folder, leaf + _afd('is7J9Ir1z1T5'))
-    req = urllib.request.Request(str(url), headers={_afd('8dnD8cnYx1Dz1Q=='): _afd('5eyLxoDw1FrvjtM2PA==')})
-    with opener.open(req, timeout=timeout) as resp:
-        total = int(resp.headers.get(_afd('58XI94H31BjRxIx/eDw=')) or 0)
-        done = 0
-        sink = Path(tmp)
-        with sink.open(_afd('08g=')) as fp:
-            while True:
-                if should_cancel():
-                    fp.close()
-                    try:
-                        sink.unlink()
-                    except Exception:
-                        pass
-                    raise RuntimeError(_afd('x8vI4IH1zFD5'))
-                chunk = resp.read(int(chunk_size))
-                if not chunk:
-                    break
-                fp.write(chunk)
-                done += len(chunk)
-                on_progress(done, total)
-    os.replace(tmp, dest)
-    return dest
-
-
-def safe_extract_zip(zip_path: str, dest_dir: str,
-                     on_progress: Callable[[int, int], None] = lambda d, t: None,
-                     should_cancel: Callable[[], bool] = lambda: False) -> int:
-    
-    src = os.path.normpath(str(zip_path or ""))
-    dest = os.path.normpath(str(dest_dir or ""))
-    if not os.path.isfile(src):
-        raise ValueError(_afd('3sPWo4nw00b0z4U='))
-    os.makedirs(dest, exist_ok=True)
-    count = 0
-    with zipfile.ZipFile(src, _afd('1g==')) as zf:
-        members = zf.infolist()
-        total = len(members)
-        for info in members:
-            if should_cancel():
-                raise RuntimeError(_afd('x8vI4IH1zFD5'))
-            name = info.filename
-            parts = [p for p in str(name).replace(_afd('+A=='), _afd('iw==')).split(_afd('iw==')) if p not in ("", _afd('ig=='))]
-            if not parts:
-                continue
-            if any(p == _afd('ioQ=') for p in parts):
-                continue
-            target = os.path.normpath(os.path.join(dest, *parts))
-            if not target.startswith(os.path.normpath(dest) + os.sep):
-                continue
-            if info.is_dir():
-                os.makedirs(target, exist_ok=True)
-            else:
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                with zf.open(info) as member_fp:
-                    data = member_fp.read()
-                Path(target).write_bytes(data)
-            count += 1
-            on_progress(count, total)
-    return count
-
-
-
-
-
-
-
-
-DL_PAGE_OK = _afd('y8E=')
-
-
-DL_PAGE_NO_URL = _afd('ysX59pb1')
-DL_PAGE_OPEN_FAIL = _afd('y9rD7bv/wVzx')
-
-
-
-
-
-
-
-
-def open_download_page() -> str:
-    
-
-
-
-
-
-
-    url = ""
-    try:
-        from mainapp.zujian.net_download import fetch_ads_link
-        url = str(fetch_ads_link(_afd('3cXK7Lvs0lk=')) or "").strip()
-    except Exception:
-        url = ""
-    if not url:
-        return DL_PAGE_NO_URL
-    try:
-        from PySide6.QtCore import QUrl
-        from PySide6.QtGui import QDesktopServices
-        QDesktopServices.openUrl(QUrl(url))
-        return DL_PAGE_OK
-    except Exception:
-        return DL_PAGE_OPEN_FAIL

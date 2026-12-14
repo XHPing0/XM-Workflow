@@ -19,6 +19,7 @@ PYTHON_HASH = "009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b"
 ASSETS_HASH = "5721be1557e2992c8bb4c36f0cb0917b8abfb0b7546b4555d9a74fa4e982b64f"
 RUNTIME_HASH = "6e91a6876538bf4599e74bbaee44d18362c2f785cb398f49e6ee9be77d2044b1"
 RUNTIME_220_HASH = "0daba8e4fb639053085747ea5ee9617df8eb612306b156f165bff982fa5ffc96"
+RUNTIME_230_HASH = "8a70547b4c0b9b9178d56eecc43260c6b4a02037bdfe3fcbeda3fbac11865012"
 
 
 def digest(path):
@@ -52,8 +53,8 @@ def assemble(assets, deps, target):
 
 def from_runtime(archive_path, target):
     """Reuse pinned Python, packages and non-application assets only."""
-    if digest(archive_path) not in (RUNTIME_HASH, RUNTIME_220_HASH):
-        raise ValueError("v2.0.0 或 v2.2.0 便携包 SHA-256 不匹配")
+    if digest(archive_path) not in (RUNTIME_HASH, RUNTIME_220_HASH, RUNTIME_230_HASH):
+        raise ValueError("v2.0.0、v2.2.0 或 v2.3.0 便携包 SHA-256 不匹配")
     target.mkdir(parents=True, exist_ok=False)
     prefix = APP + "/runtime/"
     with ZipFile(archive_path) as z:
@@ -73,7 +74,7 @@ def install_source(target):
     for folder in ("mainapp", "diaoyong", "player"):
         src = ROOT / "XM源码" / folder
         for f in src.rglob("*"):
-            if f.is_file() and f.suffix in (".py", ".qml"):
+            if f.is_file() and (f.suffix in (".py", ".qml") or f.name == "yolo_kit_manifest.json"):
                 out = runtime / folder / f.relative_to(src)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, out)
@@ -119,7 +120,7 @@ def archive(target, output):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("assets", type=Path, help="v2.2.0、v2.0.0 便携包或 v1.0.0 原始 XM.zip")
+    ap.add_argument("assets", type=Path, help="v2.3.0、v2.2.0、v2.0.0 便携包或 v1.0.0 原始 XM.zip")
     ap.add_argument("dependencies", nargs="?", type=Path, help="使用 v1.0.0 时提供嵌入式 Python ZIP 和 packages 的父目录")
     ap.add_argument("output", type=Path, help="新输出目录")
     args = ap.parse_args()

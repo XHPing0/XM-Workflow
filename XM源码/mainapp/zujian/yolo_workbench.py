@@ -27,6 +27,7 @@ def _afd(_aft):
 import json
 import os
 import threading
+import time
 import traceback
 from typing import List, Optional
 
@@ -42,7 +43,7 @@ from PySide6.QtWidgets import (
 
 from mainapp.zujian.lang_table import t as L
 from mainapp.zujian import yolo_dataset as yd
-from mainapp.zujian import yolo_kit
+from mainapp.zujian import yolo_install, yolo_kit
 from mainapp.zujian import yolo_runtime
 from mainapp.zujian.window_target_selector import (
     WindowTargetSelector, apply_dialog_popup_theme, is_dark_theme)
@@ -161,231 +162,263 @@ class _xa475(QObject):
     event = Signal(dict)
     done = Signal(dict)
     kit_checked = Signal(dict)
-    progress2 = Signal(int, int, str)
-
-
-
-
+    install_progress = Signal(str, object, object, str)
 
 
 class YoloKitDialog(QDialog):
-    
-
-
-
-
+    """Pick a destination once. Network, extraction and probing all run off the Qt thread."""
 
     kitReady = Signal(dict)
+    kitUnavailable = Signal(dict)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(L(_afd('+IAQ1Hrn0gGemcP8')))
+        self.setWindowTitle(L("yl_kit_title"))
         self.setModal(True)
-        self.setMinimumWidth(640)
-        apply_dialog_popup_theme(self)
-        self._bridge = _xa475()
-        self._bridge.kit_checked.connect(self._on_checked)
-        self._bridge.progress2.connect(self._on_dl_progress)
+        self.setMinimumWidth(610)
+        self._bridge = _xa475(self)
+        self._bridge.kit_checked.connect(self._finished)
+        self._bridge.install_progress.connect(self._progress)
         self._dl_cancel = threading.Event()
         self._busy = False
+        self._pending_close = None
+        self._installing = False
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(14, 14, 14, 14)
-        root.setSpacing(10)
+        root.setContentsMargins(18, 16, 18, 14)
+        root.setSpacing(14)
 
-        g = QGroupBox(L(_afd('+IAQ1Hrn0gWWmcc=')))
-        grid = QGridLayout(g)
-        grid.setContentsMargins(10, 8, 10, 8)
-        grid.setHorizontalSpacing(8)
-        self.edit_path = QLineEdit()
-        self.edit_path.setPlaceholderText(L(_afd('+IAQ1Hrn0gWWmcfGVeY=')))
-        self.edit_path.setText(yolo_kit.load_kit_path())
+        online = QGroupBox(L("yl_kit_online"))
+        form = QGridLayout(online)
+        form.setContentsMargins(14, 14, 14, 14)
+        form.setSpacing(10)
+        self.source = _x00b3()
+        self.source.addItems([L("yl_kit_github"), L("yl_kit_gitee")])
+        self.variant = _x00b3()
+        self.variant.addItems([L("yl_kit_cpu"), L("yl_kit_gpu")])
+        form.addWidget(QLabel(L("yl_kit_source")), 0, 0)
+        form.addWidget(self.source, 0, 1)
+        form.addWidget(QLabel(L("yl_kit_backend")), 1, 0)
+        form.addWidget(self.variant, 1, 1)
+        form.setColumnStretch(1, 1)
+        self.btn_install = QPushButton(L("yl_kit_install"))
+        self.btn_install.setMinimumHeight(38)
+        self.btn_install.setStyleSheet(
+            "QPushButton {background: #1665c0; color: white; border: 1px solid #1558a8;"
+            " border-radius: 5px; padding: 6px 15px; font-weight: 600;}"
+            "QPushButton:hover {background: #1257a9;}"
+            "QPushButton:pressed {background: #0b4387;}"
+            "QPushButton:disabled {background: #747f90; border-color: #747f90;}")
+        self.btn_install.clicked.connect(self._pick_dir)
+        form.addWidget(self.btn_install, 0, 2, 2, 1)
+        self.hint = QLabel()
+        self.hint.setWordWrap(True)
+        self.variant.currentIndexChanged.connect(self._update_hint)
+        self._update_hint()
+        form.addWidget(self.hint, 2, 0, 1, 3)
+        root.addWidget(online)
 
-        self.edit_path.editingFinished.connect(self._save_typed_path)
-        btn_dir = QPushButton(L(_afd('+IAQ1Hrn0heFgtjqQNEFQM8=')))
-        btn_dir.clicked.connect(self._pick_dir)
-        btn_zip = QPushButton(L(_afd('+IAQ1Hrn0heFgtjqQNEbQM0=')))
-        btn_zip.clicked.connect(self._pick_zip)
-        grid.addWidget(self.edit_path, 0, 0, 1, 2)
-        grid.addWidget(btn_dir, 0, 2)
-        grid.addWidget(btn_zip, 0, 3)
-        self.lbl_state = QLabel(L(_afd('+IAQ1Hrn0hafiMzyTOAG')))
+        current = QGroupBox(L("yl_kit_path"))
+        grid = QGridLayout(current)
+        grid.setContentsMargins(14, 14, 14, 14)
+        grid.setSpacing(10)
+        self.edit_path = QLineEdit(yolo_kit.load_kit_path())
+        self.edit_path.setPlaceholderText(L("yl_kit_path_ph"))
+        self.edit_path.returnPressed.connect(self.check_async)
+        self.btn_dir = QPushButton(L("yl_kit_browse_dir"))
+        self.btn_dir.clicked.connect(self._pick_existing)
+        self.btn_zip = QPushButton(L("yl_kit_browse_zip"))
+        self.btn_zip.clicked.connect(self._pick_zip)
+        self.btn_recheck = QPushButton(L("pk_env_recheck"))
+        self.btn_recheck.clicked.connect(self.check_async)
+        grid.addWidget(self.edit_path, 0, 0, 1, 3)
+        grid.addWidget(self.btn_recheck, 0, 3)
+        self.lbl_state = QLabel()
         self.lbl_state.setWordWrap(True)
-        grid.addWidget(self.lbl_state, 1, 0, 1, 4)
-
+        self.lbl_state.setTextFormat(Qt.PlainText)
+        grid.addWidget(self.lbl_state, 1, 0, 1, 2)
+        grid.addWidget(self.btn_dir, 1, 2)
+        grid.addWidget(self.btn_zip, 1, 3)
+        grid.setColumnStretch(0, 1)
+        root.addWidget(current)
 
         self.progress = QProgressBar()
-        self.progress.setRange(0, 100)
-        self.progress.setVisible(False)
-        try:
-            self.progress.setTextVisible(True)
-        except Exception:
-            pass
-        self.lbl_dl = QLabel("")
+        self.progress.hide()
+        root.addWidget(self.progress)
+        self.lbl_dl = QLabel()
+        self.lbl_dl.setTextFormat(Qt.PlainText)
         self.lbl_dl.setWordWrap(True)
-        grid.addWidget(self.progress, 2, 0, 1, 4)
-        grid.addWidget(self.lbl_dl, 3, 0, 1, 4)
+        self.lbl_dl.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.lbl_dl.hide()
+        root.addWidget(self.lbl_dl)
         row = QHBoxLayout()
-        self.btn_recheck = QPushButton(L(_afd('8YcQ2n3l0geSjsf8RuU=')))
-        self.btn_recheck.clicked.connect(self.check_async)
-        self.btn_page = QPushButton(L(_afd('+IAQ1Hrn0hqHiMHGVe8GTA==')))
-        self.btn_page.clicked.connect(self._open_page)
-        row.addStretch(1)
-        row.addWidget(self.btn_recheck)
-        row.addWidget(self.btn_page)
-        grid.addLayout(row, 4, 0, 1, 4)
-        root.addWidget(g)
-        root.addStretch(1)
+        row.addStretch()
+        self.btn_close = QPushButton(L("btn_close"))
+        self.btn_close.clicked.connect(self._close_or_cancel)
+        row.addWidget(self.btn_close)
+        root.addLayout(row)
+        self._controls = (self.source, self.variant, self.btn_install, self.edit_path,
+                          self.btn_dir, self.btn_zip, self.btn_recheck)
+        for button in self.findChildren(QPushButton):
+            button.setAutoDefault(False)
+        apply_dialog_popup_theme(self)
+        path = self._current_path()
+        state = getattr(parent, "kit_state", {})
+        if state.get("ok") and state.get("python") == yolo_kit.find_kit_python(path):
+            self._show_ready(state)
+        elif yolo_kit.find_kit_python(path):
+            self.check_async()
+        else:
+            self.lbl_state.setText(L("yl_kit_status_no"))
 
-        btn_close = QPushButton(L(_afd('45gh4HD/4gaS')))
-        btn_close.clicked.connect(self.accept)
-        row3 = QHBoxLayout()
-        row3.addStretch(1)
-        row3.addWidget(btn_close)
-        root.addLayout(row3)
-
-        QTimer.singleShot(200, self.check_async)
-
-
-
-    def _current_path(self) -> str:
+    def _current_path(self):
         return self.edit_path.text().strip()
 
-    def _save_path(self, p: str):
-        self.edit_path.setText(str(p or "").strip())
-        yolo_kit.save_kit_path(self._current_path())
-
-    def _save_typed_path(self):
-        # 手输路径 (不是点「浏览目录」选的) 也要落盘 —— 之前只有浏览按钮会存,
-        # 手输完直接关窗, 下次打开又变回旧路径。
-        try:
-            if self._current_path() != yolo_kit.load_kit_path():
-                yolo_kit.save_kit_path(self._current_path())
-        except Exception:
-            pass
-
-    def done(self, result):
-        # 关闭 / Esc / 右上角 × 都要把当前路径留下。
-        try:
-            yolo_kit.save_kit_path(self._current_path())
-        except Exception:
-            pass
-        super().done(result)
+    def _update_hint(self):
+        self.hint.setText(L("yl_kit_cuda_hint" if self.variant.currentIndex() == 1 else "yl_kit_hint"))
 
     def _pick_dir(self):
-        d = QFileDialog.getExistingDirectory(self, L(_afd('+IAQ1Hrn0gWWmcc=')),
-                                             self._current_path() or "")
-        if d:
-            self._save_path(d)
-            self.check_async()
+        directory = QFileDialog.getExistingDirectory(self, L("yl_kit_pick_dest"))
+        if directory:
+            self._start(directory, install=True, cuda=self.variant.currentIndex() == 1,
+                        gitee_first=self.source.currentIndex() == 1)
+
+    def _pick_existing(self):
+        directory = QFileDialog.getExistingDirectory(self, L("yl_kit_browse_dir"), self._current_path())
+        if directory:
+            self._start(directory)
 
     def _pick_zip(self):
-        zip_path, _flt = QFileDialog.getOpenFileName(
-            self, L(_afd('+IAQ1Hrn0heFgtjqQNEbQM0=')), self._current_path() or "",
-            _afd('26Ufnzu5ow+enYY='))
-        if not zip_path:
+        archive, _ = QFileDialog.getOpenFileName(self, L("yl_kit_trusted_zip"), "", "ZIP (*.zip *.zip.001)")
+        if not archive:
             return
-        base = os.path.basename(zip_path)
-        stem = os.path.splitext(base)[0]
-        dest = QFileDialog.getExistingDirectory(
-            self, L(_afd('+IAQ1Hrn0gWejsTGX+cRdtkktkQ=')),
-            os.path.join(os.path.dirname(os.path.abspath(zip_path)), stem))
-        if not dest:
-            return
-        self._run_extract(zip_path, dest)
-
-    def _run_extract(self, zip_path: str, dest: str):
-        if self._busy:
-            return
-        self._busy = True
-        self._dl_cancel.clear()
-        self.progress.setVisible(True)
-        self.progress.setRange(0, 100)
-        self.lbl_dl.setText(L(_afd('+IAQ1Hrn0hCPmd34RvoIR9o=')).format(done=0, total=0))
-        bridge = self._bridge
-
-        def _worker():
-            try:
-                n = yolo_kit.safe_extract_zip(
-                    zip_path, dest,
-                    on_progress=lambda d, t: bridge.progress2.emit(
-                        -1, int(d), "" if not t else str(t)),
-                    should_cancel=self._dl_cancel.is_set)
-                res = {_afd('7oc='): True, _afd('5Yk8yw=='): dest, _afd('4oM60Wc='): n}
-            except Exception as exc:
-                res = {_afd('7oc='): False, _afd('5J490GE='): str(exc)}
-            self._busy = False
-            bridge.kit_checked.emit({_afd('5JQ7zXLw+Q=='): res})
-
-        threading.Thread(target=_worker, daemon=True, name=_afd('4Ipixnz/4liNhN8=')).start()
-
-    def _open_page(self):
-
-
-
-
-        res = yolo_kit.open_download_page()
-        if res != yolo_kit.DL_PAGE_OK:
-            QMessageBox.warning(self, L(_afd('7J8o4Gf6/Q==')), L(_afd('8YcQ03r95iqRjMb1')))
+        directory = QFileDialog.getExistingDirectory(self, L("yl_kit_pick_dest"), os.path.dirname(archive))
+        if directory:
+            self._start(directory, install=True, archive=archive)
 
     def check_async(self):
-        self.lbl_state.setText(L(_afd('+IAQ1Hrn0hafiMzyTOAG')))
-        self.btn_recheck.setEnabled(False)
-        path = self._current_path()
-        bridge = self._bridge
+        self._start(self._current_path())
 
-        def _worker():
-            res = yolo_kit.check_kit(path)
-            bridge.kit_checked.emit(res)
+    def _set_busy(self, busy):
+        self._busy = busy
+        for widget in self._controls:
+            widget.setEnabled(not busy)
+        self.progress.setVisible(busy)
+        self.btn_close.setText(L("btn_cancel" if busy else "btn_close"))
+        self.btn_close.setEnabled(True)
 
-        threading.Thread(target=_worker, daemon=True, name=_afd('4Ipixnz/4liUhcr6Tg==')).start()
-
-    def _on_checked(self, res: dict):
-        self.btn_recheck.setEnabled(True)
-        if _afd('5JQ7zXLw+Q==') in res:
-            ex = res.get(_afd('5JQ7zXLw+Q==')) or {}
-            self.progress.setVisible(False)
-            if ex.get(_afd('7oc=')):
-                self.lbl_dl.setText(L(_afd('+IAQ1Hrn0hCPmd34RvoIR9o=')).format(
-                    done=ex.get(_afd('4oM60Wc='), 0), total=ex.get(_afd('4oM60Wc='), 0)))
-                self._save_path(str(ex.get(_afd('5Yk8yw==')) or ""))
-                self.check_async()
-            else:
-                self.lbl_dl.setText(L(_afd('+IAQ1Hrn0hGbssn4TOI=')).format(
-                    err=ex.get(_afd('5J490GE='), "")))
+    def _start(self, path, *, install=False, **options):
+        if self._busy:
             return
-        if res.get(_afd('7oc=')):
-            self.lbl_state.setText(L(_afd('+IAQ1Hrn0hqcssn0UQ==')).format(
-                torch=res.get(_afd('9YM93Hs='), _afd('vg==')), ultra=res.get(_afd('9IA7zXL/9AGejtw='), _afd('vg==')),
-                dev=res.get(_afd('5Yk51nD2'), _afd('wrwa'))))
-            self.lbl_state.setStyleSheet(_afd('4oMj0GGprVbG286qEe9a'))
-            self.kitReady.emit(dict(res))
-        else:
-            detail = str(res.get(_afd('5Yk73nr/')) or "")
-            if detail == _afd('74MQz2rn5RqZ'):
-                msg = L(_afd('+IAQ1Hrn0huSiMs='))
-            elif detail == _afd('74MQy3zh7h0='):
-                msg = L(_afd('+IAQ1Hrn0huYstv2V+0J'))
-            elif detail == _afd('74MQyn/n/xSblNvwRv0='):
-                msg = L(_afd('+IAQ1Hrn0huYstr1UfwA'))
+        self._installing = install
+        self._dl_cancel.clear()
+        self._set_busy(True)
+        self.progress.setRange(0, 0)
+        self.lbl_dl.setText(L("yl_kit_preparing" if install else "yl_kit_checking"))
+        self.lbl_dl.show()
+        bridge = self._bridge
+        cancel = self._dl_cancel.is_set
+        previous, updated = None, 0.0
+
+        def report(stage, done, total, source):
+            # The archive has thousands of small files. Bound queued events in Qt.
+            nonlocal previous, updated
+            now = time.monotonic()
+            if (stage, source) != previous or now - updated >= 0.1 or done == total:
+                previous, updated = (stage, source), now
+                bridge.install_progress.emit(stage, done, total, source)
+
+        def worker():
+            try:
+                if install:
+                    result = yolo_install.install(path, progress=report, cancel=cancel, **options)
+                else:
+                    result = dict(yolo_kit.check_kit(path, should_cancel=cancel), path=path)
+            except yolo_install.Cancelled:
+                result = {"cancelled": True}
+            except Exception as exc:
+                result = {"error": str(exc) or type(exc).__name__}
+            try:
+                bridge.kit_checked.emit(result)
+            except RuntimeError:
+                pass  # The entire editor was closed.
+
+        threading.Thread(target=worker, daemon=True, name="xm-yolo-setup").start()
+
+    def _progress(self, stage, done, total, source):
+        if self._dl_cancel.is_set():
+            return
+        self.progress.setRange(0, 100 if total else 0)
+        if total:
+            self.progress.setValue(min(100, done * 100 // total))
+        key = {"download": "yl_kit_downloading", "cuda": "yl_kit_downloading",
+               "join": "yl_kit_join",
+               "verify": "yl_kit_verifying", "extract": "yl_kit_extracting",
+               "check": "yl_kit_checking"}[stage]
+        self.lbl_dl.setText(L(key).format(source=source, done=done / (1 << 20),
+                                          total=total / (1 << 20)))
+
+    def _show_ready(self, res):
+        self.lbl_state.setText(L("yl_kit_ok_fmt").format(
+            torch=res.get("torch", "?"), ultra=res.get("ultralytics", "?"),
+            dev=res.get("device", "CPU")))
+        self.lbl_state.setStyleSheet("color: #5ed997" if is_dark_theme() else "color: #08703d")
+
+    def _finished(self, result):
+        self._set_busy(False)
+        message = ""
+        if self._dl_cancel.is_set() or result.get("cancelled"):
+            message = L("yl_kit_cancelled")
+            self.edit_path.setText(yolo_kit.load_kit_path())
+        elif result.get("ok"):
+            path = result["path"]
+            try:
+                saved = path == yolo_kit.load_kit_path() or yolo_kit.save_kit_path(path)
+            except Exception:
+                saved = False
+            if saved:
+                self.edit_path.setText(path)
+                self._show_ready(result)
+                self.kitReady.emit(result)
+                if self._installing:
+                    message = L("yl_kit_installed")
             else:
-                msg = detail or L(_afd('+IAQ1Hrn0huSiMs='))
-            self.lbl_state.setText(msg)
-            self.lbl_state.setStyleSheet(_afd('4oMj0GGprVaTjp2vF7ha'))
+                self.edit_path.setText(path)
+                message = L("yl_kit_save_failed").format(path=path)
+        else:
+            error = result.get("error") or yolo_install.diagnosis(result.get("detail"))
+            message = L("yl_kit_dl_fail").format(err=error) if self._installing else error
+            self.edit_path.setText(yolo_kit.load_kit_path())
+            if result.get("path") == self._current_path():
+                self.lbl_state.setStyleSheet("")
+                self.lbl_state.setText(L("yl_kit_status_no"))
+                self.kitUnavailable.emit(result)
+        self.lbl_dl.setText(message)
+        self.lbl_dl.setVisible(bool(message))
+        closing, self._pending_close = self._pending_close, None
+        if closing is not None and (self._dl_cancel.is_set() or not message):
+            super().done(closing)
 
+    def _close_or_cancel(self):
+        if not self._busy:
+            self.accept()
+            return
+        self._dl_cancel.set()
+        self.btn_close.setEnabled(False)
+        self.lbl_dl.setText(L("yl_kit_cancelling"))
 
-
-    def _on_dl_progress(self, kind: int, done: int, total_s: str):
-        
-        total = int(float(total_s or 0))
-        self.progress.setMaximum(max(1, total))
-        self.progress.setValue(int(done))
-        self.lbl_dl.setText(L(_afd('+IAQ1Hrn0hCPmd34RvoIR9o=')).format(done=done,
-                                                          total=total))
-
-
-
-
+    def done(self, result):
+        if self._busy:
+            self._pending_close = result
+            self._close_or_cancel()
+            return
+        # Preserve a manually entered path on Close, but only after it passes the same probe.
+        if (result == QDialog.Accepted and self.edit_path.isModified()
+                and self._current_path() != yolo_kit.load_kit_path()):
+            self._pending_close = result
+            self.check_async()
+            return
+        super().done(result)
 
 
 class _xf85d(QWidget):
@@ -2402,7 +2435,9 @@ class YoloWorkbenchDialog(QDialog):
     def _open_kit_dialog(self):
         dlg = YoloKitDialog(self)
         dlg.kitReady.connect(self._on_kit_ready)
+        dlg.kitUnavailable.connect(self._on_kit_ready)
         dlg.exec()
+        dlg.deleteLater()
 
     def _on_kit_ready(self, res: dict):
         self.kit_state = dict(res)
@@ -2410,7 +2445,7 @@ class YoloWorkbenchDialog(QDialog):
         self._refresh_kit_ui()
         for p in self.pages:
             if isinstance(p, _PageTrain):
-                p.btn_start.setEnabled(True)
+                p.btn_start.setEnabled(self.kit_ok())
                 p.refresh()
 
     def probe_kit_async(self):
@@ -2418,6 +2453,7 @@ class YoloWorkbenchDialog(QDialog):
             return
         self._probing = True
         path = self.kit_path()
+        self._probing_path = path
         bridge = self._probe_bridge
 
         def _worker():
@@ -2431,6 +2467,8 @@ class YoloWorkbenchDialog(QDialog):
 
     def _on_probe_done(self, res: dict):
         self._probing = False
+        if self._probing_path != self.kit_path():
+            return
         self.kit_state = dict(res)
         self._kit_checked = True
         self._refresh_kit_ui()

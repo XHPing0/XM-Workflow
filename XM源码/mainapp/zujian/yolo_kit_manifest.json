@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "name": "xm-yolo-1.0.0-win-x64.zip",
+  "size": 344878011,
+  "sha256": "bccb7c0cd2f073ac4238916b5b23396fa5efa3dd66c1d9ef5ac13048fc81d264",
+  "unpacked": 1074953612,
+  "entries": 28899,
+  "parts": [
+    {
+      "name": "xm-yolo-1.0.0-win-x64.zip.001",
+      "size": 83886080,
+      "sha256": "a6e8b62704dfd4e116959861ab687dc10e2b516a21cc2afc915e2aa99d4dd8a3"
+    },
+    {
+      "name": "xm-yolo-1.0.0-win-x64.zip.002",
+      "size": 83886080,
+      "sha256": "1f5e08fb860c1be2aab66f0e7d64703153bde2d955f301e08ac2b26723da5c21"
+    },
+    {
+      "name": "xm-yolo-1.0.0-win-x64.zip.003",
+      "size": 83886080,
+      "sha256": "5eecef548f19f61cf1a69c1e115fbf9e7b0794cbcaa18df44f5c5f1927e281a2"
+    },
+    {
+      "name": "xm-yolo-1.0.0-win-x64.zip.004",
+      "size": 83886080,
+      "sha256": "2a4d11294831123819a0af8f518b42b8c41e7901b22e4363e79238e67a57ed83"
+    },
+    {
+      "name": "xm-yolo-1.0.0-win-x64.zip.005",
+      "size": 9333691,
+      "sha256": "e463c4dea6c34152328fa30a883cc8254f09a0ca928fe65a369a7f1f57319f8a"
+    }
+  ]
+}

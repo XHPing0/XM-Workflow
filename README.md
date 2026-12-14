@@ -1,8 +1,10 @@
-# XM 工作流编辑器 v2.3.0
+# XM 工作流编辑器 v2.3.1
 
-**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.0/XM-Workflow-v2.3.0.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.0) · [SHA-256 校验值](SHA256SUMS.txt) · [同版本 MCP 源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/v2.3.0.zip)
+**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.1/XM-Workflow-v2.3.1.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.1) · [SHA-256 校验值](SHA256SUMS.txt) · [同版本 MCP 源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/v2.3.1.zip)
 
-从 v2.2.0 升级后，MCP 工具从 28 个增至 42 个。新增[窗口观察、识别调优、实机前后对比和示范录制](xm_mcp/观察与示范.md)。请同时更新便携版与 MCP，再新开 Codex 对话。
+v2.3.1 支持[选择目录直接安装 YOLO 训练套件](#安装-yolo-训练套件)。优先从 GitHub 下载，失败时自动切换至 Gitee。已使用 v2.3.0 的用户只需更新编辑器。
+
+从 v2.2.0 升级时，请同时更新便携版与 MCP，再新开 Codex 对话。MCP 新增[窗口观察、识别调优、实机前后对比和示范录制](xm_mcp/观察与示范.md)，共 42 个工具。
 
 XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，可用自然语言新建、分析和修改 `.af`，查看真实画布、编辑卡片、保存或撤销，并按要求启动、停止、单步调试和修复工作流。
 
@@ -11,7 +13,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 
 > [!IMPORTANT]
 > **便携 ZIP 只包含编辑器。** 想用 AI 管理工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
 
-**自己安装**　已有 v2.3.0 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+**自己安装**　已有 v2.3.1 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
 
 ```powershell
 gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
@@ -27,11 +29,21 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 ## 启动编辑器
 
-1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v2.3.0.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.0/XM-Workflow-v2.3.0.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
+1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v2.3.1.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.1/XM-Workflow-v2.3.1.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
 2. 在 Windows 10 或 11 64 位系统上把 ZIP 完整解压到新的可写目录，保留 `runtime`。升级时先保存并退出旧窗口，避免把新旧运行库混在一起。
 3. 双击 `XM_Workflow\XM工作流编辑器.exe`。工作流列表沿用系统文档目录下的 `AF自动化工作流`，已有工作流无需迁移。
 
 便携版包含 Python、Qt、OCR 模型与运行库。专用驱动、训练环境和导出 EXE 所需的编译套件按需另行配置。
+
+## 安装 YOLO 训练套件
+
+1. 打开或新建一个工作流，点击 **YOLO训练**，再点工作台右上角的 **训练套件未配置**。
+2. 在 **训练设备** 里选 CPU 通用版或 NVIDIA 加速版。点击 **选择目录并安装**，选择可写的父目录。
+3. 等待自动下载、SHA-256 校验、解压和检测。出现 **训练套件就绪** 后即可训练，路径已自动保存。
+
+![YOLO 训练套件安装窗口](portable/yolo-install.png)
+
+基础包约 329 MiB，可选 Gitee 优先。NVIDIA 加速版还会从 PyTorch 官方下载约 2.6 GiB 的 CUDA 12.8 组件。详见[空间要求与离线安装](portable/修复说明.md#yolo-训练套件) · [GitHub 套件](https://github.com/XHPing0/yolo-training-kit/releases/tag/v1.0.0) · [Gitee 镜像](https://gitee.com/xiaoming1129/yolo-training-kit/releases/tag/v1.0.0)。
 
 ## 让 AI 创建工作流
 
@@ -63,7 +75,7 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 ## 让 AI 观察指定窗口
 
-在便携版 v2.3.0 状态栏的 MCP 菜单勾选「本次允许 MCP 观察目标窗口」。智能体能看到选中窗口的标题和客户区画面。截图、裁剪和单卡测试无需开启外部操作。用完可随时释放目标或关闭观察。
+在便携版 v2.3.1 状态栏的 MCP 菜单勾选「本次允许 MCP 观察目标窗口」。智能体能看到选中窗口的标题和客户区画面。截图、裁剪和单卡测试无需开启外部操作。用完可随时释放目标或关闭观察。
 
 > 只看我指定的窗口。截取客户区，框出「准备」按钮，测试 OCR 和模板匹配，返回标注图。先不保存、不点击。
 
@@ -79,4 +91,4 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 - [卡片知识库](XM卡片知识库/README.md) · [13 个场景](XM卡片知识库/docs/场景.md) · [连线和参数](XM卡片知识库/docs/规则.md) · [AI 索引](XM卡片知识库/manifest.json)
 - [编辑器源码](XM源码/mainapp/) · [便携入口](portable/xm_app.py) · [打包脚本](portable/package.py) · [验证边界](XM卡片知识库/reports/differences.json)
 
-旧版 `build_portable.py` 和旧启动器仅供历史对照。当前打包脚本可从校验过的 v2.0.0 或 v2.2.0 便携包提取 Python、Qt 和运行资源。
+旧版 `build_portable.py` 和旧启动器仅供历史对照。当前打包脚本可从校验过的 v2.0.0、v2.2.0 或 v2.3.0 便携包提取 Python、Qt 和运行资源。
