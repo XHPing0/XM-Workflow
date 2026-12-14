@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import Field
 
 from .workflow import Edge, Graph, Input, Node, fresh_id, initialize_nodes, validate_graph
+from .whitebox import inspect_graph
 from mainapp.xm_control.documents import Document, fingerprint
 
 
@@ -81,7 +82,7 @@ def analyze(name: str, graph: dict) -> dict:
     except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
         errors, warnings = str(exc).splitlines(), []
     nodes = graph["nodes"]
-    return {"valid": not errors, "errors": errors, "warnings": warnings,
+    return {"valid": not errors, "errors": errors, "warnings": warnings, "whitebox": inspect_graph(graph),
             "nodes": len(nodes), "edges": len(graph["edges"]),
             "types": dict(Counter(str(n.get("type", "?")) for n in nodes if isinstance(n, dict)))}
 

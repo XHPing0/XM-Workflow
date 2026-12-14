@@ -6,7 +6,8 @@ from typing import Any, Literal
 
 from . import live_tools, workflow
 from .editing import Patch, apply_patch, difference
-from .library_tools import save
+from .library_tools import _commit, save
+from .whitebox import ProgramUse, require_program_uses
 from .repair import Expectation, plan
 from .simulation import Samples, simulate
 from mainapp.xm_control import documents
@@ -35,14 +36,15 @@ def xm_diagnose_workflow(name: str, session_id: str = "",
 
 
 def xm_repair_workflow(name: str, revision: str, session_id: str = "",
-                       expectations: list[Expectation] | None = None, apply: bool = False) -> dict[str, Any]:
+                       expectations: list[Expectation] | None = None, apply: bool = False,
+                       program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """预览确定性修复，apply=true 才备份写回。不运行。运行偏差须附同版本的会话和明确的预期值。
     无法确定的识别、坐标、素材和条件问题保留给用户确认。"""
     doc, candidate, result = _context(name, revision, session_id, expectations)
     result.update(executed=False, saved=False)
     if result["can_apply"]:
         if apply:
-            result.update(save(doc, candidate))
+            result.update(save(doc, candidate, program_uses=program_uses))
         else:
             result["graph"] = candidate
     return result
@@ -73,10 +75,11 @@ def _live(doc, timeout_ms, outcome, observe_target=""):
     return report
 
 
-def _persist(doc, candidate, *, live=False):
+def _persist(doc, candidate, *, live=False, program_uses=None):
     if live_tools.cancelled():
         raise RuntimeError("请求已取消，不再写入修复。")
     if live:
+        require_program_uses(candidate, program_uses)
         status = live_tools.xm_editor_status()
         if not status.get("enabled") or not status.get("debugging"):
             raise ValueError("需要运行支持调试的 XM 便携版，未写入候选修改。")
@@ -84,14 +87,15 @@ def _persist(doc, candidate, *, live=False):
             raise ValueError("编辑器未授权外部操作，未写入候选修改。")
         result = live_tools.call("commit", name=doc.name, revision=doc.revision, graph=candidate)
     else:
-        result = save(doc, candidate)
+        result = save(doc, candidate, program_uses=program_uses)
     return documents.read(workflow.library(), doc.name, result["revision"])
 
 
 def _restore(doc, original, result):
     """A failed live retry must never overwrite a later user edit."""
     try:
-        restored = save(doc, original.graph, restore=original.revision)
+        # Roll back the exact pre-session bytes even if they contained a legacy launcher.
+        restored = _commit(doc, original.graph, restore=original.revision)
         result.update(rolled_back=True, saved=False, revision=restored["revision"])
     except (ValueError, OSError, RuntimeError) as exc:
         result.update(rolled_back=False, saved=True, rollback_error=str(exc),
@@ -101,7 +105,8 @@ def _restore(doc, original, result):
 def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"] = "simulate",
                       samples: Samples | None = None, expectations: list[Expectation] | None = None,
                       auto_repair: bool = False, timeout_ms: int = 5000, max_attempts: int = 3,
-                      retry_patch: Patch | None = None, allow_external_retry: bool = False) -> dict[str, Any]:
+                      retry_patch: Patch | None = None, allow_external_retry: bool = False,
+                      program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """验证已有工作流。默认仅模拟。每轮检查、运行、观察、核对预期，返回报告与修复依据。
 
     auto_repair=true 才允许自动修复、复跑和保存。模拟只在最终通过后落盘。live 会执行真实操作，
@@ -148,7 +153,7 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
                 if check["passed"]:
                     documents.read(root, name, doc.revision)
                     if mode == "simulate" and graph is not original.graph:
-                        doc = _persist(doc, graph)
+                        doc = _persist(doc, graph, program_uses=program_uses)
                     result.update(passed=True, saved=doc.revision != revision, revision=doc.revision)
                     if result["saved"]:
                         result["backup_revision"] = original.revision
@@ -174,7 +179,7 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
                 if result["executed"] and (external_ran or external_actions(candidate)) and not allow_external_retry:
                     result["reason"] = "需明确授权后才能重复外部操作，已保留原文件。"
                     break
-                doc = _persist(doc, candidate, live=True)
+                doc = _persist(doc, candidate, live=True, program_uses=program_uses)
                 result.update(saved=True, revision=doc.revision, backup_revision=original.revision)
             graph = candidate
     except (ValueError, OSError, RuntimeError) as exc:

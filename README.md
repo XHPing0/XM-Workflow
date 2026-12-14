@@ -1,10 +1,14 @@
 # XM 工作流编辑器 v2.3.1
 
-**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.1/XM-Workflow-v2.3.1.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.1) · [SHA-256 校验值](SHA256SUMS.txt) · [同版本 MCP 源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/v2.3.1.zip)
+**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.1/XM-Workflow-v2.3.1.zip)** · [编辑器发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.1) · [便携版 SHA-256](SHA256SUMS.txt) · [MCP v2.4.0](https://github.com/XHPing0/XM-Workflow/releases/tag/mcp-v2.4.0)
 
-v2.3.1 支持[选择目录直接安装 YOLO 训练套件](#安装-yolo-训练套件)。优先从 GitHub 下载，失败时自动切换至 Gitee。已使用 v2.3.0 的用户只需更新编辑器。
+**MCP v2.4.0 默认白盒编排。** AI 把条件、循环、参数和动作留在画布。发现值得加入 XM 的原生能力时，先说明替代方案和局限，再询问你是否加入。新版本检查工作流中的程序启动项，包括顺序卡成员。[查看白盒规则和确认流程](xm_mcp/README.md#白盒编排与功能确认)
 
-从 v2.2.0 升级时，请同时更新便携版与 MCP，再新开 Codex 对话。MCP 新增[窗口观察、识别调优、实机前后对比和示范录制](xm_mcp/观察与示范.md)，共 42 个工具。
+使用 v2.3.1 编辑器时只需更新 MCP。在 Git 源码目录运行 `git pull --ff-only` 和 `py -3.11 .\install_mcp.py`，然后新开对话。也可解压 [MCP 源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/mcp-v2.4.0.zip) 并运行安装脚本。个人工作流不会自动改写。
+
+编辑器 v2.3.1 支持[选择目录直接安装 YOLO 训练套件](#安装-yolo-训练套件)。优先从 GitHub 下载，失败时自动切换至 Gitee。只需要这项训练功能的 v2.3.0 用户可单独更新编辑器。
+
+从 v2.2.0 升级时，请同时更新便携版与 MCP，再新开 Codex 对话。MCP 提供[窗口观察、识别调优、实机前后对比和示范录制](xm_mcp/观察与示范.md)，现共 43 个工具。
 
 XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，可用自然语言新建、分析和修改 `.af`，查看真实画布、编辑卡片、保存或撤销，并按要求启动、停止、单步调试和修复工作流。
 
@@ -13,7 +17,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 
 > [!IMPORTANT]
 > **便携 ZIP 只包含编辑器。** 想用 AI 管理工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
 
-**自己安装**　已有 v2.3.1 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+**自己安装**　已有 MCP v2.4.0 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
 
 ```powershell
 gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
@@ -23,9 +27,9 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 **让 AI 代装**　复制这段话给能操作本机终端的智能体。
 
-> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 42 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录里使用模拟数据和延迟测试，保留个人工作流。
+> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 43 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录里使用模拟数据和延迟测试，保留个人工作流。
 
-**验证安装**　看到“42 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
+**验证安装**　看到“43 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型，再查 `xm_rule` 的白盒规则」。应返回 13 类卡片和白盒规则。[其他客户端、故障排查与卸载](xm_mcp/README.md)
 
 ## 启动编辑器
 

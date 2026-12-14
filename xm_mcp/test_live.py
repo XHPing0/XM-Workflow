@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from xm_mcp.test_stdio import ROOT, session
+from xm_mcp.test_stdio import ROOT, library_session
 from xm_mcp.test_editing import delay_graph
 from xm_mcp.knowledge import scenario
 from xm_mcp import workflow
@@ -46,13 +46,6 @@ def window():
             log = (folder / "window.log").read_text(encoding="utf-8", errors="replace")
             if process.returncode or "Traceback" in log:
                 raise RuntimeError(f"测试窗口异常 {process.returncode}\n{log}")
-
-
-def library_session(root):
-    bootstrap = ("import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]);"
-                 "from xm_mcp import workflow, server;"
-                 "workflow.library=lambda:Path(sys.argv[2]);server.server.run()")
-    return session(["-c", bootstrap, str(ROOT), str(root)])
 
 
 async def flag(folder, name):
@@ -299,3 +292,35 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
                 result = await client.call_tool("xm_editor_status", {})
                 self.assertFalse(result.structuredContent["connected"])
                 self.assertTrue((await client.call_tool("xm_get_canvas", {})).isError)
+
+    async def test_external_program_in_canvas_sequence(self):
+        name = "临时白盒画布"
+        with window() as (_, root):
+            async with library_session(root) as client:
+                async def call(method, **args):
+                    return await client.call_tool("xm_" + method, {"name": name, **args})
+
+                doc = (await call("create_workflow", graph=delay_graph(name))).structuredContent
+                opened = (await call("open_workflow")).structuredContent
+                position = opened["canvas_revision"]
+                patch_data = {
+                    "add_nodes": [{"id": 3, "type": "顺序", "params": {
+                        "成员": ["系统"], "成员设置": [{"操作类型": "打开程序", "程序路径": sys.executable}]}}],
+                    "add_edges": [{"from": {"node": 2, "port": "出口"}, "to": {"node": 3, "port": "入口"}}],
+                }
+                edit = {"canvas_revision": position, "patch": patch_data, "apply": True}
+                rejected = await call("edit_canvas", **edit)
+                self.assertTrue(rejected.isError)
+                self.assertIn("3#1", rejected.content[0].text)
+                self.assertEqual(channel.request(root, "canvas")["canvas_revision"], position)
+                uses = [{"node": "3#1", "path": sys.executable, "role": "requested_app",
+                         "purpose": "指定应用启动测试", "user_confirmed": True}]
+                changed = await call("edit_canvas", **edit, program_uses=uses)
+                self.assertFalse(changed.isError, changed.content)
+                save = {"canvas_revision": changed.structuredContent["canvas_revision"], "revision": doc["revision"]}
+                self.assertTrue((await call("save_canvas", **save)).isError)
+                self.assertEqual(documents.read(root, name).revision, doc["revision"])
+                saved = await call("save_canvas", **save, program_uses=uses)
+                self.assertFalse(saved.isError, saved.content)
+                self.assertTrue(saved.structuredContent["saved"])
+                self.assertNotIn("user_confirmed", str(documents.read(root, name).graph))

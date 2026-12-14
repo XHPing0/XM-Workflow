@@ -3,6 +3,7 @@ from typing import Any
 
 from . import workflow
 from .editing import Patch, analyze, apply_patch, describe, difference
+from .whitebox import ProgramUse, inspect_graph, require_program_uses
 from mainapp.xm_control import channel, documents
 
 
@@ -24,7 +25,13 @@ def xm_workflow_history(name: str) -> dict[str, Any]:
     return {"name": name, "revision": doc.revision, "backups": documents.history(root, name)}
 
 
-def save(doc: documents.Document, graph: dict, restore: str = "") -> dict:
+def save(doc: documents.Document, graph: dict, restore: str = "", *,
+         program_uses: list[ProgramUse] | None = None) -> dict:
+    review = require_program_uses(graph, program_uses)
+    return {**_commit(doc, graph, restore), "whitebox": review}
+
+
+def _commit(doc: documents.Document, graph: dict, restore: str = "") -> dict:
     root = workflow.library()
     lock = channel.guard(root)
     if not lock.tryLock(0):
@@ -37,7 +44,8 @@ def save(doc: documents.Document, graph: dict, restore: str = "") -> dict:
         lock.unlock()
 
 
-def xm_update_workflow(name: str, revision: str, patch: Patch, apply: bool = False) -> dict[str, Any]:
+def xm_update_workflow(name: str, revision: str, patch: Patch, apply: bool = False,
+                       program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """按读取的 revision 修改已有工作流。默认仅预览，apply=true 备份并写回。不会运行。
 
     示例 {"update_nodes":[{"id":2,"params":{"时长":500},"annotation":"等半秒"}]}。
@@ -48,13 +56,14 @@ def xm_update_workflow(name: str, revision: str, patch: Patch, apply: bool = Fal
     result = {"name": name, "revision": revision, "saved": False, "compiled": True, "executed": False,
               "changes": difference(doc.graph, graph), "warnings": warnings}
     if apply:
-        result.update(save(doc, graph))
+        result.update(save(doc, graph, program_uses=program_uses))
     else:
-        result["graph"] = graph
+        result.update(graph=graph, whitebox=inspect_graph(graph))
     return result
 
 
-def xm_restore_workflow(name: str, revision: str, backup_revision: str, apply: bool = False) -> dict[str, Any]:
+def xm_restore_workflow(name: str, revision: str, backup_revision: str, apply: bool = False,
+                        program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """从历史版本按原始字节恢复 .af。默认预览，apply=true 时先备份当前版。不会删除文件或运行。"""
     root = workflow.library()
     doc = documents.read(root, name, revision)
@@ -62,7 +71,7 @@ def xm_restore_workflow(name: str, revision: str, backup_revision: str, apply: b
     result = {"name": name, "revision": revision, "saved": False, "executed": False,
               "analysis": analyze(name, graph), "changes": difference(doc.graph, graph)}
     if apply:
-        result.update(save(doc, graph, backup_revision))
+        result.update(save(doc, graph, backup_revision, program_uses=program_uses))
     else:
         result["graph"] = graph
     return result

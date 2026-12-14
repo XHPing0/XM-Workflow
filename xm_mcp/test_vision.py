@@ -15,8 +15,8 @@ from unittest.mock import patch
 from PySide6.QtGui import QColor, QImage
 
 from xm_mcp import vision_tools as tools, workflow
-from xm_mcp.test_live import flag, library_session, window
-from xm_mcp.test_stdio import ROOT
+from xm_mcp.test_live import flag, window
+from xm_mcp.test_stdio import ROOT, library_session
 from mainapp.xm_control import frames, targets
 from mainapp.xm_control.demonstration import Gesture
 

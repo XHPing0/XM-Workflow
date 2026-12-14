@@ -9,6 +9,7 @@ from typing import Any
 
 from pydantic import Field
 
+from .whitebox import inspect_graph
 from .workflow import Graph, Input, compile_workflow, prepare
 from mainapp.script_engine import DefaultNodeExecutor, EventEmitter, ScriptSession
 from mainapp.script_engine.services import recognition
@@ -160,4 +161,4 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     report = simulate(name, data, samples or {}, timeout_ms)
     passed = (report["state"] == "COMPLETED" and not report["timed_out"] and not report["missing_samples"]
               and not report["truncated"])
-    return {"passed": passed, "warnings": warnings, "report": report}
+    return {"passed": passed, "warnings": warnings, "report": report, "whitebox": inspect_graph(data)}

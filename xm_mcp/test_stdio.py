@@ -5,12 +5,14 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
 from xm_mcp.workflow import MainWindow
 
 ROOT = Path(__file__).resolve().parents[1]
+GAP = {"feature": "读取浏览器当前网址", "gap": "地址栏可能只显示部分网址",
+       "native_alternative": "使用 OCR 读取地址栏", "limitation": "窗口布局会影响识别"}
 
 
 def example():
@@ -33,12 +35,20 @@ def example():
 
 
 @asynccontextmanager
-async def session(args):
+async def session(args, **callbacks):
     params = StdioServerParameters(command=sys.executable, args=["-I", "-B", "-X", "utf8", *args])
     async with stdio_client(params) as (reader, writer):
-        async with ClientSession(reader, writer) as client:
+        async with ClientSession(reader, writer, **callbacks) as client:
             await client.initialize()
             yield client
+
+
+def library_session(root):
+    # The test entry point overrides the library *only* in this child process.
+    bootstrap = ("import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]);"
+                 "from xm_mcp import workflow, server;"
+                 "workflow.library=lambda:Path(sys.argv[2]);server.server.run()")
+    return session(["-c", bootstrap, str(ROOT), str(root)])
 
 
 class StdioTests(unittest.IsolatedAsyncioTestCase):
@@ -46,7 +56,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
         # Use the registered entry point for discovery. Writes stay in test_mcp's sandbox.
         async with session([str(ROOT / "xm_mcp/server.py")]) as client:
             self.assertEqual({t.name for t in (await client.list_tools()).tools}, {
-                "xm_catalog", "xm_card", "xm_rule", "xm_scenario",
+                "xm_catalog", "xm_card", "xm_rule", "xm_scenario", "xm_ask_capability",
                 "xm_validate_workflow", "xm_create_workflow",
                 "xm_list_workflows", "xm_read_workflow", "xm_workflow_history",
                 "xm_update_workflow", "xm_restore_workflow",
@@ -63,16 +73,71 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
             self.assertIn("启停", catalog.structuredContent["cards"])
+            self.assertIn("白盒优先", catalog.structuredContent["guide"][0])
+
+    async def test_capability_form_has_no_implicit_yes(self):
+        answers = [
+            (types.ElicitResult(action="decline"), "declined"),
+            (types.ElicitResult(action="cancel"), "cancelled"),
+            (types.ElicitResult(action="accept", content={"add_feature": False}), "declined"),
+            (types.ElicitResult(action="accept", content={}), "ask_user"),
+            (types.ElicitResult(action="accept", content={"add_feature": True}), "approved"),
+        ]
+        prompts = []
+
+        async def answer(context, params):
+            prompts.append(params)
+            return answers[len(prompts) - 1][0]
+
+        async with session([str(ROOT / "xm_mcp/server.py")], elicitation_callback=answer) as client:
+            for index, (_, decision) in enumerate(answers, 1):
+                reply = await client.call_tool("xm_ask_capability", GAP)
+                self.assertFalse(reply.isError, reply.content)
+                self.assertEqual(reply.structuredContent["decision"], decision)
+                self.assertFalse(reply.structuredContent["changed"])
+                self.assertEqual(len(prompts), index)
+                self.assertEqual(prompts[-1].message, reply.structuredContent["question"])
+                self.assertNotIn("default", prompts[-1].requestedSchema["properties"]["add_feature"])
+
+    async def test_whitebox_stdio(self):
+        with TemporaryDirectory() as temp:
+            async with library_session(temp) as client:
+                reply = await client.call_tool("xm_ask_capability", GAP)
+                self.assertFalse(reply.isError, reply.content)
+                self.assertEqual(reply.structuredContent["decision"], "ask_user")
+                for value in GAP.values():
+                    self.assertIn(value, reply.structuredContent["question"])
+                self.assertTrue((await client.call_tool("xm_ask_capability", {**GAP, "gap": " "})).isError)
+                app = {"操作类型": "打开程序", "程序路径": sys.executable}
+                request = example()
+                request["graph"]["nodes"][1].update(type="系统", params=app, annotation="用户已确认")
+                preview = await client.call_tool("xm_validate_workflow", request)
+                self.assertTrue(preview.structuredContent["whitebox"]["launcher_only"])
+                self.assertEqual(preview.structuredContent["whitebox"]["status"], "review_required")
+                blocked = await client.call_tool("xm_create_workflow", request)
+                self.assertTrue(blocked.isError)
+                self.assertIn("白盒", blocked.content[0].text)
+                use = {"node": "2", "path": sys.executable, "role": "requested_app",
+                       "purpose": "仅启动指定程序", "user_confirmed": True}
+                for values in ({"user_confirmed": False}, {"role": "atomic_helper"}, {"node": "3"},
+                               {"path": "different.exe"}, {"role": "whole_workflow"}):
+                    rejected = await client.call_tool("xm_create_workflow",
+                                                      {**request, "program_uses": [{**use, **values}]})
+                    self.assertTrue(rejected.isError, values)
+                self.assertFalse(list(Path(temp).iterdir()))
+                created = await client.call_tool("xm_create_workflow", {**request, "program_uses": [use]})
+                self.assertFalse(created.isError, created.content)
+                self.assertEqual(created.structuredContent["whitebox"]["status"], "declared")
+                self.assertFalse(created.structuredContent["executed"])
+                reread = await client.call_tool("xm_read_workflow", {"name": request["name"]})
+                self.assertEqual(reread.structuredContent["analysis"]["whitebox"]["status"], "review_required")
+                self.assertNotIn("user_confirmed", str(reread.structuredContent["graph"]))
 
     async def test_mcp(self):
-        # The test entry point overrides the library *only* in this child process.
         with TemporaryDirectory() as temp:
-            bootstrap = ("import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]);"
-                         "from xm_mcp import workflow, server;"
-                         "workflow.library=lambda:Path(sys.argv[2]);server.server.run()")
-            async with session(["-c", bootstrap, str(ROOT), temp]) as client:
+            async with library_session(temp) as client:
                 tools = {t.name for t in (await client.list_tools()).tools}
-                self.assertEqual(len(tools), 42)
+                self.assertEqual(len(tools), 43)
                 for fn, args in (("xm_catalog", {}), ("xm_card", {"name": "间隔延迟"}),
                                  ("xm_rule", {"name": "循环"}), ("xm_scenario", {"name": "06"}),
                                  ("xm_validate_workflow", example())):

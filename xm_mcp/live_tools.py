@@ -8,6 +8,7 @@ from mcp.server.fastmcp import Image
 
 from . import workflow
 from .editing import Patch, apply_patch, check_existing, difference
+from .whitebox import ProgramUse, inspect_graph, require_program_uses
 from mainapp.xm_control import channel, documents
 
 
@@ -38,7 +39,10 @@ def xm_open_workflow(name: str) -> dict[str, Any]:
 
 def xm_get_canvas() -> dict[str, Any]:
     """读取真实画布、选区、缩放、未保存状态、canvas_revision 和磁盘 revision。"""
-    return call("canvas")
+    result = call("canvas")
+    if result.get("graph"):
+        result["whitebox"] = inspect_graph(result["graph"])
+    return result
 
 
 def xm_canvas_preview() -> Image:
@@ -58,16 +62,18 @@ def current(name, canvas_revision):
     return snapshot["graph"]
 
 
-def xm_edit_canvas(name: str, canvas_revision: str, patch: Patch, apply: bool = False) -> dict[str, Any]:
+def xm_edit_canvas(name: str, canvas_revision: str, patch: Patch, apply: bool = False,
+                   program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """在当前画布增删卡片及连线、调整参数、批注和位置。默认预览，apply=true 仅改画布，不写磁盘。"""
     before = current(name, canvas_revision)
     graph, warnings = apply_patch(name, before, patch)
     result = {"name": name, "canvas_revision": canvas_revision, "saved": False, "compiled": True,
               "applied": apply, "warnings": warnings, "changes": difference(before, graph)}
     if apply:
+        result["whitebox"] = require_program_uses(graph, program_uses)
         result.update(call("edit", name=name, canvas_revision=canvas_revision, graph=graph))
     else:
-        result["graph"] = graph
+        result.update(graph=graph, whitebox=inspect_graph(graph))
     return result
 
 
@@ -76,12 +82,14 @@ def xm_undo_canvas(name: str, canvas_revision: str) -> dict[str, Any]:
     return call("undo", name=name, canvas_revision=canvas_revision)
 
 
-def xm_save_canvas(name: str, canvas_revision: str, revision: str) -> dict[str, Any]:
+def xm_save_canvas(name: str, canvas_revision: str, revision: str,
+                   program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """明确要求保存时使用。核对画布和磁盘两个版本，原生编译后备份写入。新画布 revision 为空串。"""
     graph = current(name, canvas_revision)
     warnings = check_existing(name, graph)
+    review = require_program_uses(graph, program_uses)
     result = call("save", name=name, canvas_revision=canvas_revision, revision=revision)
-    return {**result, "warnings": warnings}
+    return {**result, "warnings": warnings, "whitebox": review}
 
 
 def xm_run_status(name: str) -> dict[str, Any]:

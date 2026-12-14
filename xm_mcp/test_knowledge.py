@@ -9,13 +9,17 @@ class KnowledgeTests(unittest.TestCase):
     def test_catalog_lookup(self):
         index = knowledge.catalog()
         self.assertEqual(len(index["cards"]), 13)
-        self.assertEqual(len(index["rules"]), 8)
+        self.assertEqual(len(index["rules"]), 9)
         self.assertEqual(len(index["scenarios"]), 13)
         self.assertIn("OCR", knowledge.catalog("读字")["cards"])
         self.assertIn("图片", knowledge.catalog("yolo")["cards"])
         self.assertIn("延迟", knowledge.catalog("抖动最小值")["cards"])
         self.assertIn("鼠标", knowledge.catalog("单击 双击")["cards"])
         self.assertEqual(knowledge.catalog("未知场景_123")["scenarios"], [])
+        self.assertIn("关键词未命中", knowledge.catalog("未知场景_123")["guide"][-1])
+        self.assertEqual(knowledge.catalog("反向推动")["rules"][0]["name"], "whitebox")
+        self.assertIn("xm_ask_capability", knowledge.rule("白盒")["summary"])
+        self.assertIn("program_uses", knowledge.card("系统")["guide"])
 
     def test_all_cards(self):
         count = 0

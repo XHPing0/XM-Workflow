@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .checks import check_params
 from . import knowledge
+from .whitebox import ProgramUse, require_program_uses
 from .parameters import check_parameters
 
 # Use exactly the engine, editor extensions and file codec of this checkout.
@@ -205,8 +206,15 @@ def library() -> Path:
 
 
 def publish(name: str, graph: dict) -> Path:
+    """Native graphs, including those produced by the demonstration converter."""
+    path, _ = publish_reviewed(name, graph)
+    return path
+
+
+def publish_reviewed(name: str, graph: dict, program_uses: list[ProgramUse] | None = None) -> tuple[Path, dict]:
     """Never open an existing workflow for writing. XM watches this directory."""
     validate_name(name)
+    review = require_program_uses(graph, program_uses)
     raw = MainWindow.encode_workflow(graph, encrypt=True)
     folder = library() / name
     target = folder / f"{name}.af"
@@ -231,4 +239,4 @@ def publish(name: str, graph: dict) -> Path:
         except OSError:
             pass
         raise
-    return target
+    return target, review

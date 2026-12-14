@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from . import whitebox
+
 
 _ROOT = Path(__file__).resolve().parents[1] / "XM卡片知识库"
 _RULE_LABELS = {
@@ -52,7 +54,7 @@ def _scenarios(index):
 
 
 def catalog(query: str = "") -> dict[str, Any]:
-    """按类型、别名、用途、参数、规则或场景关键词检索。空查询列出全部目录。"""
+    """按类型、别名、用途、参数、规则或场景关键词检索。先查原生能力，空查询列出全部目录和白盒规则。"""
     if not isinstance(query, str):
         raise ValueError("查询必须是字符串")
     index = _read()
@@ -72,11 +74,15 @@ def catalog(query: str = "") -> dict[str, Any]:
         cards[kind] = {k: v for k, v in meta.items() if k not in ("file", "manual", "ports")}
     rules = [{"name": r["name"], "label": r["label"], "title": r["title"]}
              for r in _rules(index) if matches(r["name"], r["label"], r["title"])]
+    if matches(*whitebox.RULE.values(), "原生", "黑盒", "灰盒", "反向推动", "外部能力", "能力缺口"):
+        rules.append(whitebox.RULE.copy())
     scenarios = [{k: v for k, v in s.items() if k != "file"}
                  for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
-    guide = [*index["guide"],
+    guide = [whitebox.GUIDE, *index["guide"],
              "便携版 v2.3.0 可在用户授权后观察指定窗口。先核对 xm_editor_status 的 vision，然后按名称查询和绑定。",
              "以客户区物理像素为准，取样后用 xm_test_card 核对。示范需本机开始。观察、写入、真实执行分别确认。"]
+    if terms and not (cards or rules or scenarios):
+        guide.append("关键词未命中不代表缺少能力。先空查询、换用别名并核对组合，缺环境信息时向用户确认。")
     return {"afVersion": index["afVersion"], "guide": guide,
             "cards": cards, "rules": rules, "scenarios": scenarios}
 
@@ -97,6 +103,8 @@ def card(name: str) -> dict[str, Any]:
             pathfinder["children"] = {k: v for k, v in pathfinder["children"].items() if "panel" in v}
             pathfinder["note"] = "只列面板可配置的寻路参数，更新时保留其他引擎设置。"
         data["guide"] = "新建只填写 role 为配置的字段，遵守 when 和 requiredWhen，避开 exclude 和 conflicts。示例素材、窗口和坐标需按实际环境核对。"
+        if kind in ("系统", "顺序"):
+            data["guide"] += whitebox.GUIDE
         return _compact(data)
     raise ValueError("未找到卡片，请用目录中的类型、界面名称或别名")
 
@@ -104,6 +112,8 @@ def card(name: str) -> dict[str, Any]:
 def rule(name: str) -> dict[str, Any]:
     """用规则名、中文简称或完整标题查约束。"""
     key = _key(name)
+    if key in whitebox.RULE.values():
+        return whitebox.rule()
     for item in _rules(_read()):
         if key in (item["name"], item["label"], item["title"]):
             return {"name": item["name"], **_compact(_read(item["file"]))}

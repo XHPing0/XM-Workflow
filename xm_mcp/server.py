@@ -12,8 +12,10 @@ from mcp.types import ToolAnnotations
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from xm_mcp import knowledge
-from xm_mcp.workflow import Graph, prepare, publish
+from xm_mcp import knowledge, whitebox
+from xm_mcp.capability import xm_ask_capability
+from xm_mcp.whitebox import ProgramUse
+from xm_mcp.workflow import Graph, prepare, publish_reviewed
 from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools
 from mainapp.xm_control import documents
 
@@ -37,7 +39,9 @@ server = FastMCP(
     log_level="WARNING",
     instructions=(
         "把用户的自然语言要求转换成 XM 工作流。先查 xm_catalog，再按需查 xm_card、xm_rule、"
-        "xm_scenario。用内部 type 和精确端口，分开连接流程、参数、条件。不得编造坐标、文件、"
+        f"xm_scenario。{whitebox.GUIDE}"
+        "若返回 ask_user，须在对话中向用户提问等待答复，不代答。交付时指出关键卡片和可调整参数。"
+        "用内部 type 和精确端口，分开连接流程、参数、条件。不得编造坐标、文件、"
         "窗口或复用示例素材，缺失时向用户确认。仅预览时调用 xm_validate_workflow。"
         "新建用 xm_create_workflow。修改已有文件先 xm_read_workflow，核对 revision 后用 "
         "xm_update_workflow，只有明确要求写入或恢复时才能传 apply=true。"
@@ -58,6 +62,7 @@ write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHin
 modify = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
 for lookup in (knowledge.catalog, knowledge.card, knowledge.rule, knowledge.scenario):
     server.tool(name="xm_" + lookup.__name__, annotations=read)(lookup)
+server.tool(annotations=read)(xm_ask_capability)
 for lookup in (library_tools.xm_list_workflows, library_tools.xm_read_workflow, library_tools.xm_workflow_history):
     server.tool(annotations=read)(lookup)
 for change in (library_tools.xm_update_workflow, library_tools.xm_restore_workflow):
@@ -95,21 +100,24 @@ server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True
 def xm_validate_workflow(name: str, graph: Graph) -> dict[str, Any]:
     """只预览 XM 工作流。检查卡片字段、连线、资源与原生编译结果，返回排版后的图，不写入磁盘。"""
     data, warnings = prepare(name, graph)
-    return {"name": name, "compiled": True, "saved": False, "warnings": warnings, "graph": data}
+    return {"name": name, "compiled": True, "saved": False, "warnings": warnings, "graph": data,
+            "whitebox": whitebox.inspect_graph(data)}
 
 
 @server.tool(annotations=write)
-def xm_create_workflow(name: str, graph: Graph) -> dict[str, Any]:
+def xm_create_workflow(name: str, graph: Graph, program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """在 XM 工作流库新建可编辑的 .af。自动校验、编译、排版并回读，不覆盖、不执行。
 
+    白盒优先。不得把业务流程交给外部程序。打开程序须先查 xm_rule('白盒') 并逐项确认用途。
     name 只填新名称。graph 可参考 xm_scenario 的 graph。省略所有 x/y 可自动排版。
     例 {"nodes":[{"id":1,"type":"启停","params":{"启停控制":"直接启动"}},
     {"id":2,"type":"延迟","params":{"延迟模式":"固定延迟","时长":500}}],
     "edges":[{"from":{"node":1,"port":"启动"},"to":{"node":2,"port":"入口"}}]}。
     """
     data, warnings = prepare(name, graph)
-    path = publish(name, data)
+    path, review = publish_reviewed(name, data, program_uses)
     return {"name": name, "file": str(path), "nodes": len(data["nodes"]), "edges": len(data["edges"]),
+            "whitebox": review,
             "revision": documents.read(path.parent.parent, name).revision,
             "compiled": True, "verified": True, "executed": False, "warnings": warnings,
             "next": f"在 XM 工作流列表中选择「{name}」查看画布。运行前核对实际环境和参数。"}

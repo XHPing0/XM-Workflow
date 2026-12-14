@@ -8,6 +8,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent
 from . import checks, debug_tools, live_tools, workflow
 from .editing import NodeEdit, Patch
 from .library_tools import xm_update_workflow
+from .whitebox import ProgramUse
 from mainapp.xm_control import documents
 
 
@@ -134,7 +135,7 @@ def xm_tune_card(target_id: str, card_type: Literal["图片", "OCR", "颜色"], 
 
 def xm_optimize_node(name: str, revision: str, node_id: int, target_id: str, samples: list[Label],
                      candidates: list[int] | None = None, validation: list[Label] | None = None,
-                     apply: bool = False) -> dict[str, Any]:
+                     apply: bool = False, program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
     """读取指定版本的卡片并调优。可给独立 validation 画面复验。默认仅预览，不启动工作流。
     只有改善原配置且全部样本通过才提供修改。明确要求写回才传 apply=true，写回前校验版本并备份。
     """
@@ -166,7 +167,7 @@ def xm_optimize_node(name: str, revision: str, node_id: int, target_id: str, sam
     if live_tools.cancelled():
         raise RuntimeError("已取消调参，未写入。")
     patch = Patch(update_nodes=[NodeEdit(id=node_id, params=changes)])
-    update = xm_update_workflow(name, revision, patch, apply=apply)
+    update = xm_update_workflow(name, revision, patch, apply=apply, program_uses=program_uses)
     result.update(update, can_apply=True, independently_tested=bool(validation))
     return result
 
