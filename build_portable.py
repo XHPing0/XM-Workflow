@@ -10,29 +10,29 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parent
-APP = ROOT / "AF工作流编辑器"
-NAME = "AF工作流编辑器_免登录便携版_v1.5.8"
-PREFIX = "AF便携版"
-README = """AF 工作流编辑器 v1.5.8 免登录便携版
+APP = ROOT / "XM工作流编辑器"
+NAME = "XM工作流编辑器_便携版_v1.5.8"
+PREFIX = "XM便携版"
+README = """XM工作流编辑器 v1.5.8 便携版
 
-1. 将整个压缩包解压到有写入权限的文件夹，再打开 AF便携版 文件夹。
-2. 双击 AF工作流编辑器_免登录.exe。无需安装 Python、Qt 或原版程序。
+1. 将整个压缩包解压到有写入权限的文件夹，再打开 XM便携版 文件夹。
+2. 双击 XM启动器.exe。无需安装 Python、Qt 或原版程序。
 3. 不要在压缩包内直接运行，不要单独复制 EXE；请保留整个文件夹。
 4. 已包含 YOLO 训练套件、预训练权重、EXE 编译环境和离线编译器。
    这两个套件的路径会自动指向当前文件夹下的 yolo，移动整个文件夹后仍可使用。
 5. 适用于 Windows 10/11 64 位。解压及后续训练、打包需要足够磁盘空间。
 6. HID、罗技、Interception 等驱动需要在目标电脑按需安装；GPU 加速取决于显卡及驱动。
 7. 软件设置及工作流沿用原程序的保存位置。本包不包含本机账号、个人设置、工作流或训练数据。
-8. 启动失败时查看 AF免登录启动日志.txt。安全软件拦截启动器访问编辑器进程时也会启动失败。
-9. AF工作流编辑器.exe 是原始引擎，会进入原版登录界面；日常使用请打开带“免登录”的 EXE。
+8. 启动失败时查看 XM启动日志.txt。安全软件拦截启动器访问编辑器进程时也会启动失败。
+9. XM引擎.exe 是原始引擎，会进入原版登录界面；日常使用请打开 XM启动器.exe。
 
-目录中的运行库、mainapp、免登录启动器、yolo 文件夹都需要保留。
-完整功能和已有修复说明见 免登录使用说明.md。
+目录中的运行库、mainapp、启动器、yolo 文件夹都需要保留。
+完整功能和已有修复说明见 使用说明.md。
 """
 
 
 def check_portable_settings():
-    tree = ast.parse((APP / "免登录启动器/offline_start.py").read_text(encoding="utf-8-sig"))
+    tree = ast.parse((APP / "启动器/offline_start.py").read_text(encoding="utf-8-sig"))
     function = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
                     and n.name == "load_portable_settings")
     module = ast.Module(body=[function], type_ignores=[])
@@ -72,11 +72,11 @@ def main():
                 path = Path(base) / name
                 relative = path.relative_to(source)
                 if source == APP:
-                    if relative.parts[0] == "免登录启动器" and (
+                    if relative.parts[0] == "启动器" and (
                         len(relative.parts) != 2 or path.suffix != ".py" or name.startswith("test_")):
                         continue
                     if len(relative.parts) == 1 and (
-                        name.startswith("unins") or name in ("README.txt", "build_info.txt", "AF免登录启动日志.txt")):
+                        name.startswith("unins") or name in ("README.txt", "build_info.txt", "XM启动日志.txt")):
                         continue
                 files.append((path, (Path(PREFIX) / prefix / relative).as_posix()))
     assert len({name for _, name in files}) == len(files)
@@ -90,8 +90,8 @@ def main():
                 print(f"Compressed {index}/{len(files)}", flush=True)
                 last = time.monotonic()
         bundle.writestr(PREFIX + "/使用说明.txt", README.encode("utf-8-sig"))
-        bundle.write(ROOT / "免登录使用说明.md", PREFIX + "/免登录使用说明.md")
-    check = ROOT / ".af_analysis" / ("portable_" + time.strftime("%Y%m%d_%H%M%S"))
+        bundle.write(ROOT / "使用说明.md", PREFIX + "/使用说明.md")
+    check = ROOT / ".xm_analysis" / ("portable_" + time.strftime("%Y%m%d_%H%M%S"))
     check.mkdir()
     print("Extracting archive and checking every entry CRC", flush=True)
     with zipfile.ZipFile(partial) as bundle:

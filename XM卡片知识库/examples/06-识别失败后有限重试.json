@@ -1,0 +1,143 @@
+{
+  "title": "识别失败后有限重试",
+  "description": "负则回到自身的循环口，连线上设置 3 次重试。加上首次识别，最多识别 4 次。正则立即结束重试并按 F。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "识别失败后有限重试",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "OCR",
+        "card_id": "C002",
+        "workflow": "识别失败后有限重试",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "判断结果",
+          "判断模式": "包含",
+          "识别文本": "就绪"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "键盘",
+        "card_id": "C003",
+        "workflow": "识别失败后有限重试",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "F"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "负则"
+        },
+        "to": {
+          "node": 2,
+          "port": "循环"
+        },
+        "params": {
+          "循环设置": {
+            "方式": "次数",
+            "值": 3,
+            "强制": false,
+            "终止": {
+              "启用": false,
+              "节点": "",
+              "名称": ""
+            }
+          }
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/session.py:655",
+    "XM源码/mainapp/script_engine/session.py:1010",
+    "XM源码/mainapp/script_engine/compiler.py:885"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "第三次成功",
+        "inputs": {
+          "2": [
+            "等待",
+            "等待",
+            "就绪"
+          ]
+        },
+        "expected_actions": [
+          "按键 F"
+        ],
+        "count": {
+          "2": 3
+        },
+        "status": "已验证",
+        "actual_actions": [
+          "按键 F"
+        ]
+      },
+      {
+        "case": "耗尽全部重试",
+        "inputs": {
+          "2": "等待"
+        },
+        "expected_actions": [],
+        "count": {
+          "2": 4
+        },
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

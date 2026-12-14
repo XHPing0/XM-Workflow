@@ -1,0 +1,138 @@
+{
+  "title": "坐标、窗口与本地资源",
+  "summary": "先确定屏幕或客户区坐标、制作和运行环境，再核对模板、模型、录制与寻路文件。图能编译不能保证这些资源可用。",
+  "sources": [
+    ".xm_analysis/decoded/mainapp/script_engine/values.py:21",
+    ".xm_analysis/decoded/mainapp/script_engine/values.py:44",
+    ".xm_analysis/decoded/mainapp/script_engine/values.py:67",
+    ".xm_analysis/decoded/mainapp/script_engine/services/capture.py:226",
+    ".xm_analysis/decoded/mainapp/script_engine/services/base.py:40",
+    ".xm_analysis/decoded/mainapp/script_engine/services/base.py:159",
+    ".xm_analysis/decoded/mainapp/zujian/window_target_store.py:34",
+    ".xm_analysis/decoded/mainapp/zujian/window_target_store.py:305",
+    ".xm_analysis/decoded/mainapp/zujian/window_target_selector.py:301",
+    ".xm_analysis/decoded/mainapp/zujian/window_binding.py:577",
+    ".xm_analysis/decoded/mainapp/zujian/run_prechecks.py:120",
+    ".xm_analysis/decoded/mainapp/zujian/run_prechecks.py:218",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:223",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:1217",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:1438",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:1517",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:1559",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:1586",
+    ".xm_analysis/decoded/mainapp/script_engine/services/input_actions.py:832",
+    ".xm_analysis/decoded/mainapp/script_engine/services/input_actions.py:856",
+    ".xm_analysis/decoded/mainapp/script_engine/coord_scale.py:84",
+    ".xm_analysis/decoded/mainapp/script_engine/coord_scale.py:103",
+    ".xm_analysis/decoded/mainapp/script_engine/coord_scale.py:114",
+    ".xm_analysis/decoded/player/player_main.py:2137",
+    ".xm_analysis/decoded/player/player_main.py:2198",
+    ".xm_analysis/decoded/mainapp/ui.py:5270",
+    ".xm_analysis/decoded/mainapp/ui.py:5286",
+    ".xm_analysis/decoded/mainapp/ui.py:6512",
+    ".xm_analysis/decoded/mainapp/ui.py:11422",
+    ".xm_analysis/decoded/mainapp/ui.py:12410",
+    ".xm_analysis/decoded/mainapp/ui.py:16381",
+    ".xm_analysis/decoded/mainapp/zujian/image_recognition.py:99",
+    ".xm_analysis/decoded/mainapp/zujian/image_recognition.py:113",
+    ".xm_analysis/decoded/mainapp/zujian/yolo_dataset.py:1022",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recording.py:48",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recording.py:176",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recording.py:193",
+    ".xm_analysis/decoded/mainapp/script_engine/services/pathfinding.py:34",
+    ".xm_analysis/decoded/mainapp/script_engine/services/pathfinding.py:39",
+    ".xm_analysis/decoded/mainapp/script_engine/services/pathfinding.py:76",
+    ".xm_analysis/decoded/mainapp/script_engine/services/pathfinding.py:194",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:78",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:106"
+  ],
+  "status": "仅源码确认",
+  "sections": [
+    {
+      "title": "坐标与分辨率",
+      "items": [
+        "画布 x、y 只定位卡片。真实识别范围按左上角 x,y,宽,高填写，宽高必须为正。鼠标移动坐标按 x,y 填写。",
+        "未绑定时通常使用屏幕坐标。绑定窗口且能定位客户区时，识别范围和手填移动坐标使用客户区左上角为原点。传参时需确认上下游指向同一窗口和坐标空间。",
+        "OCR 使用传入矩形时取其四个数字，并按当前窗口计算屏幕位置。不同窗口间不要直接转用客户区坐标。",
+        "记录制作时屏幕分辨率、DPI 缩放、目标客户区尺寸及截图裁剪范围。当前编辑器和播放器初始化均清除缩放，不能假设自动适配新分辨率。换环境应重新标定并检查范围是否越界。"
+      ]
+    },
+    {
+      "title": "窗口选择",
+      "items": [
+        "「绑定目标窗口」为布尔开关，「目标窗口」为选择器保存的对象。卡片绑定有效时覆盖本次执行环境的目标。未启用时选择器会移除这两个键。",
+        "选择器保存的窗口信息需含正整数 hwnd。运行时还要解析或重新匹配窗口，缺失绑定可能触发预检查或运行错误。使用编辑器重新选择窗口，勿将其他机器的句柄当作通用默认值。"
+      ]
+    },
+    {
+      "title": "工作流目录与资源",
+      "items": [
+        "工作流目录包含 .af、图片存储和录制存储等内容。迁移时带上工作流文件夹，保留原有卡片子目录和资源引用。",
+        "模板匹配检查图片列表的 saved_path 和实际文件。复制卡片时会尝试复制图片并更新路径，找不到源文件时路径可能被清空。变化卡等使用其他资源的模式须逐项复查。",
+        "YOLO模型可引用现有文件或已注册的模型名，也可在工作流的 YOLO模型 目录中查找。核实实际加载的 ONNX 文件和目标类别。",
+        "普通录制优先取录制数据名查找 .jslz，候选包括工作流的录制存储子目录和显式路径。3D 寻路另走 .pfz 路线和图标等资源，捕捉范围优先用客户区 offset，兼容旧屏幕 rect。",
+        "整工作流粘贴只重定位源目录内的绝对路径。检查相对路径是否仍能解析，自行确认外部依赖。纯 JSON 不包含图片、模型或录制文件本体。"
+      ]
+    }
+  ],
+  "coordinate_spaces": [
+    "screen",
+    "window",
+    "client",
+    "virtual"
+  ],
+  "geometry": {
+    "识别范围": {
+      "format": "x,y,width,height",
+      "units": "px",
+      "example": "100,120,260,64"
+    },
+    "移动坐标": {
+      "format": "x,y",
+      "units": "px",
+      "example": "230,152"
+    }
+  },
+  "binding": {
+    "enabled": "绑定目标窗口",
+    "target": "目标窗口",
+    "handle": "hwnd"
+  },
+  "environment_checklist": [
+    "屏幕分辨率",
+    "系统缩放",
+    "目标窗口",
+    "客户区尺寸",
+    "坐标原点",
+    "截图裁剪范围"
+  ],
+  "resource_checks": [
+    {
+      "mode": "模板匹配",
+      "reference": "图片列表[].saved_path",
+      "folder": "图片存储"
+    },
+    {
+      "mode": "YOLO",
+      "reference": "YOLO模型",
+      "example": "YOLO模型/<模型名>/model.onnx"
+    },
+    {
+      "mode": "键鼠录制",
+      "reference": "录制数据名",
+      "example": "录制存储/<卡片目录>/<名称>.jslz"
+    },
+    {
+      "mode": "3D寻路录制",
+      "extension": ".pfz",
+      "path_keys": [
+        "寻路录制路径",
+        "寻路大地图路径"
+      ],
+      "related": [
+        "寻路图标模板",
+        "寻路录制配置"
+      ]
+    }
+  ]
+}

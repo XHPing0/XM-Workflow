@@ -1,0 +1,112 @@
+{
+  "title": "颜色识别后执行",
+  "description": "在 (180,140) 比较颜色，各通道容差为 4。匹配时按 A，偏差越界时不操作。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "颜色识别后执行",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "颜色",
+        "card_id": "C002",
+        "workflow": "颜色识别后执行",
+        "params": {
+          "取色模式": "单点取色",
+          "坐标": "180,140",
+          "颜色": "#12AB34",
+          "R容差": 4,
+          "G容差": 4,
+          "B容差": 4
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "键盘",
+        "card_id": "C003",
+        "workflow": "颜色识别后执行",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "A"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/services/recognition.py:846",
+    "XM源码/mainapp/script_engine/services/recognition.py:2864"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "红通道差 4",
+        "inputs": {
+          "2": "#16AB34"
+        },
+        "expected_actions": [
+          "按键 A"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A"
+        ]
+      },
+      {
+        "case": "红通道差 5",
+        "inputs": {
+          "2": "#17AB34"
+        },
+        "expected_actions": [],
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

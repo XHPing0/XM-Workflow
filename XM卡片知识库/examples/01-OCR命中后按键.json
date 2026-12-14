@@ -1,0 +1,110 @@
+{
+  "title": "OCR命中后按键",
+  "description": "屏幕区域包含“就绪”时，沿正则线请求单击 F。负则没有后继，直接结束。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "OCR命中后按键",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "OCR",
+        "card_id": "C002",
+        "workflow": "OCR命中后按键",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "判断结果",
+          "判断模式": "包含",
+          "识别文本": "就绪"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "键盘",
+        "card_id": "C003",
+        "workflow": "OCR命中后按键",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "F"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/services/recognition.py:1502",
+    "XM源码/mainapp/script_engine/executors/default.py:137"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "包含目标",
+        "inputs": {
+          "2": "状态已就绪"
+        },
+        "expected_actions": [
+          "按键 F"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 F"
+        ]
+      },
+      {
+        "case": "未命中",
+        "inputs": {
+          "2": "加载中"
+        },
+        "expected_actions": [],
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

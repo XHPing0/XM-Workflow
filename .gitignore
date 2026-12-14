@@ -25,8 +25,8 @@ __pycache__/
 .idea/
 /dist/
 /yolo/
-/.af_analysis/*
-!/.af_analysis/decoded/
+/.xm_analysis/*
+!/.xm_analysis/decoded/
 网络诊断日志.txt
-AF免登录启动日志.txt
+*启动日志.txt
 

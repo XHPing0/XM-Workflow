@@ -1,0 +1,206 @@
+{
+  "conflicts": [
+    {
+      "card": "变化",
+      "feature": "参数输出",
+      "detail": "界面有参数口，编译器拒绝用它做参数源，错误为 unknown_source_port。",
+      "advice": "仅用正则、负则、条件。",
+      "evidence": [
+        "reports/panels.json",
+        "reports/scenarios.json"
+      ],
+      "status": "存在冲突"
+    },
+    {
+      "card": "组合",
+      "feature": "成员=变化",
+      "detail": "界面可添加，编译器返回 invalid_member_type_for_container。",
+      "advice": "只选颜色、图片、OCR。",
+      "evidence": [
+        "reports/panels.json",
+        "reports/scenarios.json"
+      ],
+      "status": "存在冲突"
+    },
+    {
+      "card": "变化",
+      "feature": "目标状态=出现",
+      "detail": "面板写入“出现”，执行器在独立分支检查“目标出现”。",
+      "advice": "排除“出现”，不要自行替换为另一个字符串。",
+      "evidence": [
+        "XM源码/mainapp/zujian/change_recognition.py:59",
+        "XM源码/mainapp/zujian/change_recognition.py:2543",
+        "XM源码/mainapp/script_engine/services/recognition.py:1664"
+      ],
+      "status": "存在冲突"
+    },
+    {
+      "card": "变化",
+      "feature": "最小位移px=0",
+      "detail": "控件允许 0，面板重载和引擎读取将 0 回退为 4。",
+      "advice": "若需要精确位移应使用 1–200。",
+      "evidence": [
+        "XM源码/mainapp/zujian/change_recognition.py:837",
+        "XM源码/mainapp/script_engine/services/recognition.py:2155"
+      ],
+      "status": "存在冲突"
+    }
+  ],
+  "confirmed": [
+    {
+      "card": "延迟",
+      "detail": "扩展将输入从单入口改为入口和参数，参数延迟仍需控制线。",
+      "status": "已验证"
+    },
+    {
+      "card": "OCR / 图片",
+      "detail": "正则点击开启后正则显示为出口，端口名仍是正则。",
+      "status": "已验证"
+    },
+    {
+      "card": "颜色",
+      "detail": "空的多点或多次取色会在重载时转为 #FFFFFF，实际配置请填入色值。",
+      "status": "已验证"
+    },
+    {
+      "card": "键盘",
+      "detail": "组合按键模式会移除执行方式。输入文本会移除按键和计时项。",
+      "status": "已验证"
+    },
+    {
+      "card": "延迟",
+      "detail": "面板对倒序上下限自动交换，直接生成图时编译器会拒绝倒序。",
+      "status": "已验证"
+    }
+  ],
+  "excluded": [
+    {
+      "keys": [
+        "真",
+        "假"
+      ],
+      "source": "XM源码/mainapp/ui.py:3831",
+      "reason": "_show_decision_controls 恒为 False，判断通过端口和参数表达。"
+    }
+  ],
+  "pending": [
+    {
+      "card": "启停",
+      "status": "待验证",
+      "scope": [
+        "仅保存热键类别，未注册或监听实际热键。"
+      ]
+    },
+    {
+      "card": "中转",
+      "status": "待验证",
+      "scope": [
+        "仅验证配置写回，不计算实际输入数据包。"
+      ]
+    },
+    {
+      "card": "图片",
+      "status": "待验证",
+      "scope": [
+        "使用空图片列表及空模型列表，图片存储子文件夹由样例卡 ID P001 派生。",
+        "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+      ]
+    },
+    {
+      "card": "OCR",
+      "status": "待验证",
+      "scope": [
+        "禁用引擎预热，不截图、不识别、不点击。",
+        "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+      ]
+    },
+    {
+      "card": "颜色",
+      "status": "待验证",
+      "scope": [
+        "未采集真实色点和图像。多点或多次取色无样本时，切换后保存为空色值，重载会归一为 #FFFFFF。",
+        "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+      ]
+    },
+    {
+      "card": "变化",
+      "status": "待验证",
+      "scope": [
+        "图片存储子文件夹由样例卡 ID P001 派生，未加载真实图片及 YOLO 模型。",
+        "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+      ]
+    },
+    {
+      "card": "键盘",
+      "status": "待验证",
+      "scope": [
+        "未发送按键或加载驱动。",
+        "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+      ]
+    },
+    {
+      "card": "鼠标",
+      "status": "待验证",
+      "scope": [
+        "平移速度、移动平滑度按模拟的 60 Hz 取值，未移动鼠标或加载驱动。",
+        "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+      ]
+    },
+    {
+      "card": "延迟",
+      "status": "待验证",
+      "scope": [
+        "仅验证参数，无等待和计时。"
+      ]
+    },
+    {
+      "card": "录制",
+      "status": "待验证",
+      "scope": [
+        "defaults 来自键鼠录制，无硬件缓存。另测寻路设定页，未进入抓帧、键位控制、地图编辑、录制或回放。",
+        "绑定窗口模式使用模拟窗口。"
+      ]
+    },
+    {
+      "card": "系统",
+      "status": "待验证",
+      "scope": [
+        "结束程序使用 XM_TEST_ONLY.exe 占位，不枚举程序、不显示或运行计时器。默认计时位置依赖离屏尺寸。",
+        "若跳过构建器初始化，坐标输入框未同步会把已保存的位置写回为 0,0。保留同步后按显式位置回读。"
+      ]
+    },
+    {
+      "card": "组合",
+      "status": "待验证",
+      "scope": [
+        "只检查成员列表、参数结构和端口，未加载图片资源。"
+      ]
+    },
+    {
+      "card": "顺序",
+      "status": "待验证",
+      "scope": [
+        "只检查成员列表、参数结构和端口，未执行成员。"
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "status": "仅源码确认",
+      "scope": "循环终止通知",
+      "detail": "终止命中后的 _emit 调用传入 node_id，但函数只收 node 参数。通知可能丢失，场景 12 按实际循环轮数验证退出。",
+      "sources": [
+        "XM源码/mainapp/script_engine/session.py:1134",
+        "XM源码/mainapp/script_engine/session.py:1360"
+      ]
+    },
+    {
+      "status": "待验证",
+      "scope": "YOLO 类别缺失提示",
+      "detail": "未能解析一个位于类别不匹配错误信息中的文本常量。它不参与参数键、枚举或默认值定义。"
+    }
+  ],
+  "unresolvedLiterals": [
+    "XM源码/mainapp/script_engine/services/recognition.py:253"
+  ]
+}

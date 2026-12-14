@@ -1,0 +1,88 @@
+{
+  "title": "OCR点击范围中心",
+  "description": "识别“确定”成功时由 OCR 自带的正则点击请求一次左键操作。坐标取识别范围中心，不定位单个文字框。勿再串联一次鼠标点击。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "OCR点击范围中心",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "OCR",
+        "card_id": "C002",
+        "workflow": "OCR点击范围中心",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "判断结果",
+          "判断模式": "包含",
+          "识别文本": "确定",
+          "正则点击": true,
+          "正则点击输入模式": "前台模式",
+          "正则点击注入模型": "普通键鼠"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/services/recognition.py:1613",
+    "XM源码/mainapp/script_engine/executors/default.py:164"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "命中",
+        "inputs": {
+          "2": "确定"
+        },
+        "expected_actions": [
+          "左键 (180,140)"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "左键 (180,140)"
+        ]
+      },
+      {
+        "case": "未命中",
+        "inputs": {
+          "2": "取消"
+        },
+        "expected_actions": [],
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

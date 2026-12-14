@@ -1,0 +1,70 @@
+{
+  "title": "识别分支与条件输入",
+  "summary": "用正则和负则选择接下来的路径，用条件口决定是否执行已被流程触发的动作。同一条件口接多个来源时任一命中即通过。",
+  "sources": [
+    ".xm_analysis/decoded/mainapp/script_engine/models.py:72",
+    ".xm_analysis/decoded/mainapp/script_engine/models.py:168",
+    ".xm_analysis/decoded/mainapp/ui.py:3831",
+    ".xm_analysis/decoded/mainapp/script_engine/session.py:30",
+    ".xm_analysis/decoded/mainapp/script_engine/session.py:439",
+    ".xm_analysis/decoded/mainapp/script_engine/session.py:891",
+    ".xm_analysis/decoded/mainapp/script_engine/session.py:915",
+    ".xm_analysis/decoded/mainapp/script_engine/session.py:951",
+    ".xm_analysis/decoded/mainapp/script_engine/session.py:972",
+    ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:88",
+    ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:138",
+    ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:166",
+    ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:320",
+    ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:353",
+    ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:373",
+    ".xm_analysis/decoded/mainapp/script_engine/services/recognition.py:1613",
+    "XM工作流编辑器/启动器/test_editor_extensions.py:480",
+    "XM工作流编辑器/启动器/test_editor_extensions.py:533",
+    "XM工作流编辑器/启动器/test_runtime_debug.py:384"
+  ],
+  "status": "仅源码确认",
+  "sections": [
+    {
+      "title": "先确认想要的行为",
+      "items": [
+        "需要成功和失败时分别走不同步骤，用识别卡的正则、负则输出接下游入口。无需创建名为「判断」的卡，旧界面的真、假控件已禁用。",
+        "需要可选动作，流程接目标入口，识别卡的条件输出接目标条件。条件本身不调度目标。条件不通过时键盘、鼠标、录制、系统跳过动作，仍沿出口继续。",
+        "顺序卡先检查整组条件，再检查各成员自己的条件。某个成员不通过时只跳过该成员。"
+      ]
+    },
+    {
+      "title": "多来源与副作用",
+      "items": [
+        "未连接条件时默认通过。单一来源直接求值，多个来源并发求值，首个命中者胜出并尝试取消其余任务。若无人命中且有异常，可能上抛异常。",
+        "多个条件来源不可依赖画布位置或接线顺序决定胜者。要求全部成立时，先用允许的识别卡构成组合，再把组合的条件口接入目标。",
+        "条件求值和终止检测不会执行识别卡的正则点击。直接作为流程卡执行时若启用正则点击并命中且有中心，注意避免又接鼠标造成两次点击。"
+      ]
+    }
+  ],
+  "sources_allowed": [
+    "图片",
+    "OCR",
+    "颜色",
+    "变化",
+    "组合"
+  ],
+  "targets_allowed": [
+    "键盘",
+    "鼠标",
+    "录制",
+    "系统",
+    "顺序"
+  ],
+  "evaluation": {
+    "zero_sources": true,
+    "multiple_sources": "OR",
+    "composite_members": "AND",
+    "emits_control_on_condition_edge": false,
+    "allows_regex_click": false
+  },
+  "example": {
+    "control": "启停.启动 → 鼠标.入口",
+    "guard": "OCR.条件 → 鼠标.条件",
+    "on_miss": "跳过鼠标动作，仍沿鼠标出口继续。"
+  }
+}

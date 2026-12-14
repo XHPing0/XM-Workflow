@@ -1,0 +1,145 @@
+{
+  "title": "多条件组合识别",
+  "description": "组合要求 OCR 与颜色同时命中。正则线触发鼠标，#1 参数传出第一位 OCR 成员的识别范围中心。任一失败时不点击。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "多条件组合识别",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "组合",
+        "card_id": "C002",
+        "workflow": "多条件组合识别",
+        "params": {
+          "成员": [
+            "OCR",
+            "颜色"
+          ],
+          "成员设置": [
+            {
+              "识别范围": "100,120,160,40",
+              "操作模式": "判断结果",
+              "判断模式": "包含",
+              "识别文本": "就绪",
+              "参数传出": true,
+              "传输范围中心": true
+            },
+            {
+              "取色模式": "单点取色",
+              "坐标": "180,140",
+              "颜色": "#12AB34",
+              "R容差": 4,
+              "G容差": 4,
+              "B容差": 4
+            }
+          ],
+          "成员ID": [
+            "M001",
+            "M002"
+          ]
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "鼠标",
+        "card_id": "C003",
+        "workflow": "多条件组合识别",
+        "params": {
+          "执行方式": "单击",
+          "按键": "左键",
+          "使用传入参数": true
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "#1 参数"
+        },
+        "to": {
+          "node": 3,
+          "port": "参数"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/executors/default.py:235"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "均命中",
+        "inputs": {
+          "2#1": "就绪",
+          "2#2": "#12AB34"
+        },
+        "expected_actions": [
+          "左键 (180,140)"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "左键 (180,140)"
+        ]
+      },
+      {
+        "case": "颜色失败",
+        "inputs": {
+          "2#1": "就绪",
+          "2#2": "#000000"
+        },
+        "expected_actions": [],
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

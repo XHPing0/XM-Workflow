@@ -1,0 +1,681 @@
+{
+  "type": "颜色",
+  "label": "颜色条件",
+  "category": "识别",
+  "aliases": [
+    "找色",
+    "比色",
+    "单点",
+    "多点",
+    "多次取色"
+  ],
+  "purpose": "按坐标或区域检查颜色，应用 RGB 容差。",
+  "behavior": "有有效识别范围时走区域识别，否则逐点匹配。多点颜色用 丨 分组，多次取色可在一组内以逗号列候选色。",
+  "transfer": "输出正则、负则、条件。内部结果包含点位也不代表有参数输出端口。",
+  "resources": "需要与画面坐标系一致的色值及位置。",
+  "examples": {
+    "minimal": {
+      "坐标": "120,90",
+      "颜色": "#12AB34"
+    },
+    "typical": {
+      "取色模式": "多点取色",
+      "坐标": "120,90丨125,95",
+      "颜色": "#12AB34丨#FFFFFF",
+      "R容差": 5,
+      "G容差": 5,
+      "B容差": 5
+    },
+    "invalid": {
+      "params": {
+        "坐标": "",
+        "颜色": "#123456"
+      },
+      "reason": "未提供坐标或有效范围。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:596",
+    "XM源码/mainapp/script_engine/models.py:77",
+    "XM源码/mainapp/script_engine/services/recognition.py:846",
+    "XM源码/mainapp/script_engine/services/recognition.py:2757"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "条件"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "条件"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "条件"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "识别模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4625"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4435",
+            "fallback": "前台模式"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:849",
+            "fallback": "前台模式"
+          }
+        ]
+      },
+      "uiDefault": "前台模式",
+      "observedIn": "识别模式=后台模式",
+      "enum": [
+        "前台模式",
+        "后台模式"
+      ],
+      "engineDefault": "前台模式",
+      "meaning": "前台取可见画面，后台依赖可用的绑定窗口。"
+    },
+    "取色模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4629"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4448",
+            "fallback": "单点取色"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:852",
+            "fallback": "单点取色"
+          }
+        ]
+      },
+      "uiDefault": "单点取色",
+      "observedIn": "取色模式=多点取色",
+      "enum": [
+        "单点取色",
+        "多点取色",
+        "多次取色"
+      ],
+      "engineDefault": "单点取色"
+    },
+    "反向判断": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4633"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4461",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:855",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "meaning": "将判断结果取反，不能据此假定存在可供点击的匹配点。"
+    },
+    "坐标": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4641"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4472",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:862",
+            "expression": "params.get('识别坐标', '')"
+          }
+        ]
+      },
+      "uiDefault": "",
+      "observedIn": "单点取色显式色值和坐标",
+      "meaning": "x,y 文本，多点用 丨 分隔。有效识别范围优先于逐点路径。",
+      "requiredWhen": "没有有效识别范围时",
+      "engineFallback": "params.get('识别坐标', '')"
+    },
+    "坐标X": {
+      "status": "已验证",
+      "role": "派生",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4653"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4479",
+            "expression": "params.get('X', '')"
+          },
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4474",
+            "expression": "params.get('X', '')"
+          }
+        ]
+      },
+      "uiDefault": "",
+      "observedIn": "单点取色显式色值和坐标",
+      "meaning": "首个坐标的兼容副本，使用坐标字段配置。"
+    },
+    "坐标Y": {
+      "status": "已验证",
+      "role": "派生",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4654"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4480",
+            "expression": "params.get('Y', '')"
+          },
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4475",
+            "expression": "params.get('Y', '')"
+          }
+        ]
+      },
+      "uiDefault": "",
+      "observedIn": "单点取色显式色值和坐标",
+      "meaning": "首个坐标的兼容副本，使用坐标字段配置。"
+    },
+    "X": {
+      "status": "已验证",
+      "role": "派生",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4655"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4479",
+            "fallback": ""
+          },
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4474",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "observedIn": "单点取色显式色值和坐标",
+      "meaning": "首个坐标的兼容副本，使用坐标字段配置。"
+    },
+    "Y": {
+      "status": "已验证",
+      "role": "派生",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4656"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4480",
+            "fallback": ""
+          },
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4475",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "observedIn": "单点取色显式色值和坐标",
+      "meaning": "首个坐标的兼容副本，使用坐标字段配置。"
+    },
+    "识别范围": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4660"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4466",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:881",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "meaning": "矩形文本 x,y,w,h，宽高必须为正。",
+      "unit": "px"
+    },
+    "颜色": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4664"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4489",
+            "fallback": "#FFFFFF"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:863",
+            "expression": "params.get('色值', '')"
+          }
+        ]
+      },
+      "uiDefault": "#FFFFFF",
+      "observedIn": "取色模式=多点取色",
+      "requiredWhen": "取色判断",
+      "meaning": "建议 #RRGGBB。多点以 丨 分隔，另支持颜色与六位容差拼接。",
+      "engineFallback": "params.get('色值', '')"
+    },
+    "R容差": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4668"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4503",
+            "fallback": 0
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:857",
+            "fallback": 0
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/color_recognition.py:1629"
+      },
+      "uiDefault": 0,
+      "engineDefault": 0,
+      "uiRange": [
+        0,
+        255
+      ]
+    },
+    "G容差": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4669"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4504",
+            "fallback": 0
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:858",
+            "fallback": 0
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/color_recognition.py:1629"
+      },
+      "uiDefault": 0,
+      "engineDefault": 0,
+      "uiRange": [
+        0,
+        255
+      ]
+    },
+    "B容差": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4670"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4505",
+            "fallback": 0
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:859",
+            "fallback": 0
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/color_recognition.py:1629"
+      },
+      "uiDefault": 0,
+      "engineDefault": 0,
+      "uiRange": [
+        0,
+        255
+      ]
+    },
+    "_截图区域": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4683"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4515",
+            "fallback": null
+          }
+        ]
+      },
+      "children": {
+        "x": "integer",
+        "y": "integer",
+        "w": "integer",
+        "h": "integer"
+      },
+      "when": "多点取色且有预览图",
+      "meaning": "编辑器保留预览，图像采用 PNG 的 Base64 文本。"
+    },
+    "_截图数据": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/color_recognition.py:4692"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4516",
+            "fallback": null
+          }
+        ]
+      },
+      "when": "多点取色且有预览图",
+      "meaning": "编辑器保留预览，图像采用 PNG 的 Base64 文本。"
+    },
+    "绑定目标窗口": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/window_target_selector.py:308"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/zujian/window_target_store.py:313",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "识别模式=后台模式",
+      "engineDefault": false,
+      "meaning": "仅在目标窗口有效时与窗口信息一同保存。"
+    },
+    "目标窗口": {
+      "status": "已验证",
+      "role": "环境提供",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/window_target_selector.py:309"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/zujian/window_target_store.py:319"
+          }
+        ]
+      },
+      "observedIn": "识别模式=后台模式",
+      "requiredWhen": "绑定目标窗口=true",
+      "meaning": "保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。",
+      "children": {
+        "hwnd": "integer",
+        "pid": "integer",
+        "title": "string",
+        "class_name": "string",
+        "process_path": "string",
+        "bound_at": "string",
+        "多开": "boolean"
+      },
+      "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "XM源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {
+    "识别坐标": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:862",
+          "fallback": ""
+        }
+      ]
+    },
+    "色值": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:863",
+          "fallback": ""
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "取色模式=多点取色",
+      "set": {
+        "取色模式": "多点取色",
+        "颜色": ""
+      },
+      "remove": [],
+      "normalizedOnReload": {
+        "颜色": "#FFFFFF"
+      }
+    },
+    {
+      "case": "取色模式=多次取色",
+      "set": {
+        "取色模式": "多次取色",
+        "颜色": ""
+      },
+      "remove": [],
+      "normalizedOnReload": {
+        "颜色": "#FFFFFF"
+      }
+    },
+    {
+      "case": "识别模式=后台模式",
+      "set": {
+        "识别模式": "后台模式",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "XM_TEST_ONLY"
+        }
+      },
+      "remove": []
+    }
+  ],
+  "scenarios": [
+    "examples/04-颜色识别后执行.json",
+    "examples/10-多条件组合识别.json"
+  ],
+  "limitations": [
+    "未采集真实色点和图像。多点或多次取色无样本时，切换后保存为空色值，重载会归一为 #FFFFFF。",
+    "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+  ],
+  "panelChecks": 10,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "0398e54fdc9f1685ae4338106cb7893e1666c2487e3ec087bb5b493240927679",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "颜色"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "67af6a92a86e9e4df3d70a07aea4563b47e488abca5f1a5cc6275a798a5cc716",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "颜色"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "8a1561ee8bd0c4f95c9aefe41418ef740bfe4bf6e61e5aed5c526b5c9f5bfe0a",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "颜色"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "未提供坐标或有效范围。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  }
+}

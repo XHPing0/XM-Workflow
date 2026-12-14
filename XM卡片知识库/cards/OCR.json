@@ -1,0 +1,795 @@
+{
+  "type": "OCR",
+  "label": "OCR条件",
+  "category": "识别",
+  "aliases": [
+    "文字识别",
+    "读字",
+    "文本判断",
+    "文字提取"
+  ],
+  "purpose": "读取矩形内的文字，按内容分支、传出结果或点击区域中心。",
+  "behavior": "判断结果模式按比较器和反向判断选择正则或负则。提取文字模式清空识别文本，使用版本扩展的提取语义。正则点击在命中且有中心时执行。",
+  "transfer": "启用传入参数时要求恰好一个矩形。可输出 recognition_rect、range_center、text。中心取整个识别区域中心，不能定位到单个词。",
+  "resources": "OCR 模型与可用画面。后台识别需有效的窗口绑定。",
+  "examples": {
+    "minimal": {
+      "识别范围": "100,80,240,64",
+      "识别文本": "确定"
+    },
+    "typical": {
+      "操作模式": "提取文字",
+      "识别范围": "100,80,240,64",
+      "参数传出": true,
+      "传输结果文本": true
+    },
+    "invalid": {
+      "params": {
+        "使用传入参数": true,
+        "操作模式": "判断结果",
+        "识别文本": "确定"
+      },
+      "reason": "未接入唯一的矩形参数时失败。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:595",
+    "XM源码/mainapp/script_engine/models.py:76",
+    "XM源码/mainapp/script_engine/services/recognition.py:1502",
+    "XM源码/mainapp/script_engine/services/recognition.py:1613",
+    "XM源码/mainapp/script_engine/executors/default.py:167",
+    "XM源码/mainapp/script_engine/time_parameters.py:234"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "参数",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "参数",
+        "条件"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "参数",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "参数",
+        "条件"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "参数",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "参数",
+        "条件"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "操作模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:830"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:648",
+            "fallback": "判断结果"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1508",
+            "fallback": "判断结果"
+          }
+        ]
+      },
+      "uiDefault": "判断结果",
+      "observedIn": "操作模式=提取文字",
+      "enum": [
+        "判断结果",
+        "提取文字"
+      ],
+      "engineDefault": "判断结果"
+    },
+    "判断模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:834"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:653",
+            "fallback": "等于"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1509",
+            "fallback": "等于"
+          }
+        ]
+      },
+      "uiDefault": "等于",
+      "observedIn": "判断模式=包含",
+      "enum": [
+        "包含",
+        "等于",
+        "大于",
+        "小于",
+        "大于等于",
+        "小于等于"
+      ],
+      "engineDefault": "等于",
+      "when": "操作模式=判断结果"
+    },
+    "反向判断": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:838"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:664",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1510",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "meaning": "将判断结果取反，不能据此假定存在可供点击的匹配点。",
+      "when": "操作模式=判断结果"
+    },
+    "识别模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:842"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:658",
+            "fallback": "前台模式"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1505",
+            "fallback": "前台模式"
+          }
+        ]
+      },
+      "uiDefault": "前台模式",
+      "observedIn": "识别模式=后台模式",
+      "enum": [
+        "前台模式",
+        "后台模式"
+      ],
+      "engineDefault": "前台模式",
+      "meaning": "前台取可见画面，后台依赖可用的绑定窗口。"
+    },
+    "识别范围": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:846"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:678",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1533",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "meaning": "矩形文本 x,y,w,h，宽高必须为正。",
+      "unit": "px",
+      "requiredWhen": "不使用传入矩形时，缺少有效矩形会得到 empty_recognition_rect"
+    },
+    "识别文本": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:855"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:682",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3458",
+            "expression": "params.get('匹配文本', params.get('期望文本', ''))"
+          }
+        ]
+      },
+      "uiDefault": "",
+      "when": "操作模式=判断结果",
+      "requiredWhen": "判断结果需要比较目标时，提取文字会将此项清空",
+      "engineFallback": "params.get('匹配文本', params.get('期望文本', ''))"
+    },
+    "使用传入参数": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:859"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:668",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1511",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "meaning": "启用后上游必须恰好提供一个矩形，替代本地识别范围。"
+    },
+    "参数传出": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:863"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:686",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1512",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "meaning": "控制各输出内容开关，传值还需要连接参数线。"
+    },
+    "传输识别范围": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:867"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:690",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1513",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "when": "参数传出=true"
+    },
+    "传输范围中心": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:871"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:694",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1514",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "when": "参数传出=true",
+      "meaning": "识别范围中心点，非文字边界框。"
+    },
+    "传输结果文本": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:875"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:698",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1515",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "engineDefault": false,
+      "when": "参数传出=true"
+    },
+    "正则点击": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:880"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:702",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/executors/default.py:177",
+            "fallback": false
+          }
+        ]
+      },
+      "uiDefault": false,
+      "observedIn": "正则点击输入模式=前台模式",
+      "engineDefault": false,
+      "meaning": "作为流程节点命中且取得中心时点击。画布显示出口，连线仍使用正则。"
+    },
+    "正则点击输入模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:884"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:707",
+            "fallback": "前台模式"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/executors/default.py:190",
+            "fallback": "前台模式"
+          }
+        ]
+      },
+      "uiDefault": "前台模式",
+      "observedIn": "正则点击输入模式=后台模式",
+      "enum": [
+        "前台模式",
+        "后台模式"
+      ],
+      "engineDefault": "前台模式",
+      "when": "正则点击=true"
+    },
+    "正则点击注入模型": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/ocr_recognition.py:888"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/ocr_recognition.py:715",
+            "fallback": "普通键鼠"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/executors/default.py:193",
+            "fallback": "普通键鼠"
+          }
+        ]
+      },
+      "uiDefault": "普通键鼠",
+      "observedIn": "正则点击注入模型=HID驱动",
+      "enum": [
+        "普通键鼠",
+        "HID驱动",
+        "罗技驱动",
+        "虚拟驱动"
+      ],
+      "engineDefault": "普通键鼠",
+      "when": "正则点击=true",
+      "meaning": "后台模式仅使用普通键鼠。"
+    },
+    "绑定目标窗口": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/window_target_selector.py:308"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/zujian/window_target_store.py:313",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "识别模式=后台模式",
+      "engineDefault": false,
+      "meaning": "仅在目标窗口有效时与窗口信息一同保存。"
+    },
+    "目标窗口": {
+      "status": "已验证",
+      "role": "环境提供",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/window_target_selector.py:309"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/zujian/window_target_store.py:319"
+          }
+        ]
+      },
+      "observedIn": "识别模式=后台模式",
+      "requiredWhen": "绑定目标窗口=true",
+      "meaning": "保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。",
+      "children": {
+        "hwnd": "integer",
+        "pid": "integer",
+        "title": "string",
+        "class_name": "string",
+        "process_path": "string",
+        "bound_at": "string",
+        "多开": "boolean"
+      },
+      "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "XM源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {
+    "匹配文本": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:3459",
+          "expression": "params.get('期望文本', '')"
+        }
+      ]
+    },
+    "期望文本": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:3459",
+          "fallback": ""
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "操作模式=提取文字",
+      "set": {
+        "操作模式": "提取文字"
+      },
+      "remove": []
+    },
+    {
+      "case": "判断模式=包含",
+      "set": {
+        "判断模式": "包含"
+      },
+      "remove": []
+    },
+    {
+      "case": "判断模式=大于",
+      "set": {
+        "判断模式": "大于"
+      },
+      "remove": []
+    },
+    {
+      "case": "判断模式=小于",
+      "set": {
+        "判断模式": "小于"
+      },
+      "remove": []
+    },
+    {
+      "case": "判断模式=大于等于",
+      "set": {
+        "判断模式": "大于等于"
+      },
+      "remove": []
+    },
+    {
+      "case": "判断模式=小于等于",
+      "set": {
+        "判断模式": "小于等于"
+      },
+      "remove": []
+    },
+    {
+      "case": "识别模式=后台模式",
+      "set": {
+        "识别模式": "后台模式",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "XM_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "正则点击输入模式=前台模式",
+      "set": {
+        "正则点击": true
+      },
+      "remove": []
+    },
+    {
+      "case": "正则点击输入模式=后台模式",
+      "set": {
+        "正则点击": true,
+        "正则点击输入模式": "后台模式"
+      },
+      "remove": []
+    },
+    {
+      "case": "正则点击注入模型=普通键鼠",
+      "set": {
+        "正则点击": true
+      },
+      "remove": []
+    },
+    {
+      "case": "正则点击注入模型=HID驱动",
+      "set": {
+        "正则点击": true,
+        "正则点击注入模型": "HID驱动"
+      },
+      "remove": []
+    },
+    {
+      "case": "正则点击注入模型=罗技驱动",
+      "set": {
+        "正则点击": true,
+        "正则点击注入模型": "罗技驱动"
+      },
+      "remove": []
+    },
+    {
+      "case": "正则点击注入模型=虚拟驱动",
+      "set": {
+        "正则点击": true,
+        "正则点击注入模型": "虚拟驱动"
+      },
+      "remove": []
+    }
+  ],
+  "scenarios": [
+    "examples/01-OCR命中后按键.json",
+    "examples/02-OCR点击范围中心.json",
+    "examples/06-识别失败后有限重试.json",
+    "examples/08-提取倒计时并动态等待.json",
+    "examples/09-提取数字并计算.json",
+    "examples/10-多条件组合识别.json",
+    "examples/12-循环等待与识别终止.json",
+    "examples/13-条件线控制动作.json"
+  ],
+  "limitations": [
+    "禁用引擎预热，不截图、不识别、不点击。",
+    "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+  ],
+  "panelChecks": 21,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "5882f362d53e54cd37c85c70df0d1d9c56fad1be2685a8e1943aa76c55b0194b",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "OCR"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "d3ef6e2b2c62f58a1d45549530d8efa87a5bcfe78a0fde99f6471dd046b62d8d",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "OCR"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "missing_param_edge",
+          "message": "node '2' declares 使用传入参数=True but has no 数据 edge into '参数'",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": "参数",
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "ad4d76ec5619a2db84b37e45b029e752d8df5d8dc48e3e05751dc2fcbddab554",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "OCR"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "未接入唯一的矩形参数时失败。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "outputFields": {
+    "传输识别范围": {
+      "field": "recognition_rect",
+      "type": "RectValue"
+    },
+    "传输范围中心": {
+      "field": "range_center",
+      "type": "PointValue"
+    },
+    "传输结果文本": {
+      "field": "text",
+      "type": "TextValue"
+    }
+  },
+  "portLabels": [
+    {
+      "正则点击": false,
+      "内部名": "正则",
+      "显示名": "正则"
+    },
+    {
+      "正则点击": true,
+      "内部名": "正则",
+      "显示名": "出口"
+    }
+  ]
+}

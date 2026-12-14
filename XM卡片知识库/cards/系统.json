@@ -1,0 +1,953 @@
+{
+  "type": "系统",
+  "label": "系统操作",
+  "category": "操作",
+  "aliases": [
+    "系统操作",
+    "计时器",
+    "播报"
+  ],
+  "purpose": "选择计时器、音频播报、程序管理或电源操作。",
+  "behavior": "六种操作互斥。计时时长用秒计，提前连出会缩短等待。程序、进程、电源操作具有外部副作用，必须明确用户意图，测试不执行。",
+  "transfer": "支持条件口和流程入口，无参数输入。",
+  "resources": "程序、音频必须可访问，进程目标来自当前设备。",
+  "examples": {
+    "minimal": {
+      "操作类型": "构建计时器",
+      "计时时长": 3
+    },
+    "typical": {
+      "操作类型": "构建计时器",
+      "计时时长": 3,
+      "计时方式": "倒计时",
+      "提示音播报": false,
+      "到时连出": true,
+      "连出秒": 2
+    },
+    "invalid": {
+      "params": {
+        "操作类型": "语音播报",
+        "音频文件": ""
+      },
+      "reason": "缺少音频文件。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:602",
+    "XM源码/mainapp/script_engine/models.py:83",
+    "XM源码/mainapp/script_engine/services/system.py:41",
+    "XM源码/mainapp/zujian/system_actions.py:1218"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "条件"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "条件"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "条件"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "操作类型": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1236"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:967",
+            "fallback": "打开程序"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/system.py:44",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "打开程序",
+      "observedIn": "操作类型=结束进程",
+      "enum": [
+        "打开程序",
+        "结束进程",
+        "关机",
+        "重启",
+        "构建计时器",
+        "语音播报"
+      ],
+      "engineDefault": "",
+      "requiredWhen": "所有系统操作。避免根据空白界面初值选择动作。"
+    },
+    "程序路径": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1241"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:972",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "requiredWhen": "操作类型=打开程序"
+    },
+    "结束程序": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1259"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:976",
+            "fallback": ""
+          }
+        ]
+      },
+      "observedIn": "操作类型=结束进程",
+      "requiredWhen": "操作类型=结束进程"
+    },
+    "计时方式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1277"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:990",
+            "fallback": "倒计时"
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "enum": [
+        "倒计时",
+        "正计时"
+      ],
+      "when": "操作类型=构建计时器",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": "倒计时"
+      }
+    },
+    "计时时长": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1281"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/system.py:124",
+            "expression": "params.get('时长', 0)"
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:438"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "uiRange": [
+        1,
+        86400
+      ],
+      "unit": "s",
+      "engineFallback": "params.get('时长', 0)",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 60
+      }
+    },
+    "背景颜色": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1285"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1004",
+            "fallback": "#1f2430"
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "meaning": "颜色文本 #RRGGBB。",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": "#1f2430"
+      }
+    },
+    "字体颜色": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1289"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1010",
+            "fallback": "#ffffff"
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "meaning": "颜色文本 #RRGGBB。",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": "#ffffff"
+      }
+    },
+    "字体粗细": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1293"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:997",
+            "fallback": "加粗"
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "enum": [
+        "常规",
+        "加粗"
+      ],
+      "when": "操作类型=构建计时器",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": "加粗"
+      }
+    },
+    "大小宽": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1297"
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:448"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "uiRange": [
+        80,
+        4000
+      ],
+      "unit": "px",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 200
+      }
+    },
+    "大小高": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1301"
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:454"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "uiRange": [
+        40,
+        2000
+      ],
+      "unit": "px",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 60
+      }
+    },
+    "背景透明度": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1305"
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:466"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "uiRange": [
+        0,
+        100
+      ],
+      "unit": "%",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 80
+      }
+    },
+    "边框颜色": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1309"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1032",
+            "fallback": "#ffffff"
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "meaning": "颜色文本 #RRGGBB。",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": "#ffffff"
+      }
+    },
+    "边框粗细": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1313"
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:478"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "uiRange": [
+        0,
+        20
+      ],
+      "unit": "px",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 3
+      }
+    },
+    "提示音播报": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1330"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1062",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": false
+      }
+    },
+    "提示音提前秒": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1334"
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:517"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "构建计时器且提示音播报=true，提示音文件为空使用系统蜂鸣",
+      "uiRange": [
+        1,
+        3600
+      ],
+      "unit": "s",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 3
+      }
+    },
+    "提示音文件": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1338"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1071",
+            "fallback": ""
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "构建计时器且提示音播报=true，提示音文件为空使用系统蜂鸣",
+      "selection": {
+        "系统蜂鸣": "",
+        "自定义音频": "可访问的音频路径"
+      },
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": ""
+      }
+    },
+    "到时连出": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1342"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1081",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/system.py:83",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "engineDefault": false,
+      "when": "操作类型=构建计时器",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": false
+      }
+    },
+    "连出秒": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1346"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/system.py:135",
+            "expression": "params.get('连出', 0)"
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:534"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "构建计时器且到时连出=true，执行等待取连出秒和计时时长的较小值",
+      "uiRange": [
+        1,
+        86400
+      ],
+      "unit": "s",
+      "engineFallback": "params.get('连出', 0)",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 10
+      }
+    },
+    "位置X": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1319"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1043",
+            "fallback": null
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:496"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "构建计时器且屏幕位置=自定义位置",
+      "uiRange": [
+        0,
+        99999
+      ],
+      "unit": "px",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 300
+      }
+    },
+    "位置Y": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1320"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1044",
+            "fallback": null
+          }
+        ],
+        "range": "XM源码/mainapp/zujian/system_actions.py:500"
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "构建计时器且屏幕位置=自定义位置",
+      "uiRange": [
+        0,
+        99999
+      ],
+      "unit": "px",
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": 370
+      }
+    },
+    "屏幕位置": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1321",
+          "XM源码/mainapp/zujian/system_actions.py:1326"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1052",
+            "fallback": ""
+          }
+        ]
+      },
+      "observedIn": "操作类型=构建计时器",
+      "when": "操作类型=构建计时器",
+      "enum": [
+        "正中",
+        "自定义位置"
+      ],
+      "onModeSwitch": {
+        "mode": "操作类型=构建计时器",
+        "value": "自定义位置"
+      }
+    },
+    "音频文件": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/system_actions.py:1360"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/system_actions.py:1095",
+            "fallback": ""
+          }
+        ]
+      },
+      "observedIn": "操作类型=语音播报",
+      "requiredWhen": "操作类型=语音播报",
+      "onModeSwitch": {
+        "mode": "操作类型=语音播报",
+        "value": ""
+      }
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    }
+  },
+  "readOnlyOrLegacy": {
+    "程序": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:197"
+        }
+      ]
+    },
+    "进程": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:215"
+        }
+      ]
+    },
+    "音频": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:229"
+        }
+      ]
+    },
+    "时长": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:124",
+          "fallback": 0
+        }
+      ]
+    },
+    "连出": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:135",
+          "fallback": 0
+        }
+      ]
+    },
+    "路径": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:193"
+        }
+      ]
+    },
+    "path": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:193"
+        }
+      ]
+    },
+    "进程名": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:211"
+        }
+      ]
+    },
+    "PID": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:211"
+        }
+      ]
+    },
+    "pid": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:211"
+        }
+      ]
+    },
+    "进程标识": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:211"
+        }
+      ]
+    },
+    "声音文件": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:225"
+        }
+      ]
+    },
+    "audio_file": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:225"
+        }
+      ]
+    },
+    "声音": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/services/system.py:225"
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "操作类型=结束进程",
+      "set": {
+        "操作类型": "结束进程",
+        "结束程序": "XM_TEST_ONLY.exe"
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "操作类型=关机",
+      "set": {
+        "操作类型": "关机"
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "操作类型=重启",
+      "set": {
+        "操作类型": "重启"
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "操作类型=构建计时器",
+      "set": {
+        "操作类型": "构建计时器",
+        "计时方式": "倒计时",
+        "计时时长": 60,
+        "背景颜色": "#1f2430",
+        "字体颜色": "#ffffff",
+        "字体粗细": "加粗",
+        "大小宽": 200,
+        "大小高": 60,
+        "背景透明度": 80,
+        "边框颜色": "#ffffff",
+        "边框粗细": 3,
+        "位置X": 300,
+        "位置Y": 370,
+        "屏幕位置": "自定义位置",
+        "提示音播报": false,
+        "提示音提前秒": 3,
+        "提示音文件": "",
+        "到时连出": false,
+        "连出秒": 10
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "操作类型=语音播报",
+      "set": {
+        "操作类型": "语音播报",
+        "音频文件": ""
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "计时方式=倒计时",
+      "set": {
+        "操作类型": "构建计时器",
+        "计时方式": "倒计时",
+        "计时时长": 60,
+        "背景颜色": "#1f2430",
+        "字体颜色": "#ffffff",
+        "字体粗细": "加粗",
+        "大小宽": 200,
+        "大小高": 60,
+        "背景透明度": 80,
+        "边框颜色": "#ffffff",
+        "边框粗细": 3,
+        "位置X": 300,
+        "位置Y": 370,
+        "屏幕位置": "自定义位置",
+        "提示音播报": false,
+        "提示音提前秒": 3,
+        "提示音文件": "",
+        "到时连出": false,
+        "连出秒": 10
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "计时方式=正计时",
+      "set": {
+        "操作类型": "构建计时器",
+        "计时方式": "正计时",
+        "计时时长": 60,
+        "背景颜色": "#1f2430",
+        "字体颜色": "#ffffff",
+        "字体粗细": "加粗",
+        "大小宽": 200,
+        "大小高": 60,
+        "背景透明度": 80,
+        "边框颜色": "#ffffff",
+        "边框粗细": 3,
+        "位置X": 300,
+        "位置Y": 370,
+        "屏幕位置": "自定义位置",
+        "提示音播报": false,
+        "提示音提前秒": 3,
+        "提示音文件": "",
+        "到时连出": false,
+        "连出秒": 10
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "字体粗细=常规",
+      "set": {
+        "操作类型": "构建计时器",
+        "计时方式": "倒计时",
+        "计时时长": 60,
+        "背景颜色": "#1f2430",
+        "字体颜色": "#ffffff",
+        "字体粗细": "常规",
+        "大小宽": 200,
+        "大小高": 60,
+        "背景透明度": 80,
+        "边框颜色": "#ffffff",
+        "边框粗细": 3,
+        "位置X": 300,
+        "位置Y": 370,
+        "屏幕位置": "自定义位置",
+        "提示音播报": false,
+        "提示音提前秒": 3,
+        "提示音文件": "",
+        "到时连出": false,
+        "连出秒": 10
+      },
+      "remove": [
+        "程序路径"
+      ]
+    },
+    {
+      "case": "字体粗细=加粗",
+      "set": {
+        "操作类型": "构建计时器",
+        "计时方式": "倒计时",
+        "计时时长": 60,
+        "背景颜色": "#1f2430",
+        "字体颜色": "#ffffff",
+        "字体粗细": "加粗",
+        "大小宽": 200,
+        "大小高": 60,
+        "背景透明度": 80,
+        "边框颜色": "#ffffff",
+        "边框粗细": 3,
+        "位置X": 300,
+        "位置Y": 370,
+        "屏幕位置": "自定义位置",
+        "提示音播报": false,
+        "提示音提前秒": 3,
+        "提示音文件": "",
+        "到时连出": false,
+        "连出秒": 10
+      },
+      "remove": [
+        "程序路径"
+      ]
+    }
+  ],
+  "scenarios": [],
+  "limitations": [
+    "结束程序使用 XM_TEST_ONLY.exe 占位，不枚举程序、不显示或运行计时器。默认计时位置依赖离屏尺寸。",
+    "若跳过构建器初始化，坐标输入框未同步会把已保存的位置写回为 0,0。保留同步后按显式位置回读。"
+  ],
+  "panelChecks": 14,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "b840b41659365f2d0a5eba6036aebbe91ece4b1fdd4537ac164f8882fa5d23d6",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "系统"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "9f86ed3e8a369a391b0bf2a41f645fc5cf5cd53f1002e7fea9ec62f4168e9c3f",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "系统"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "f8d482a90b130097f8157a5c6c22cd67e759b7a71f4c52ab4b5358f5f3af1b62",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "系统"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "缺少音频文件。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  }
+}

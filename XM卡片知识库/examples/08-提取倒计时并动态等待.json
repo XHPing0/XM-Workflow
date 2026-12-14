@@ -1,0 +1,182 @@
+{
+  "title": "提取倒计时并动态等待",
+  "description": "OCR 输出文字，经时间转换生成倒计时。OCR 正则线启动参数延迟，出口触发按键。转换失败时等待备用的 8 毫秒。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "提取倒计时并动态等待",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "OCR",
+        "card_id": "C002",
+        "workflow": "提取倒计时并动态等待",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "提取文字",
+          "判断模式": "包含",
+          "识别文本": "",
+          "参数传出": true,
+          "传输结果文本": true
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "中转",
+        "card_id": "C003",
+        "workflow": "提取倒计时并动态等待",
+        "params": {
+          "传入参数类型": "文本",
+          "数据处理方式": "时间转换",
+          "时间规则": "倒计时"
+        },
+        "x": 760,
+        "y": 300,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "延迟",
+        "card_id": "C004",
+        "workflow": "提取倒计时并动态等待",
+        "params": {
+          "延迟模式": "参数延迟",
+          "使用传入参数": true,
+          "备用时长": 8
+        },
+        "x": 1140,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 5,
+        "type": "键盘",
+        "card_id": "C005",
+        "workflow": "提取倒计时并动态等待",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "A"
+        },
+        "x": 1520,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "参数"
+        },
+        "to": {
+          "node": 3,
+          "port": "参数"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 3,
+          "port": "参数"
+        },
+        "to": {
+          "node": 4,
+          "port": "参数"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 4,
+          "port": "出口"
+        },
+        "to": {
+          "node": 5,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/time_parameters.py:128",
+    "XM源码/mainapp/script_engine/time_parameters.py:203",
+    "XM源码/mainapp/script_engine/session.py:818"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "有效时长",
+        "inputs": {
+          "2": "0.03秒"
+        },
+        "expected_actions": [
+          "按键 A"
+        ],
+        "delay_ms": 30,
+        "fallback": false,
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A"
+        ]
+      },
+      {
+        "case": "文字无效",
+        "inputs": {
+          "2": "未知"
+        },
+        "expected_actions": [
+          "按键 A"
+        ],
+        "delay_ms": 8,
+        "fallback": true,
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A"
+        ]
+      }
+    ]
+  }
+}

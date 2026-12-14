@@ -1,0 +1,151 @@
+{
+  "title": "变化检测与分支",
+  "description": "在 5 秒限时内从“准备中”变为“就绪”则按 A，否则按 B。模拟直接提供变化卡片的判断结果，不验证帧间状态机。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "变化检测与分支",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "变化",
+        "card_id": "C002",
+        "workflow": "变化检测与分支",
+        "params": {
+          "侦测模式": "变化侦测",
+          "侦测类型": "文字",
+          "识别范围": "100,120,160,40",
+          "目标状态": "新状态",
+          "基础条件": {
+            "判断模式": "包含",
+            "识别文本": "准备中"
+          },
+          "目标条件": {
+            "判断模式": "包含",
+            "识别文本": "就绪"
+          },
+          "轮询间隔ms": 200,
+          "确认帧数": 2,
+          "超时模式": "限时",
+          "超时秒数": 5
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "键盘",
+        "card_id": "C003",
+        "workflow": "变化检测与分支",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "A"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "键盘",
+        "card_id": "C004",
+        "workflow": "变化检测与分支",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "B"
+        },
+        "x": 760,
+        "y": 300,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "负则"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/services/recognition.py:1649",
+    "XM源码/mainapp/script_engine/executors/default.py:137"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "发生变化",
+        "inputs": {
+          "2": true
+        },
+        "expected_actions": [
+          "按键 A"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A"
+        ]
+      },
+      {
+        "case": "超时未变化",
+        "inputs": {
+          "2": false
+        },
+        "expected_actions": [
+          "按键 B"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 B"
+        ]
+      }
+    ]
+  }
+}

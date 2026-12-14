@@ -1,4 +1,4 @@
-"""Wrap an existing ready-to-use AF installation. Never modifies the installation."""
+"""Wrap an existing ready-to-use XM runtime. Never modifies the installation."""
 import argparse
 import hashlib
 import os
@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
 
-INTERNAL = 'AF工作流编辑器_免登录.exe'
+INTERNAL = 'XM启动器.exe'
 ENTRY = 'XM工作流编辑器.exe'
 NAME = 'XM工作流编辑器.zip'
 HERE = Path(__file__).resolve().parent
@@ -17,9 +17,12 @@ def digest(f):
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
 def package(src, dest):
-    required=[INTERNAL, 'AF工作流编辑器.exe', 'python311.dll', 'mainapp_src.bin', '免登录启动器/offline_start.py',
-              '免登录启动器/canvas_undo.py','免登录启动器/breakpoint_debug.py','免登录启动器/number_parameters.py',
-              '免登录启动器/runtime_debug.py','icons/软件图标.ico','mainapp/qml_canvas/Canvas.qml']
+    product=HERE.parent/'XM工作流编辑器'
+    extensions=product/'启动器'
+    engine=src/'XM引擎.exe'
+    if not engine.exists():
+        engine=src/(src.name+'.exe')
+    required=[engine.name, 'python311.dll', 'mainapp_src.bin','icons/软件图标.ico','mainapp/qml_canvas/Canvas.qml']
     for name in required:
         if not (src/name).is_file():
             raise FileNotFoundError(src/name)
@@ -36,19 +39,22 @@ def package(src, dest):
         rel=p.relative_to(src)
         if not p.resolve().is_relative_to(src):
             raise ValueError(rel)
-        if rel.parts[0] in ('yolo','.git','dist','.af_analysis') or '__pycache__' in rel.parts:
+        if rel.parts[0] in ('yolo','.git','dist','.xm_analysis') or '__pycache__' in rel.parts:
             continue
         if len(rel.parts)==1 and (p.name.startswith('unins') or p.suffix.lower() not in ('.dll','.exe','.pyd','.bin')):
             continue
-        if rel.parts[0]=='免登录启动器' and (len(rel.parts)!=2 or p.suffix!='.py' or p.name.startswith('test_')):
+        if rel.parts[0].endswith('启动器') or (len(rel.parts)==1 and p.suffix.lower()=='.exe' and p!=engine):
             continue
         if p.suffix.lower() in {'.log','.af','.jslz','.pyc','.ini','.db','.env'}:
             continue
-        if rel.as_posix()=='免登录启动器/offline_start.py':
-            p=HERE.parent/'AF工作流编辑器'/rel
-            if 'XM工作流编辑器' not in p.read_text(encoding='utf-8-sig'):
-                raise ValueError('窗口标题不匹配')
+        if p==engine:
+            rel=Path('XM引擎.exe')
         files.append((p,rel))
+    for p in sorted(extensions.glob('*.py')):
+        if not p.name.startswith('test_'):
+            files.append((p,Path('启动器')/p.name))
+    if 'XM工作流编辑器' not in (extensions/'offline_start.py').read_text(encoding='utf-8-sig'):
+        raise ValueError('窗口标题不匹配')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     with tempfile.TemporaryDirectory(dir=dest) as d:
         temp=Path(d)
@@ -56,6 +62,11 @@ def package(src, dest):
         subprocess.run([str(compiler),'/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
                         '/reference:System.Windows.Forms.dll','/win32icon:'+str(src/'icons/软件图标.ico'),
                         '/out:'+str(starter),str(HERE/'Entry.cs')],check=True)
+        launcher=temp/INTERNAL
+        subprocess.run([str(compiler),'/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
+                        '/reference:System.Windows.Forms.dll','/win32icon:'+str(src/'icons/软件图标.ico'),
+                        '/out:'+str(launcher),str(extensions/'Program.cs')],check=True)
+        files.append((launcher,Path(INTERNAL)))
         packed=temp/NAME
         with ZipFile(packed,'x',ZIP_DEFLATED,compresslevel=1) as z:
             z.write(starter,ENTRY)

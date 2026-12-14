@@ -1,0 +1,428 @@
+{
+  "type": "顺序",
+  "label": "顺序",
+  "category": "容器",
+  "aliases": [
+    "顺序编组",
+    "动作序列"
+  ],
+  "purpose": "按成员顺序执行键盘、鼠标、延迟、系统操作。",
+  "behavior": "可对整组或指定成员设置条件。成员设置和成员列表按下标对齐，执行完毕走出口。",
+  "transfer": "整组条件与 #N 条件不同，参数通过 #N 参数传给指定成员。",
+  "resources": "继承成员的窗口、输入设备或文件依赖。",
+  "examples": {
+    "minimal": {
+      "成员": [
+        "延迟",
+        "延迟"
+      ],
+      "成员设置": [
+        {
+          "时长": 100
+        },
+        {
+          "时长": 200
+        }
+      ]
+    },
+    "typical": {
+      "成员": [
+        "键盘",
+        "延迟",
+        "键盘"
+      ],
+      "成员设置": [
+        {
+          "按键": "A"
+        },
+        {
+          "时长": 500
+        },
+        {
+          "按键": "B"
+        }
+      ]
+    },
+    "invalid": {
+      "params": {
+        "成员": [
+          "键盘",
+          "延迟"
+        ],
+        "成员设置": [
+          {}
+        ]
+      },
+      "reason": "成员设置长度与成员数量不同。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:604",
+    "XM源码/mainapp/script_engine/models.py:85",
+    "XM源码/mainapp/script_engine/executors/default.py:344",
+    "XM源码/mainapp/script_engine/executors/default.py:420",
+    "XM源码/mainapp/script_engine/compiler.py:408"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "条件",
+        "参数",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "条件",
+        "参数",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "条件",
+        "参数",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "dynamic": true
+  },
+  "fields": {
+    "成员设置": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/ui.py:10669",
+          "XM源码/mainapp/ui.py:3319",
+          "XM源码/mainapp/ui.py:10517",
+          "XM源码/mainapp/ui.py:1409",
+          "XM源码/mainapp/ui.py:1538",
+          "XM源码/mainapp/ui.py:1572",
+          "XM源码/mainapp/ui.py:1685",
+          "XM源码/mainapp/ui.py:6213",
+          "XM源码/mainapp/ui.py:6359",
+          "XM源码/mainapp/ui.py:6121",
+          "XM源码/mainapp/ui.py:6283",
+          "XM源码/mainapp/ui.py:1847"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/executors/default.py:422",
+            "fallback": []
+          }
+        ]
+      },
+      "uiDefault": [],
+      "observedIn": "成员=键盘",
+      "engineDefault": [],
+      "meaning": "每项为同下标成员类型的 params 字典。",
+      "requiredWhen": "容器必须有成员，两个数组长度一致"
+    },
+    "成员": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/ui.py:1536",
+          "XM源码/mainapp/ui.py:3323",
+          "XM源码/mainapp/ui.py:6209",
+          "XM源码/mainapp/ui.py:6355",
+          "XM源码/mainapp/ui.py:10516",
+          "XM源码/mainapp/ui.py:1681",
+          "XM源码/mainapp/ui.py:6117",
+          "XM源码/mainapp/ui.py:6279"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/executors/default.py:421",
+            "fallback": []
+          }
+        ]
+      },
+      "uiDefault": [],
+      "observedIn": "成员=键盘",
+      "engineDefault": [],
+      "meaning": "按成员位置对齐。端口从 #1 开始编号。",
+      "itemEnum": [
+        "键盘",
+        "鼠标",
+        "延迟",
+        "系统"
+      ],
+      "maxItems": 32,
+      "requiredWhen": "容器必须有成员，两个数组长度一致"
+    },
+    "成员显示": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/ui.py:3338",
+          "XM源码/mainapp/ui.py:6211",
+          "XM源码/mainapp/ui.py:6357",
+          "XM源码/mainapp/ui.py:1689",
+          "XM源码/mainapp/ui.py:1799",
+          "XM源码/mainapp/ui.py:6119",
+          "XM源码/mainapp/ui.py:6281",
+          "XM源码/mainapp/ui.py:10532",
+          "XM源码/mainapp/ui.py:1512"
+        ]
+      },
+      "meaning": "显示别名列表，复制卡片时会移除。"
+    },
+    "成员ID": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/ui.py:6210",
+          "XM源码/mainapp/ui.py:6356",
+          "XM源码/mainapp/ui.py:10421",
+          "XM源码/mainapp/ui.py:1677",
+          "XM源码/mainapp/ui.py:6118",
+          "XM源码/mainapp/ui.py:6280",
+          "XM源码/mainapp/ui.py:10364",
+          "XM源码/mainapp/ui.py:1470"
+        ]
+      },
+      "meaning": "按成员位置对齐。端口从 #1 开始编号。"
+    },
+    "成员批注": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/ui.py:6220",
+          "XM源码/mainapp/ui.py:6366",
+          "XM源码/mainapp/ui.py:6126",
+          "XM源码/mainapp/ui.py:6288",
+          "XM源码/mainapp/ui.py:1502",
+          "XM源码/mainapp/ui.py:1874",
+          "XM源码/mainapp/ui.py:8010"
+        ]
+      },
+      "meaning": "按成员位置对齐。端口从 #1 开始编号。"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "XM源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {},
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "成员=键盘",
+      "set": {
+        "成员": [
+          "键盘"
+        ],
+        "成员设置": [
+          {}
+        ]
+      },
+      "remove": []
+    },
+    {
+      "case": "成员=鼠标",
+      "set": {
+        "成员": [
+          "鼠标"
+        ],
+        "成员设置": [
+          {}
+        ]
+      },
+      "remove": []
+    },
+    {
+      "case": "成员=延迟",
+      "set": {
+        "成员": [
+          "延迟"
+        ],
+        "成员设置": [
+          {}
+        ]
+      },
+      "remove": []
+    },
+    {
+      "case": "成员=系统",
+      "set": {
+        "成员": [
+          "系统"
+        ],
+        "成员设置": [
+          {}
+        ]
+      },
+      "remove": []
+    }
+  ],
+  "scenarios": [
+    "examples/11-顺序执行多个动作.json",
+    "examples/12-循环等待与识别终止.json"
+  ],
+  "limitations": [
+    "只检查成员列表、参数结构和端口，未执行成员。"
+  ],
+  "panelChecks": 5,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "103a667bc6301a57d3a4a8ce7ebff9ba0451d41f7a465f77b91a501280956ec3",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "顺序"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "170e66b62dd40e9f071e87ccbee8704214f81f8fa884f849f83ae3e3a4ba0205",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "顺序"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "member_length_mismatch",
+          "message": "node '2': '成员'(len=2) and '成员设置'(len=1) must have same length",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        },
+        {
+          "code": "member_length_mismatch",
+          "message": "node '2': '成员'(len=2) and '成员设置'(len=1) must have same length",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "8a633c896ef424bd06eb70b7041dab45478843dce348175f0e79eefbc3b9e823",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "顺序"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "成员设置长度与成员数量不同。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "dynamicExamples": [
+    {
+      "type": "顺序",
+      "members": [
+        "系统",
+        "延迟",
+        "键盘"
+      ],
+      "inputs": [
+        "入口",
+        "条件",
+        "#2 参数",
+        "#3 参数",
+        "#1 条件",
+        "#3 条件",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    }
+  ]
+}

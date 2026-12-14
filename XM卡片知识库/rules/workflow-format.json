@@ -1,0 +1,175 @@
+{
+  "title": "工作流图、卡片剪贴板和整工作流复制",
+  "summary": "完整图的连线引用节点 id，卡片剪贴板的连线引用从 0 开始的数组下标，整工作流剪贴板还携带源目录和文件清单。",
+  "sources": [
+    ".xm_analysis/decoded/mainapp/ui.py:5055",
+    ".xm_analysis/decoded/mainapp/ui.py:5165",
+    ".xm_analysis/decoded/mainapp/ui.py:5207",
+    ".xm_analysis/decoded/mainapp/ui.py:5755",
+    ".xm_analysis/decoded/mainapp/ui.py:7998",
+    ".xm_analysis/decoded/mainapp/ui.py:8117",
+    ".xm_analysis/decoded/mainapp/ui.py:8152",
+    ".xm_analysis/decoded/mainapp/ui.py:8166",
+    ".xm_analysis/decoded/mainapp/ui.py:8330",
+    ".xm_analysis/decoded/mainapp/ui.py:8369",
+    ".xm_analysis/decoded/mainapp/ui.py:12029",
+    "XM源码/mainapp/ui.py:7998",
+    "XM源码/mainapp/ui.py:8117",
+    ".xm_analysis/decoded/mainapp/group_frame.py:1666",
+    ".xm_analysis/decoded/mainapp/script_engine/compiler.py:38",
+    ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
+    ".xm_analysis/decoded/mainapp/script_engine/compiler.py:520",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:8",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:20",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:46",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:78",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:95",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:148",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:166",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:193",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:209",
+    "XM工作流编辑器/启动器/workflow_clipboard.py:222",
+    "XM工作流编辑器/启动器/test_workflow_clipboard.py:100",
+    "XM工作流编辑器/启动器/test_workflow_clipboard.py:132",
+    "XM工作流编辑器/启动器/test_workflow_clipboard.py:146",
+    "XM工作流编辑器/启动器/test_workflow_clipboard.py:160"
+  ],
+  "status": "仅源码确认",
+  "sections": [
+    {
+      "title": "完整工作流图",
+      "items": [
+        "nodes 记录卡片类型、参数和绝对画布坐标。edges 使用 from 和 to 两个端点，各含 node 和 port。边的 params 可保存循环设置。",
+        "画布加载使用整数 id 计算下一个编号，连线也要使用同型值。编译器会把节点标识统一转为字符串，整数 7 与字符串 7 在编译时重复。",
+        "card_id 是可见短标识。编辑器新建时生成四位大写字母或数字，载入缺失或重复的标识时重新生成。成员ID 是成员标识数组。两者都不能替代节点 id 作为边端点。",
+        "groups 存放画布编组，child_node_ids 引用节点，child_group_ids 和 parent_group_id 引用编组。组合与顺序则是节点。保留 settings 和已有附加字段。",
+        "磁盘 .af 由编辑器编码保存。仅把 JSON 文件改成 .af 后缀无法得到有效工作流。"
+      ]
+    },
+    {
+      "title": "卡片局部复制",
+      "items": [
+        "卡片剪贴板用 af_card_clipboard=1 和 cards。复制时第一张卡为相对原点，dx、dy 是其余卡片的偏移。粘贴需要活动工作流，优先读取专用 MIME，缺少该格式时可读取普通文本。",
+        "扩展只复制两端都在选区内的边。edges 的 node 为 cards 数组的零基整数下标，source_node_id 保存源节点标识供终止引用重映射。",
+        "粘贴会重新分配节点和卡片标识，并为非空成员标识生成新值。原始复制不保留卡片 display_name，组合和顺序的成员显示会被移除。",
+        "有边时扩展分别重映射节点与边上的循环终止目标。选区外目标会被清空并停用。无边或空边列表走原始粘贴逻辑，须另行核对终止引用。",
+        "无效卡片和连线可能被跳过。粘贴后检查卡片数量、连线、成员端口、资源路径和终止目标。"
+      ]
+    },
+    {
+      "title": "整工作流复制",
+      "items": [
+        "工作流库读取 application/x-af-workflow 中的 UTF-8 JSON。af_workflow_clipboard=1，graph 包含完整图，source 是原工作流目录，files 为相对文件清单。",
+        "粘贴前核对源目录、文件是否存在和目录边界。新建带副本后缀的工作流，更新 nodes 和 groups 的 workflow，并由编辑器编码保存。"
+      ]
+    }
+  ],
+  "graph": {
+    "keys": [
+      "nodes",
+      "edges",
+      "groups",
+      "settings"
+    ],
+    "node_fields": [
+      "id",
+      "type",
+      "x",
+      "y",
+      "params",
+      "workflow",
+      "card_id",
+      "display_name",
+      "annotation"
+    ],
+    "group_fields": [
+      "id",
+      "name",
+      "color",
+      "child_node_ids",
+      "child_group_ids",
+      "parent_group_id",
+      "manual_rect",
+      "workflow",
+      "x",
+      "y",
+      "is_default_color",
+      "collapsed"
+    ],
+    "edge_reference": "nodes[].id",
+    "position": [
+      "x",
+      "y"
+    ]
+  },
+  "card_clipboard": {
+    "marker": {
+      "af_card_clipboard": 1
+    },
+    "mime": "application/x-af-card",
+    "text_fallback": true,
+    "keys": [
+      "af_card_clipboard",
+      "cards",
+      "edges"
+    ],
+    "card_fields": [
+      "type",
+      "params",
+      "annotation",
+      "dx",
+      "dy",
+      "src_workflow",
+      "src_folders",
+      "source_node_id"
+    ],
+    "edge_reference": "cards[index]",
+    "index_base": 0,
+    "position": [
+      "dx",
+      "dy"
+    ]
+  },
+  "workflow_clipboard": {
+    "marker": {
+      "af_workflow_clipboard": 1
+    },
+    "mime": "application/x-af-workflow",
+    "text_fallback": false,
+    "keys": [
+      "af_workflow_clipboard",
+      "name",
+      "graph",
+      "source",
+      "source_existed",
+      "files"
+    ]
+  },
+  "reference_example": {
+    "graph_node_ids": [
+      7,
+      42
+    ],
+    "graph_edge": {
+      "from": {
+        "node": 7,
+        "port": "启动"
+      },
+      "to": {
+        "node": 42,
+        "port": "入口"
+      }
+    },
+    "card_clipboard_edge": {
+      "from": {
+        "node": 0,
+        "port": "启动"
+      },
+      "to": {
+        "node": 1,
+        "port": "入口"
+      },
+      "params": {}
+    }
+  }
+}
