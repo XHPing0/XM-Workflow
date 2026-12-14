@@ -11363,7 +11363,7 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         try:
-            QTimer.singleShot(500, self._cleanup_orphan_dirs_on_startup)
+            QTimer.singleShot(500, self, self._cleanup_orphan_dirs_on_startup)
         except Exception:
             pass
         self._logi_driver_init_started = False
@@ -11901,11 +11901,11 @@ class MainWindow(QMainWindow):
         # 等窗口先亮出来再挂面板, 免得面板比主界面还早出现)。
         try:
             if bool(self._run_manager_config().get("启动时显示", False)):
-                QTimer.singleShot(600, self._run_manager_show)
+                QTimer.singleShot(600, self, self._run_manager_show)
             else:
 
 
-                QTimer.singleShot(600, self._run_manager_ensure)
+                QTimer.singleShot(600, self, self._run_manager_ensure)
         except Exception:
             pass
 

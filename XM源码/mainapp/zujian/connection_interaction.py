@@ -55,7 +55,17 @@ class ConnectionTools(QObject):
         self._direction = False
         self._alt_combination = False
         self.focus_edges = set()
-        QApplication.instance().installEventFilter(self)
+        app = QApplication.instance()
+        app.installEventFilter(self)
+        app.aboutToQuit.connect(self.detach)
+        view.destroyed.connect(self.detach)
+
+    @Slot()
+    def detach(self):
+        # A global filter can receive events while its QQuickWidget is being torn down.
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
 
     @Property(bool, notify=stateChanged)
     def directionActive(self):
@@ -77,6 +87,9 @@ class ConnectionTools(QObject):
 
     def eventFilter(self, watched, event):
         kind = event.type()
+        if kind not in (QEvent.ApplicationDeactivate, QEvent.WindowDeactivate, QEvent.Hide,
+                        QEvent.Close, QEvent.Show, QEvent.KeyPress, QEvent.KeyRelease):
+            return False
         owner = self.view.window()
         if kind in (QEvent.ApplicationDeactivate, QEvent.WindowDeactivate, QEvent.Hide, QEvent.Close):
             if kind == QEvent.ApplicationDeactivate or watched in (owner, self.view, self.view.quickWindow()):

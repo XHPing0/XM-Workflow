@@ -1,0 +1,234 @@
+"""Build an XM graph, validate with XM and publish a new native document."""
+from collections import defaultdict
+from graphlib import CycleError, TopologicalSorter
+import json
+from pathlib import Path, PureWindowsPath
+import re
+import secrets
+import string
+import sys
+from tempfile import NamedTemporaryFile
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .checks import check_params
+from . import knowledge
+from .parameters import check_parameters
+
+# Use exactly the engine, editor extensions and file codec of this checkout.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "XM源码"))
+from mainapp.script_engine.compiler import compile_workflow
+from mainapp.script_engine.errors import GraphCompileError
+from mainapp.ui import MainWindow
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)
+
+
+class Node(Input):
+    id: int = Field(gt=0, description="图中唯一的正整数。")
+    type: str = Field(description="XM 内部类型，例如 启停、OCR、延迟。")
+    params: dict[str, Any] = Field(default_factory=dict, description="按 xm_card 返回的字段填写。")
+    annotation: str = ""
+    display_name: str = ""
+    x: float | None = None
+    y: float | None = None
+    # Accept an example graph verbatim. Always regenerate these two fields.
+    card_id: str | None = None
+    workflow: str | None = None
+
+
+class Endpoint(Input):
+    node: int = Field(gt=0)
+    port: str = Field(min_length=1, description="端口的完整中文名称，成员端口如 #1 参数。")
+
+
+class Edge(Input):
+    source: Endpoint = Field(alias="from")
+    to: Endpoint
+    params: dict[str, Any] = Field(default_factory=dict, description="仅循环回边需要填写循环设置。")
+
+
+class Graph(Input):
+    nodes: list[Node] = Field(min_length=1)
+    edges: list[Edge] = Field(min_length=1)
+    groups: list = Field(default_factory=list, max_length=0, description="新建时留空。")
+    settings: dict = Field(default_factory=dict, max_length=0, description="新建时留空。")
+
+
+def validate_name(name: str):
+    if (not name or name != name.strip() or name.endswith(".")
+            or re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or PureWindowsPath(name).is_reserved()
+            or name.casefold() in {"_temp", "yolo训练", "寻路预设", "conin$", "conout$"}
+            or name.casefold().endswith(".af")):
+        raise ValueError("请提供有效且非保留的工作流名称，不含路径、首尾空白或 .af 后缀。")
+
+
+def _check_flow(nodes, edges):
+    by_id = {n["id"]: n for n in nodes}
+    if len(nodes) != len(by_id):
+        raise ValueError("节点 id 重复，请使用不同的正整数。")
+    incoming = {key: set() for key in by_id}
+    needed = {key for key, n in by_id.items() if n["type"] == "启停"}
+    if len(needed) != 1:
+        raise ValueError("每份完整工作流需要且仅允许一张启停卡。")
+    dependencies = defaultdict(set)
+    for e in edges:
+        a, b = e["from"]["node"], e["to"]["node"]
+        port = e["to"]["port"]
+        if a not in by_id or b not in by_id:
+            raise ValueError(f"连线 {a} → {b} 引用了不存在的节点。")
+        if port == "入口":
+            incoming[b].add(a)
+        elif port != "循环":
+            dependencies[b].add(a)
+        if port != "循环" and e.get("params"):
+            raise ValueError(f"连线 {a} → {b} 的循环设置只能用于循环输入。")
+        if port == "循环":
+            cfg = e.get("params", {}).get("循环设置") or by_id[b]["params"].get("循环设置", {})
+            if cfg.get("方式") not in ("次数", "时长") or not cfg.get("值"):
+                raise ValueError(f"连线 {a} → {b} 需要明确的循环方式与上限。")
+            term = cfg.get("终止", {})
+            if term.get("启用"):
+                key = term.get("节点", "")
+                if not re.fullmatch(r"[1-9][0-9]*", key) or int(key) not in by_id:
+                    raise ValueError(f"连线 {a} → {b} 的循环终止节点无效，请填入同图的节点 ID 字符串。")
+                dependencies[b].add(int(key))
+    try:
+        for key in TopologicalSorter(incoming).static_order():
+            if incoming[key] & needed:
+                needed.add(key)
+    except CycleError:
+        raise ValueError("入口线形成无界回路。请将返回线接到循环口，并填写有限次数或时长。") from None
+    pending = list(needed)
+    while pending:
+        for key in dependencies[pending.pop()] - needed:
+            needed.add(key)
+            pending.append(key)
+    unused = by_id.keys() - needed
+    if unused:
+        raise ValueError(f"节点 {sorted(unused)} 没有可达的流程或被使用的条件、参数、终止引用。")
+
+
+def _layout(nodes, edges):
+    """Layer dependencies left to right, excluding loopbacks."""
+    if any(n["x"] is not None or n["y"] is not None for n in nodes):
+        if any(n["x"] is None or n["y"] is None for n in nodes):
+            raise ValueError("请同时指定所有节点的 x、y，或全部省略以自动排版。")
+        return
+    parents = {n["id"]: set() for n in nodes}
+    for e in edges:
+        if e["to"]["port"] != "循环":
+            parents[e["to"]["node"]].add(e["from"]["node"])
+    columns = {}
+    try:
+        for key in TopologicalSorter(parents).static_order():
+            columns[key] = max((columns[p] + 1 for p in parents[key]), default=0)
+    except CycleError:  # A condition dependency can point back across a control path.
+        columns = {key: i for i, key in enumerate(parents)}
+    heights = defaultdict(float)
+    for n in sorted(nodes, key=lambda node: node["type"] != "启停"):
+        col = columns[n["id"]]
+        n["x"], n["y"] = 340.0 * col, heights[col]
+        heights[col] += 250 + 60 * len(n["params"].get("成员", []))
+
+
+def _normalize(name: str, spec: Graph):
+    graph = spec.model_dump(by_alias=True)
+    json.dumps(graph, allow_nan=False)
+    nodes, edges = graph["nodes"], graph["edges"]
+    ids = set()
+
+    def fresh():
+        while True:
+            key = "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(4))
+            if key not in ids:
+                ids.add(key)
+                return key
+
+    for node in nodes:
+        node.update(workflow=name, card_id=fresh(), annotation=node["annotation"].strip(),
+                    display_name=node["display_name"].strip() or node["type"])
+        params = node["params"]
+        if node["type"] in ("组合", "顺序") and isinstance(params.get("成员"), list):
+            count = len(params["成员"])
+            params["成员ID"] = [fresh() for _ in range(count)]
+            for field in ("成员批注", "成员显示"):
+                values = params.setdefault(field, [""] * count)
+                if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                    raise ValueError(f"节点 {node['id']} 的{field}应为字符串数组。")
+                params[field] = [v.strip() for v in values]
+    for edge in edges:
+        if not edge["params"]:
+            del edge["params"]
+    return graph
+
+
+def _diagnostic(issue, fixes):
+    prefix = f"节点 {issue.node_id} " if issue.node_id else ""
+    if issue.edge_index is not None:
+        prefix += f"连线索引 {issue.edge_index} "
+    return f"{prefix}[{issue.code}] {issue.message} {fixes.get(issue.code, '')}".strip()
+
+
+def prepare(name: str, spec: Graph):
+    validate_name(name)
+    graph = _normalize(name, spec)
+    errors, warnings = check_params(graph)
+    if errors:
+        raise ValueError("\n".join(errors))
+    _check_flow(graph["nodes"], graph["edges"])
+    _layout(graph["nodes"], graph["edges"])
+    fixes = {d["code"]: d["fix"] for d in knowledge.rule("connections")["diagnostics"]}
+    try:
+        plan = compile_workflow(graph, name, "")
+    except GraphCompileError as exc:
+        raise ValueError("\n".join(_diagnostic(i, fixes) for i in exc.issues)) from exc
+    errors, extra = check_parameters(graph)
+    warnings.extend(extra)
+    for issue in plan.warnings:
+        blocking = issue.code in {"duplicate_edge", "loop_settings_missing",
+                                  "loop_term_source_missing", "loop_term_source_type"}
+        (errors if blocking else warnings).append(_diagnostic(issue, fixes))
+    if errors:
+        raise ValueError("\n".join(errors))
+    return graph, warnings
+
+
+def library() -> Path:
+    folder = Path(MainWindow.default_workflow_dir(None))
+    if not folder.is_absolute():
+        raise RuntimeError("未能定位 XM 工作流目录。")
+    return folder
+
+
+def publish(name: str, graph: dict) -> Path:
+    """Never open an existing workflow for writing. XM watches this directory."""
+    validate_name(name)
+    raw = MainWindow.encode_workflow(graph, encrypt=True)
+    folder = library() / name
+    target = folder / f"{name}.af"
+    try:
+        folder.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        raise ValueError(f"已存在同名目录「{name}」，请改用新名称，原文件未改动。") from None
+    stage = None
+    try:
+        with NamedTemporaryFile(dir=folder, suffix=".tmp", delete=False) as stream:
+            stage = Path(stream.name)
+            stream.write(raw)
+        if not MainWindow._snapshot_matches_af(graph, str(stage)):
+            raise ValueError("XM 编码后回读不一致，已取消保存。")
+        # On Windows rename is atomic and fails if the target already exists.
+        stage.rename(target)
+    except BaseException:
+        if stage is not None:
+            stage.unlink(missing_ok=True)
+        try:
+            folder.rmdir()  # Only the empty directory created by this request.
+        except OSError:
+            pass
+        raise
+    return target

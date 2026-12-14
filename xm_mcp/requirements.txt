@@ -1,0 +1,4 @@
+mcp==1.30.0
+pydantic>=2.11,<3
+PySide6-Essentials==6.11.1
+jsonschema>=4.20,<5

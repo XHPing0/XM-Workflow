@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "XM 1.0.0 scenario",
+  "title": "XM 2.0.0 scenario",
   "type": "object",
   "properties": {
     "title": {

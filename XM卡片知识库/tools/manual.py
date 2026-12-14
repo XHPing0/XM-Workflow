@@ -95,7 +95,7 @@ def card_page(c):
 def render():
     m=read('manifest.json')
     totals=read('reports/coverage.json')['counts']
-    out=['# XM工作流编辑器 · 卡片知识库 1.0.0','Windows 便携版 · 简体中文 · 第一阶段',
+    out=["# XM工作流编辑器 · 卡片知识库 " + m['afVersion'],'Windows 便携版 · 简体中文',
         f"收录 **{totals['cards']} 类卡片、{totals['fields']} 个顶层字段、{totals['rules']} 份通用规则和 {totals['scenarios']} 个合成场景**。共享字段按每种卡片分别计数，嵌套字段单列。",
         '先看[场景手册](docs/场景.md)，按目标选例子。要核对参数可打开下方卡片，排查连线或编译问题请看[通用规则](docs/规则.md)和[编译诊断](docs/编译诊断.md)。',
         '## 卡片目录']
@@ -108,7 +108,7 @@ def render():
     out+=['## 先区分三类连线','- **流程线**决定谁先执行。识别命中走「正则」，未命中走「负则」。\n- **条件线**决定一个已被调度的动作是否执行。多来源默认任一命中，要全部满足可先用组合。\n- **参数线**传值。取倒计时的例子需要 OCR → 中转 → 延迟的参数线，还需要 OCR 正则 → 延迟入口的流程线。',
         '## 验证摘要',
         f"{totals['panelChecks']} 项面板与端口检查，{totals['positiveSnippets']} 个正例片段编译无警告。{totals['negativeSnippets']} 个错误片段中有 {totals['invalidButCompiles']} 个能通过编译，仍需检查参数和资源。{totals['simulations']} 项模拟与 {totals['additional']} 项附加检查通过，{totals['roundtrips']} 张场景图已在离屏画布和内存剪贴板中往返。",
-        '验证采用同项目源码和当前扩展。没有启动分发版 EXE 或真实工作流，未调用真实输入、屏幕采集和模型推理。样例资源均为占位。JSON 是知识库数据，不能直接改名为 .af。',
+        '知识库测试采用同项目源码和当前扩展，仅在离屏画布与模拟环境中进行。便携版的独立自检另见仓库的发布说明。样例资源均为占位。JSON 是知识库数据，不能直接改名为 .af。',
         '### 明确排除的组合']
     dif=read('reports/differences.json')
     out.append('\n'.join(f"- **{d['card']} · {d['feature']}**　{d['detail']}{d['advice']}" for d in dif['conflicts']))

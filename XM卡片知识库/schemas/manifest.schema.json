@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "XM 1.0.0 manifest",
+  "title": "XM 2.0.0 manifest",
   "type": "object",
   "properties": {
     "formatVersion": {
       "const": 1
     },
     "afVersion": {
-      "const": "1.0.0"
+      "const": "2.0.0"
     },
     "edition": {
       "type": "string",

@@ -1,0 +1,124 @@
+"""Isolated XM startup, document and delay self-test. Call in a fresh process."""
+from contextlib import ExitStack, chdir
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+from unittest.mock import patch
+
+from PySide6.QtCore import QStandardPaths, QTimer
+from PySide6.QtWidgets import QMessageBox
+
+
+def _require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def _check_document(window, root):
+    window.script_list.add_new_workflow()
+    name = window.active_script
+    _require(name, "新建工作流失败")
+    path = Path(window._workflow_file_path(name)).resolve()
+    _require(path.is_relative_to(root) and not path.exists(), "自测目录异常")
+    window.scene.deserialize({
+        "nodes": [
+            {"id": 1, "workflow": name, "type": "启停", "card_id": "T001",
+             "x": 0, "y": 0, "params": {"启停控制": "直接启动"}},
+            {"id": 2, "workflow": name, "type": "延迟", "card_id": "T002",
+             "x": 340, "y": 0, "params": {"延迟模式": "固定延迟", "时长": 30}},
+        ],
+        "edges": [{"from": {"node": 1, "port": "启动"}, "to": {"node": 2, "port": "入口"}}],
+    })
+    original = window.scene.serialize(workflow_name=name)
+    window._do_save(name)
+    _require(path.is_file() and window._snapshot_matches_af(original, str(path)), "保存或回读 .af 失败")
+
+    # Drop the scene and cache, then exercise the library's actual scanner and loader.
+    window.clear_active_script()
+    window.scripts.pop(name, None)
+    window._remove_script_item(name)
+    window._sync_scripts_from_disk()
+    tree = window.script_list.tree
+    _require(tree.topLevelItemCount() == 1 and tree.topLevelItem(0).text(0) == name,
+             "工作流列表未识别自测文件")
+    tree.setCurrentItem(tree.topLevelItem(0))
+    window.script_list.on_item_clicked(tree.currentItem(), 0)
+    restored = window.scene.serialize(workflow_name=name)
+    _require(window.active_script == name and window._data_equal(original, restored)
+             and window._workflow_matches_saved(name), "重新打开 .af 后内容不一致")
+    _require([n["type"] for n in restored["nodes"]] == ["启停", "延迟"]
+             and len(restored["edges"]) == 1, "自测图节点或连线不符")
+
+
+def _check_run(app, window):
+    events = []
+    window._engine_manager.subscribe(events.append)
+    run = window.middle_controls.buttons["运行"]
+    _require(run.isEnabled(), "运行按钮不可用")
+    run.click()
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if any(e.state in ("COMPLETED", "FAILED", "STOPPED") for e in events):
+            break
+        time.sleep(0.005)
+    app.processEvents()
+    _require(any(e.state == "COMPLETED" for e in events),
+             f"自测工作流未完成，末尾事件 {[(e.kind, e.state, e.message) for e in events[-4:]]}")
+    delays = [e.details.get("milliseconds") for e in events
+              if e.kind == "node_finished" and str(e.node_id) == "2" and not e.details.get("skipped")]
+    _require(delays == [30], f"延迟节点执行结果异常 {delays}")
+
+
+def verify(app, window_class) -> str:
+    """Verify the supplied XM window on the Qt main thread, without personal data."""
+    from mainapp.script_engine.hotkeys import GlobalInputMonitor
+    from mainapp.script_engine.services import audio
+    from mainapp.ui_widgets.driver_status_indicator import DriverStatusIndicator
+    from mainapp.zujian import app_settings, hardware_detect, sound_effects, window_target_store
+
+    def inactive(*args, **kwargs):
+        return None
+
+    def unexpected_dialog(parent, title, message, *args, **kwargs):
+        raise RuntimeError(f"自测出现意外对话框 {title} {message}")
+
+    with TemporaryDirectory(prefix="xm-startup-") as folder, ExitStack() as stack:
+        root = Path(folder).resolve()
+        stack.enter_context(chdir(root))
+        stack.enter_context(patch.dict(os.environ, {k: str(root) for k in
+                            ("TEMP", "TMP", "APPDATA", "LOCALAPPDATA", "HOME", "USERPROFILE")}))
+        stack.enter_context(patch.object(QStandardPaths, "writableLocation", staticmethod(lambda kind: str(root))))
+        stack.enter_context(patch.object(app_settings, "settings_path", lambda: str(root / "settings.ini")))
+        stack.enter_context(patch.object(window_target_store, "load_window_bindings", lambda: []))
+        for obj, key in ((GlobalInputMonitor, "start"), (audio, "warm_up"),
+                         (sound_effects, "play_cue"), (DriverStatusIndicator, "refresh"),
+                         (hardware_detect, "get_hardware_info"), (hardware_detect, "get_cached_hardware_info"),
+                         (window_class, "_setup_tray"), (window_class, "_run_manager_ensure")):
+            stack.enter_context(patch.object(obj, key, inactive))
+        for key in ("warning", "critical", "information", "question"):
+            stack.enter_context(patch.object(QMessageBox, key, staticmethod(unexpected_dialog)))
+        _require(Path(window_class.default_workflow_dir(None)).resolve().is_relative_to(root),
+                 "自测未能隔离工作流目录")
+        window = window_class()
+        try:
+            window.show()
+            app.processEvents()
+            _require(window.isVisible() and window.view.rootObject() is not None and not window.view.errors(),
+                     f"主窗口或 QML 画布加载失败 {window.view.errors()}")
+            _check_document(window, root)
+            _check_run(app, window)
+            # Exercise quick exit with startup callbacks still pending.
+            window._tray_quit_requested = True
+            watchdog = QTimer()
+            watchdog.timeout.connect(lambda: app.exit(2))
+            watchdog.start(5000)
+            QTimer.singleShot(10, window.close)
+            _require(app.exec() == 0 and not window.isVisible(), "主窗口未正常退出")
+            watchdog.stop()
+        finally:
+            if window.isVisible():
+                window.shutdown_engine()
+            window.dispose()
+    return f"XM v{app.applicationVersion()} 主窗口和 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。"

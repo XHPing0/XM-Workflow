@@ -1,0 +1,57 @@
+"""XM workflow authoring over MCP stdio. No socket, input hooks or execution."""
+from pathlib import Path
+import sys
+from typing import Any
+
+from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from xm_mcp import knowledge
+from xm_mcp.workflow import Graph, prepare, publish
+
+
+server = FastMCP(
+    "XM 工作流",
+    log_level="WARNING",
+    instructions=(
+        "把用户的自然语言要求转换成 XM 工作流。先查 xm_catalog，再按需查 xm_card、xm_rule、"
+        "xm_scenario。用内部 type 和精确端口，分开连接流程、参数、条件。不得编造坐标、文件、"
+        "窗口或复用示例素材，缺失时向用户确认。仅预览时调用 xm_validate_workflow。"
+        "用户需要在软件中新建时调用 xm_create_workflow，它自带校验。已有名称请另存为新版本。"
+        "告知用户工作流名称、检查结果、待确认项和打开方法。工具不会执行工作流。"
+    ),
+)
+read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
+for lookup in (knowledge.catalog, knowledge.card, knowledge.rule, knowledge.scenario):
+    server.tool(name="xm_" + lookup.__name__, annotations=read)(lookup)
+
+
+@server.tool(annotations=read)
+def xm_validate_workflow(name: str, graph: Graph) -> dict[str, Any]:
+    """只预览 XM 工作流。检查卡片字段、连线、资源与原生编译结果，返回排版后的图，不写入磁盘。"""
+    data, warnings = prepare(name, graph)
+    return {"name": name, "compiled": True, "saved": False, "warnings": warnings, "graph": data}
+
+
+@server.tool(annotations=write)
+def xm_create_workflow(name: str, graph: Graph) -> dict[str, Any]:
+    """在 XM 工作流库新建可编辑的 .af。自动校验、编译、排版并回读，不覆盖、不执行。
+
+    name 只填新名称。graph 可参考 xm_scenario 的 graph。省略所有 x/y 可自动排版。
+    例 {"nodes":[{"id":1,"type":"启停","params":{"启停控制":"直接启动"}},
+    {"id":2,"type":"延迟","params":{"延迟模式":"固定延迟","时长":500}}],
+    "edges":[{"from":{"node":1,"port":"启动"},"to":{"node":2,"port":"入口"}}]}。
+    """
+    data, warnings = prepare(name, graph)
+    path = publish(name, data)
+    return {"name": name, "file": str(path), "nodes": len(data["nodes"]), "edges": len(data["edges"]),
+            "compiled": True, "verified": True, "executed": False, "warnings": warnings,
+            "next": f"在 XM 工作流列表中选择「{name}」查看画布。运行前核对实际环境和参数。"}
+
+
+if __name__ == "__main__":
+    server.run(transport="stdio")

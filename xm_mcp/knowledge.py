@@ -1,0 +1,125 @@
+"""Read XM's checked-in knowledge base. Only the manifest selects files."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+
+_ROOT = Path(__file__).resolve().parents[1] / "XM卡片知识库"
+_RULE_LABELS = {
+    "conditions": "条件", "connections": "连线", "containers": "容器",
+    "loops": "循环", "parameters": "参数", "ports": "端口",
+    "resources": "资源", "workflow-format": "工作流格式",
+}
+_EVIDENCE = {
+    "sources", "source", "evidence", "nestedSource", "observedIn", "uiSample",
+    "panel", "origin", "panelReport", "panelChecks", "snippetCompilation",
+    "readOnlyOrLegacy", "modeChanges",
+}
+
+
+def _read(file: str = "manifest.json") -> dict:
+    path = (_ROOT / file).resolve()
+    if not path.is_relative_to(_ROOT) or path.suffix != ".json":
+        raise ValueError("知识库索引包含无效路径")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _key(name: str) -> str:
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("请输入非空名称")
+    return name.strip().casefold()
+
+
+def _compact(value):
+    if isinstance(value, dict):
+        return {k: _compact(v) for k, v in value.items() if k not in _EVIDENCE}
+    if isinstance(value, list):
+        return [_compact(v) for v in value]
+    return value
+
+
+def _rules(index):
+    for item in index["rules"]:
+        name = Path(item["file"]).stem
+        yield {"name": name, "label": _RULE_LABELS.get(name, item["title"]), **item}
+
+
+def _scenarios(index):
+    for item in index["scenarios"]:
+        number, name = Path(item["file"]).stem.split("-", 1)
+        yield {"id": number, "name": name, **item}
+
+
+def catalog(query: str = "") -> dict[str, Any]:
+    """按类型、别名、用途、参数、规则或场景关键词检索。空查询列出全部目录。"""
+    if not isinstance(query, str):
+        raise ValueError("查询必须是字符串")
+    index = _read()
+    terms = query.casefold().split()
+
+    def matches(*values):
+        text = " ".join(values).casefold()
+        return not terms or any(term in text for term in terms)
+
+    cards = {}
+    for kind, meta in index["cards"].items():
+        if not matches(kind, meta["label"], meta["category"], meta["purpose"], *meta["aliases"]):
+            fields = _read(meta["file"])["fields"]
+            options = [v for field in fields.values() for v in field.get("enum", []) if isinstance(v, str)]
+            if not matches(*fields, *options):
+                continue
+        cards[kind] = {k: v for k, v in meta.items() if k not in ("file", "manual", "ports")}
+    rules = [{"name": r["name"], "label": r["label"], "title": r["title"]}
+             for r in _rules(index) if matches(r["name"], r["label"], r["title"])]
+    scenarios = [{k: v for k, v in s.items() if k != "file"}
+                 for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
+    return {"afVersion": index["afVersion"], "guide": index["guide"],
+            "cards": cards, "rules": rules, "scenarios": scenarios}
+
+
+def card(name: str) -> dict[str, Any]:
+    """用内部类型、界面名称或别名查可用端口、配置字段和冲突。"""
+    key = _key(name)
+    for kind, meta in _read()["cards"].items():
+        if key not in {v.casefold() for v in (kind, meta["label"], *meta["aliases"])}:
+            continue
+        data = _read(meta["file"])
+        ports = data["ports"]
+        data["ports"] = {"common": ports["common"], "dynamic": ports["dynamic"]}
+        data["scenarios"] = [Path(file).stem for file in data["scenarios"]]
+        # The recording card also lists internal defaults that the panel never writes.
+        pathfinder = data["fields"].get("寻路设定")
+        if pathfinder:
+            pathfinder["children"] = {k: v for k, v in pathfinder["children"].items() if "panel" in v}
+            pathfinder["note"] = "只列面板可配置的寻路参数，更新时保留其他引擎设置。"
+        data["guide"] = "新建只填写 role 为配置的字段，遵守 when 和 requiredWhen，避开 exclude 和 conflicts。示例素材、窗口和坐标需按实际环境核对。"
+        return _compact(data)
+    raise ValueError("未找到卡片，请用目录中的类型、界面名称或别名")
+
+
+def rule(name: str) -> dict[str, Any]:
+    """用规则名、中文简称或完整标题查约束。"""
+    key = _key(name)
+    for item in _rules(_read()):
+        if key in (item["name"], item["label"], item["title"]):
+            return {"name": item["name"], **_compact(_read(item["file"]))}
+    raise ValueError("未找到规则，请用目录中的规则名或标题")
+
+
+def scenario(name: str) -> dict[str, Any]:
+    """按编号、名称或意图返回无改动的合成工作流图与素材说明。"""
+    key = _key(name)
+    for item in _scenarios(_read()):
+        aliases = (item["id"], item["id"].lstrip("0"), item["name"], item["intent"],
+                   Path(item["file"]).stem)
+        if key in {v.casefold() for v in aliases}:
+            data = _read(item["file"])
+            return {
+                "id": item["id"], "intent": item["intent"], "title": data["title"],
+                "description": data["description"], "graph": data["graph"],
+                "resources": data["resources"], "status": data["status"],
+                "verificationScope": data["validation"]["scope"],
+                "guide": "这是合成示例。请为新图分配标识并同步引用，按用户环境确认素材、窗口和坐标。",
+            }
+    raise ValueError("未找到场景，请用目录中的序号、名称或意图")
