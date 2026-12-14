@@ -1,0 +1,183 @@
+"""Apply typed, atomic edits to an existing XM graph without regenerating its identities."""
+from __future__ import annotations
+
+from collections import Counter
+from copy import deepcopy
+from graphlib import CycleError, TopologicalSorter
+from typing import Any
+
+from pydantic import Field
+
+from .workflow import Edge, Graph, Input, Node, fresh_id, initialize_nodes, validate_graph
+from mainapp.xm_control.documents import Document, fingerprint
+
+
+class NodeEdit(Input):
+    id: int = Field(gt=0)
+    params: dict[str, Any] = Field(default_factory=dict, description="按顶层字段合并，数组和嵌套对象整项替换。")
+    unset_params: list[str] = Field(default_factory=list)
+    display_name: str | None = None
+    annotation: str | None = None
+    x: float | None = None
+    y: float | None = None
+
+
+class Patch(Input):
+    update_nodes: list[NodeEdit] = Field(default_factory=list)
+    add_nodes: list[Node] = Field(default_factory=list)
+    remove_nodes: list[int] = Field(default_factory=list, description="同时移除关联连线和编组中的对应引用。")
+    remove_edges: list[Edge] = Field(default_factory=list, description="按两端节点和端口精确匹配。")
+    add_edges: list[Edge] = Field(default_factory=list)
+    relayout: bool = Field(default=False, description="为所有节点重新排版，已编组时请手动指定坐标。")
+
+
+def edge_key(edge):
+    return tuple((edge[k]["node"], edge[k]["port"]) for k in ("from", "to"))
+
+
+def _check_groups(graph):
+    ids = {node["id"] for node in graph["nodes"]}
+    groups = graph.get("groups", [])
+    by_id = {g["id"]: g for g in groups}
+    if len(by_id) != len(groups):
+        raise ValueError("编组 ID 重复。")
+    children = {}
+    for gid, group in by_id.items():
+        if set(group.get("child_node_ids", [])) - ids:
+            raise ValueError(f"编组 {gid} 引用了不存在的节点。")
+        children[gid] = set(group.get("child_group_ids", []))
+        if children[gid] - by_id.keys() or (group.get("parent_group_id") and group["parent_group_id"] not in by_id):
+            raise ValueError(f"编组 {gid} 引用了不存在的编组。")
+    try:
+        TopologicalSorter(children).prepare()
+    except CycleError:
+        raise ValueError("画布编组存在循环引用。") from None
+
+
+def check_existing(name: str, graph: dict, *, relayout=False) -> list[str]:
+    """Validate the engine portion. Preserve editor metadata and extension fields as-is."""
+    fingerprint(graph)
+    core = Graph.model_validate({
+        "nodes": [{k: v for k, v in node.items() if k in Node.model_fields} for node in graph["nodes"]],
+        "edges": [{k: v for k, v in edge.items() if k in ("from", "to", "params")} for edge in graph["edges"]],
+    }).model_dump(by_alias=True)
+    _check_groups(graph)
+    if relayout:
+        if graph.get("groups"):
+            raise ValueError("已有画布编组，请直接指定节点坐标，避免移出编组。")
+        for n in core["nodes"]:
+            n["x"] = n["y"] = None
+    warnings = validate_graph(name, core, layout=relayout)
+    if relayout:
+        for original, positioned in zip(graph["nodes"], core["nodes"]):
+            original.update(x=positioned["x"], y=positioned["y"])
+    return warnings
+
+
+def analyze(name: str, graph: dict) -> dict:
+    try:
+        warnings = check_existing(name, graph)
+        errors = []
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        errors, warnings = str(exc).splitlines(), []
+    nodes = graph["nodes"]
+    return {"valid": not errors, "errors": errors, "warnings": warnings,
+            "nodes": len(nodes), "edges": len(graph["edges"]),
+            "types": dict(Counter(str(n.get("type", "?")) for n in nodes if isinstance(n, dict)))}
+
+
+def describe(doc: Document) -> dict:
+    return {"name": doc.name, "revision": doc.revision, "file": str(doc.path),
+            "canonical": doc.canonical, "analysis": analyze(doc.name, doc.graph), "graph": doc.graph}
+
+
+def _apply_node(node, edit: NodeEdit, ids):
+    p = node.setdefault("params", {})
+    if set(edit.unset_params) & edit.params.keys():
+        raise ValueError("同一个参数不能同时修改和删除。")
+    original = list(p.get("成员", []))
+    for key in edit.unset_params:
+        if key not in p:
+            raise ValueError(f"节点 {edit.id} 没有参数「{key}」。")
+        p.pop(key)
+    p.update(deepcopy(edit.params))
+    if node["type"] in ("组合", "顺序") and original != p.get("成员", []):
+        # Existing positions keep their identities when possible. A reorder requires
+        # explicit aligned arrays so that files and member ports stay associated.
+        members = p.get("成员", [])
+        if not isinstance(members, list) or "成员设置" not in edit.params:
+            raise ValueError("调整成员时请同时提供成员与成员设置数组。")
+        if original != members[:len(original)] and not {"成员ID", "成员显示", "成员批注"} <= edit.params.keys():
+            raise ValueError("重排或删除成员时请同步传入成员ID、显示、批注并核对端口。")
+        for field in ("成员ID", "成员显示", "成员批注"):
+            if field not in edit.params:
+                values = p.setdefault(field, [])
+                values.extend(fresh_id(ids) if field == "成员ID" else "" for _ in range(len(members) - len(values)))
+    if (edit.x is None) != (edit.y is None):
+        raise ValueError("移动节点时请同时指定 x 和 y。")
+    for key in ("display_name", "annotation", "x", "y"):
+        value = getattr(edit, key)
+        if value is not None:
+            node[key] = value.strip() if isinstance(value, str) else value
+
+
+def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]:
+    graph = deepcopy(source)
+    nodes, edges = graph["nodes"], graph["edges"]
+    by_id = {n["id"]: n for n in nodes}
+    if len(nodes) != len(by_id):
+        raise ValueError("原图节点 ID 重复，请先在编辑器中核对。")
+    targets = patch.remove_nodes + [e.id for e in patch.update_nodes]
+    if len(set(targets)) != len(targets) or set(targets) - by_id.keys():
+        raise ValueError("待改节点不存在或重复操作同一节点。")
+    if any(n.id in by_id for n in patch.add_nodes):
+        raise ValueError("新增节点 ID 必须与原图不同。")
+    for edge in patch.remove_edges:
+        key = edge_key(edge.model_dump(by_alias=True))
+        found = next((e for e in edges if edge_key(e) == key), None)
+        if found is None:
+            raise ValueError(f"未找到连线 {key}。")
+        edges.remove(found)
+    removed = set(patch.remove_nodes)
+    if removed:
+        nodes[:] = [n for n in nodes if n["id"] not in removed]
+        edges[:] = [e for e in edges if not any(node in removed for node, _ in edge_key(e))]
+        for group in graph.get("groups", []):
+            if "child_node_ids" in group:
+                group["child_node_ids"] = [i for i in group["child_node_ids"] if i not in removed]
+
+    ids = {v for n in source["nodes"] for v in (n.get("card_id"), *n.get("params", {}).get("成员ID", []))}
+    for edit in patch.update_nodes:
+        _apply_node(by_id[edit.id], edit, ids)
+    new = [n.model_dump() for n in patch.add_nodes]
+    initialize_nodes(name, new, ids)
+    right = max((n.get("x", 0) for n in nodes), default=-340)
+    for node in new:
+        if (node["x"] is None) != (node["y"] is None):
+            raise ValueError("新增节点请同时提供 x、y 或同时省略。")
+        if node["x"] is None:
+            right += 340.0
+            node.update(x=right, y=0.0)
+        else:
+            right = max(right, node["x"])
+        nodes.append(node)
+    for edge in patch.add_edges:
+        data = edge.model_dump(by_alias=True)
+        if not data["params"]:
+            data.pop("params")
+        edges.append(data)
+
+    all_ids = [v for n in nodes for v in (n.get("card_id"), *n.get("params", {}).get("成员ID", [])) if v]
+    if len(all_ids) != len(set(all_ids)):
+        raise ValueError("存在重复的卡片或成员标识。")
+    warnings = check_existing(name, graph, relayout=patch.relayout)
+    return graph, warnings
+
+
+def difference(before: dict, after: dict) -> dict:
+    old = {n["id"]: n for n in before["nodes"]}
+    new = {n["id"]: n for n in after["nodes"]}
+    a, b = (Counter(fingerprint(e) for e in graph["edges"]) for graph in (before, after))
+    return {"added": sorted(new.keys() - old.keys()), "removed": sorted(old.keys() - new.keys()),
+            "updated": sorted(i for i in old.keys() & new.keys() if fingerprint(old[i]) != fingerprint(new[i])),
+            "added_edges": sum((b - a).values()), "removed_edges": sum((a - b).values())}

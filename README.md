@@ -19,9 +19,9 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 **让 AI 代装**　复制这段话给能操作本机终端的智能体。
 
-> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 6 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录中测试生成文件，不要运行工作流。
+> 请按 https://github.com/XHPing0/XM-Workflow/blob/main/xm_mcp/README.md 在我的 Windows 电脑上安装 XM 工作流 MCP。检查依赖和仓库权限，把源码放在便携编辑器目录之外，运行 `py -3.11 .\install_mcp.py`，验证 11 个工具和 Codex 中的 `xm-workflow` 注册。仅在临时目录中测试生成文件，不要运行工作流。
 
-**验证安装**　看到“6 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
+**验证安装**　看到“11 个工具自检通过”后，新开 Codex 对话并发送「用 `xm_catalog` 列出 XM 的卡片类型」。应返回 13 类卡片。[其他客户端、故障排查与卸载](xm_mcp/README.md)
 
 ## 启动编辑器
 
@@ -37,7 +37,9 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 > 用 XM 新建“分段等待”。先等 1 秒，再随机等待 200 到 500 毫秒，最后等半秒。给每张延迟卡加批注，只保存，不运行。
 
-服务会检查卡片字段和连线，调用 XM 编译器，再写入并回读新文件。生成结果出现在编辑器左侧列表，选择名称即可查看。服务不会覆盖同名工作流或自动执行。
+服务会检查卡片字段和连线，调用 XM 编译器，再写入并回读新文件。生成结果出现在编辑器左侧列表，选择名称即可查看。新建操作不会覆盖同名工作流或自动执行。
+
+也可以让 AI 列出、读取和分析已有工作流。修改前先读取版本并预览差异，明确要求保存后才会备份并写回。旧版编辑器请先保存并关闭目标画布。详见[已有工作流与恢复](xm_mcp/README.md#已有工作流与恢复)。
 
 ## 文档与开发
 

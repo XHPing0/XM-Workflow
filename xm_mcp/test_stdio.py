@@ -48,6 +48,8 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual({t.name for t in (await client.list_tools()).tools}, {
                 "xm_catalog", "xm_card", "xm_rule", "xm_scenario",
                 "xm_validate_workflow", "xm_create_workflow",
+                "xm_list_workflows", "xm_read_workflow", "xm_workflow_history",
+                "xm_update_workflow", "xm_restore_workflow",
             })
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
@@ -61,7 +63,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                          "workflow.library=lambda:Path(sys.argv[2]);server.server.run()")
             async with session(["-c", bootstrap, str(ROOT), temp]) as client:
                 tools = {t.name for t in (await client.list_tools()).tools}
-                self.assertEqual(len(tools), 6)
+                self.assertEqual(len(tools), 11)
                 for fn, args in (("xm_catalog", {}), ("xm_card", {"name": "间隔延迟"}),
                                  ("xm_rule", {"name": "循环"}), ("xm_scenario", {"name": "06"}),
                                  ("xm_validate_workflow", example())):
@@ -80,4 +82,26 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                 raw = path.read_bytes()
                 self.assertEqual(len(MainWindow.decode_workflow(raw)["nodes"]), 4)
                 self.assertTrue((await client.call_tool("xm_create_workflow", example())).isError)
+                self.assertEqual(path.read_bytes(), raw)
+
+                async def call(tool, **kwargs):
+                    response = await client.call_tool(tool, {"name": example()["name"], **kwargs})
+                    self.assertFalse(response.isError, response.content)
+                    return response.structuredContent
+
+                listing = await client.call_tool("xm_list_workflows", {"query": "等待"})
+                self.assertEqual(listing.structuredContent["count"], 1)
+                old = (await call("xm_read_workflow"))["revision"]
+                self.assertEqual(result.structuredContent["revision"], old)
+                patch = {"update_nodes": [{"id": 2, "params": {"时长": 247}}]}
+                preview = await call("xm_update_workflow", revision=old, patch=patch)
+                self.assertEqual(preview["graph"]["nodes"][1]["params"]["时长"], 247)
+                self.assertEqual(path.read_bytes(), raw)
+                saved = await call("xm_update_workflow", revision=old, patch=patch, apply=True)
+                self.assertTrue(saved["verified"])
+                self.assertEqual((await call("xm_workflow_history"))["backups"][0]["revision"], old)
+                stale = await client.call_tool("xm_update_workflow", {"name": example()["name"],
+                                               "revision": old, "patch": patch, "apply": True})
+                self.assertTrue(stale.isError)
+                await call("xm_restore_workflow", revision=saved["revision"], backup_revision=old, apply=True)
                 self.assertEqual(path.read_bytes(), raw)

@@ -2,7 +2,7 @@
 from collections import defaultdict
 from graphlib import CycleError, TopologicalSorter
 import json
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 import re
 import secrets
 import string
@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "XM源码"))
 from mainapp.script_engine.compiler import compile_workflow
 from mainapp.script_engine.errors import GraphCompileError
 from mainapp.ui import MainWindow
+from mainapp.xm_control.documents import validate_name
 
 
 class Input(BaseModel):
@@ -56,14 +57,6 @@ class Graph(Input):
     edges: list[Edge] = Field(min_length=1)
     groups: list = Field(default_factory=list, max_length=0, description="新建时留空。")
     settings: dict = Field(default_factory=dict, max_length=0, description="新建时留空。")
-
-
-def validate_name(name: str):
-    if (not name or name != name.strip() or name.endswith(".")
-            or re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or PureWindowsPath(name).is_reserved()
-            or name.casefold() in {"_temp", "yolo训练", "寻路预设", "conin$", "conout$"}
-            or name.casefold().endswith(".af")):
-        raise ValueError("请提供有效且非保留的工作流名称，不含路径、首尾空白或 .af 后缀。")
 
 
 def _check_flow(nodes, edges):
@@ -135,32 +128,34 @@ def _layout(nodes, edges):
         heights[col] += 250 + 60 * len(n["params"].get("成员", []))
 
 
-def _normalize(name: str, spec: Graph):
-    graph = spec.model_dump(by_alias=True)
-    json.dumps(graph, allow_nan=False)
-    nodes, edges = graph["nodes"], graph["edges"]
-    ids = set()
+def fresh_id(ids: set) -> str:
+    while True:
+        key = "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(4))
+        if key not in ids:
+            ids.add(key)
+            return key
 
-    def fresh():
-        while True:
-            key = "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(4))
-            if key not in ids:
-                ids.add(key)
-                return key
 
+def initialize_nodes(name, nodes, ids):
     for node in nodes:
-        node.update(workflow=name, card_id=fresh(), annotation=node["annotation"].strip(),
+        node.update(workflow=name, card_id=fresh_id(ids), annotation=node["annotation"].strip(),
                     display_name=node["display_name"].strip() or node["type"])
         params = node["params"]
         if node["type"] in ("组合", "顺序") and isinstance(params.get("成员"), list):
             count = len(params["成员"])
-            params["成员ID"] = [fresh() for _ in range(count)]
+            params["成员ID"] = [fresh_id(ids) for _ in range(count)]
             for field in ("成员批注", "成员显示"):
                 values = params.setdefault(field, [""] * count)
                 if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
                     raise ValueError(f"节点 {node['id']} 的{field}应为字符串数组。")
                 params[field] = [v.strip() for v in values]
-    for edge in edges:
+
+
+def _normalize(name: str, spec: Graph):
+    graph = spec.model_dump(by_alias=True)
+    json.dumps(graph, allow_nan=False)
+    initialize_nodes(name, graph["nodes"], set())
+    for edge in graph["edges"]:
         if not edge["params"]:
             del edge["params"]
     return graph
@@ -173,14 +168,14 @@ def _diagnostic(issue, fixes):
     return f"{prefix}[{issue.code}] {issue.message} {fixes.get(issue.code, '')}".strip()
 
 
-def prepare(name: str, spec: Graph):
+def validate_graph(name: str, graph: dict, *, layout=False):
     validate_name(name)
-    graph = _normalize(name, spec)
     errors, warnings = check_params(graph)
     if errors:
         raise ValueError("\n".join(errors))
     _check_flow(graph["nodes"], graph["edges"])
-    _layout(graph["nodes"], graph["edges"])
+    if layout:
+        _layout(graph["nodes"], graph["edges"])
     fixes = {d["code"]: d["fix"] for d in knowledge.rule("connections")["diagnostics"]}
     try:
         plan = compile_workflow(graph, name, "")
@@ -194,7 +189,12 @@ def prepare(name: str, spec: Graph):
         (errors if blocking else warnings).append(_diagnostic(issue, fixes))
     if errors:
         raise ValueError("\n".join(errors))
-    return graph, warnings
+    return warnings
+
+
+def prepare(name: str, spec: Graph):
+    graph = _normalize(name, spec)
+    return graph, validate_graph(name, graph, layout=True)
 
 
 def library() -> Path:
