@@ -1,10 +1,10 @@
 # XM工作流编辑器
 
-**[下载 Windows 免登录版](https://github.com/XHPing0/XM-Workflow/releases/tag/v1.5.8)**　·　[卡片知识库](AF卡片知识库/README.md)　·　[场景手册](AF卡片知识库/docs/场景.md)
+**[下载 Windows 免登录版](https://github.com/XHPing0/XM-Workflow/releases/download/v1.5.8/XM.zip)**　·　[卡片知识库](AF卡片知识库/README.md)　·　[场景手册](AF卡片知识库/docs/场景.md)
 
 ## 下载和启动
 
-1. 使用有私有仓库权限的 GitHub 账号，打开上方发布页，下载标有「XM工作流编辑器」的附件。GitHub 自动列出的 Source code 是开发文件。
+1. 使用有私有仓库权限的 GitHub 账号，点击上方链接，或在[发布页](https://github.com/XHPing0/XM-Workflow/releases/tag/v1.5.8)下载标有「XM工作流编辑器」的附件。GitHub 将保存的文件名简化为 XM.zip。GitHub 自动列出的 Source code 是开发文件。
 2. 将压缩包完整解压到 Windows 10 或 11 64 位电脑的可写目录，例如 D:\XM。
 3. 双击唯一入口 **XM工作流编辑器.exe**。保持同级的 runtime 文件夹完整，勿在压缩包里直接启动。
 
