@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "AF 1.5.8 rule",
+  "title": "XM 1.0.0 rule",
   "type": "object",
   "properties": {
     "title": {

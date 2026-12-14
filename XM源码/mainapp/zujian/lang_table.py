@@ -9312,7 +9312,7 @@ _KO.update({
 _ZH_CN.update({
     "ui_save_as_folder_fmt": "已另存为新的工作流文件夹：{path}",
     "ui_export_title": "导出工作流文件夹",
-    "ui_export_filter": "AF 自动化工作流 (*.af)",
+    "ui_export_filter": "XM 自动化工作流 (*.af)",
     "ui_export_done_fmt": "已导出整个工作流文件夹：\n{path}",
     "ui_export_tip": "这是给别处备份／搬运用的副本：工作流文件夹（含卡片数据）已经整个复制过去，"
                      "但它不在系统工作流目录里，软件不会直接打开它。要使用请先把这个文件夹复制回"
@@ -9333,7 +9333,7 @@ _ZH_CN.update({
 _EN.update({
     "ui_save_as_folder_fmt": "Saved as a new workflow folder: {path}",
     "ui_export_title": "Export workflow folder",
-    "ui_export_filter": "AF automation workflow (*.af)",
+    "ui_export_filter": "XM automation workflow (*.af)",
     "ui_export_done_fmt": "Exported the whole workflow folder:\n{path}",
     "ui_export_tip": "This is a backup/portable copy: the whole workflow folder (card data included) was copied. "
                      "It is outside the system workflow folder, so the app will not open it directly. "
@@ -9354,7 +9354,7 @@ _EN.update({
 _KO.update({
     "ui_save_as_folder_fmt": "새 워크플로 폴더로 저장했습니다: {path}",
     "ui_export_title": "워크플로 폴더 내보내기",
-    "ui_export_filter": "AF 자동화 워크플로 (*.af)",
+    "ui_export_filter": "XM 자동화 워크플로 (*.af)",
     "ui_export_done_fmt": "워크플로 폴더 전체를 내보냈습니다:\n{path}",
     "ui_export_tip": "백업/이동용 사본입니다: 워크플로 폴더(카드 데이터 포함)가 통째로 복사되었습니다. "
                      "시스템 워크플로 폴더 밖에 있으므로 이 소프트웨어가 직접 열지 않습니다. "

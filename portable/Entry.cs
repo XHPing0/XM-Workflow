@@ -5,7 +5,9 @@ using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("XM工作流编辑器")]
 [assembly: AssemblyProduct("XM工作流编辑器")]
-[assembly: AssemblyVersion("1.5.8.0")]
+[assembly: AssemblyCompany("XM")]
+[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
 
 internal static class Entry {
     [STAThread]

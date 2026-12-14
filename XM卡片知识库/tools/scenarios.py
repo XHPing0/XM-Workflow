@@ -1,4 +1,4 @@
-r"""Create XM 1.5.8 reference graphs after real compilation and simulated service checks.
+r"""Create XM 1.0.0 reference graphs after real compilation and simulated service checks.
 
 run: ..\yolo\compile_env\python\python.exe -X utf8 -I -B tools/scenarios.py [--check]
 No workflow is read from disk or sent to the editor. No hardware services are created.
@@ -266,7 +266,7 @@ def simulate(plan, spec, scratch):
         [members] = [d['members'] for d in details if 'members' in d]
         require(members[1]['details']['milliseconds'] == spec['member_delay'], ctx)
     if 'termination' in spec:
-        # XM 1.5.8 stores the hit but its event emitter may silently drop loop_terminated.
+        # XM 1.0.0 stores the hit but its event emitter may silently drop loop_terminated.
         require(service.calls['3'] >= 2, ctx)  # Background probe and final condition.
         waits = sum('members' in d for d in details)
         require(1 <= waits < 7 if spec['termination'] else waits == 7, ctx)

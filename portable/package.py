@@ -1,5 +1,6 @@
 """Wrap an existing ready-to-use XM runtime. Never modifies the installation."""
 import argparse
+from engine_icon import prepare_engine
 import hashlib
 import os
 from pathlib import Path
@@ -19,10 +20,11 @@ def digest(f):
 def package(src, dest):
     product=HERE.parent/'XM工作流编辑器'
     extensions=product/'启动器'
+    icon=product/'icons/软件图标.ico'
     engine=src/'XM引擎.exe'
     if not engine.exists():
         engine=src/(src.name+'.exe')
-    required=[engine.name, 'python311.dll', 'mainapp_src.bin','icons/软件图标.ico','mainapp/qml_canvas/Canvas.qml']
+    required=[engine.name, 'python311.dll', 'mainapp_src.bin','mainapp/qml_canvas/Canvas.qml']
     for name in required:
         if not (src/name).is_file():
             raise FileNotFoundError(src/name)
@@ -48,8 +50,10 @@ def package(src, dest):
         if p.suffix.lower() in {'.log','.af','.jslz','.pyc','.ini','.db','.env'}:
             continue
         if p==engine:
-            rel=Path('XM引擎.exe')
-        files.append((p,rel))
+            continue
+        if rel.as_posix().lower() != 'icons/软件图标.ico':
+            files.append((p,rel))
+    files.append((icon,Path('icons/软件图标.ico')))
     for p in sorted(extensions.glob('*.py')):
         if not p.name.startswith('test_'):
             files.append((p,Path('启动器')/p.name))
@@ -58,25 +62,29 @@ def package(src, dest):
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     with tempfile.TemporaryDirectory(dir=dest) as d:
         temp=Path(d)
+        branded=temp/'XM引擎.exe'
+        prepare_engine(engine,branded,icon)
+        files.append((branded,Path(branded.name)))
         starter=temp/ENTRY
         subprocess.run([str(compiler),'/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
-                        '/reference:System.Windows.Forms.dll','/win32icon:'+str(src/'icons/软件图标.ico'),
+                        '/reference:System.Windows.Forms.dll','/win32icon:'+str(icon),
                         '/out:'+str(starter),str(HERE/'Entry.cs')],check=True)
         launcher=temp/INTERNAL
         subprocess.run([str(compiler),'/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
-                        '/reference:System.Windows.Forms.dll','/win32icon:'+str(src/'icons/软件图标.ico'),
+                        '/reference:System.Windows.Forms.dll','/win32icon:'+str(icon),
                         '/out:'+str(launcher),str(extensions/'Program.cs')],check=True)
         files.append((launcher,Path(INTERNAL)))
         packed=temp/NAME
         with ZipFile(packed,'x',ZIP_DEFLATED,compresslevel=1) as z:
-            z.write(starter,ENTRY)
+            z.write(starter,'XM_Workflow/'+ENTRY)
             for p,rel in files:
-                z.write(p,'runtime/'+rel.as_posix())
+                z.write(p,'XM_Workflow/runtime/'+rel.as_posix())
         target=temp/'解压 核对'
         with ZipFile(packed) as z:
-            assert [k for k in z.namelist() if '/' not in k]==[ENTRY]
+            assert {k.split('/')[0] for k in z.namelist()} == {'XM_Workflow'}
             assert len(z.namelist())==len(set(k.lower() for k in z.namelist()))
             z.extractall(target)
+        target = target/'XM_Workflow'
         assert digest(target/ENTRY)==digest(starter)
         for p,rel in files:
             assert digest(p)==digest(target/'runtime'/rel),rel

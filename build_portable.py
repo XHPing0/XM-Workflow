@@ -11,9 +11,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / "XM工作流编辑器"
-NAME = "XM工作流编辑器_便携版_v1.5.8"
+NAME = "XM工作流编辑器_便携版_v1.0.0"
 PREFIX = "XM便携版"
-README = """XM工作流编辑器 v1.5.8 便携版
+README = """XM工作流编辑器 v1.0.0 便携版
 
 1. 将整个压缩包解压到有写入权限的文件夹，再打开 XM便携版 文件夹。
 2. 双击 XM启动器.exe。无需安装 Python、Qt 或原版程序。

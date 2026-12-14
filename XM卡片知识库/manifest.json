@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "afVersion": "1.5.8",
+  "afVersion": "1.0.0",
   "edition": "便携版，按同项目源码和扩展核对",
   "guide": [
     "按 intent 选择场景。按内部 type 读取卡片及对应规则。",

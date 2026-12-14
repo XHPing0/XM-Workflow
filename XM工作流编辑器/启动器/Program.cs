@@ -8,10 +8,16 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyTitle("XM启动器")]
+[assembly: System.Reflection.AssemblyProduct("XM工作流编辑器")]
+[assembly: System.Reflection.AssemblyCompany("XM")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0")]
+
 internal static class Program
 {
-    // shortcut: 仅验证当前 v1.5.8，升级原程序时重新分析入口并更新指纹。
-    const string ExpectedHash = "0f9b1f7e1aab2c1cea9e4e4668d7dc1da482a9cb5c155e1bd6e7270194ea89af";
+    // shortcut: 仅验证当前 v1.0.0，升级原程序时重新分析入口并更新指纹。
+    const string ExpectedHash = "775fdaf01c300256b9c32f729cf03b3a3ef73d5a8da85c8284564e5816de16e8";
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Log = Path.Combine(Root, "XM启动日志.txt");
     const string ActivatePayload = @"
@@ -67,7 +73,7 @@ QMetaObject.invokeMethod(app._af_offline_activate, 'activate', Qt.QueuedConnecti
             using (var sha = SHA256.Create())
             using (var file = File.OpenRead(target))
                 Require(BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant() == ExpectedHash,
-                    "原程序不是已经验证的 v1.5.8，请勿将此启动器用于其他版本。");
+                    "原程序不是已经验证的 v1.0.0，请勿将此启动器用于其他版本。");
             Require(Environment.Is64BitProcess, "启动器必须编译为 x64。");
             IntPtr local = LoadLibraryEx(Path.Combine(Root, "python311.dll"), IntPtr.Zero, 1);
             Require(local != IntPtr.Zero, "无法读取程序附带的 Python 运行库。");

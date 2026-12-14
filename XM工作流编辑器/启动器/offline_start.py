@@ -16,6 +16,46 @@ def report_status(text):
     temporary.replace(target)
 
 
+PRODUCT = "XM工作流编辑器"
+VERSION = "1.0.0"
+
+
+def configure_product(app, icon_path, lang_table):
+    from PySide6.QtGui import QIcon
+    app.setApplicationName(PRODUCT)
+    app.setApplicationDisplayName(PRODUCT)
+    app.setApplicationVersion(VERSION)
+    app.setWindowIcon(QIcon(str(icon_path)))
+    # Update display strings only. Keep .af file names and existing data paths.
+    for table in getattr(lang_table, "_TEXTS", {}).values():
+        for key in ("title", "ag_title", "pl_title", "ui_save_as_filter", "ui_export_filter"):
+            value = table.get(key)
+            if isinstance(value, str) and value.startswith("AF"):
+                table[key] = "XM" + value[2:]
+        if table is getattr(lang_table, "_ZH_CN", None):
+            table["title"] = PRODUCT
+
+
+def configure_window(window, icon):
+    from PySide6.QtWidgets import QSystemTrayIcon
+    title = f"{PRODUCT} v{VERSION}"
+    window.setWindowIcon(icon)
+    window.setWindowTitle(title)
+    # The tray captures the constructor's title and icon before this window is shown.
+    trays = window.findChildren(QSystemTrayIcon)
+    tray = getattr(window, "_tray", None)
+    if tray is not None and tray not in trays:
+        trays.append(tray)
+    for tray in trays:
+        tray.setIcon(icon)
+        tray.setToolTip(title)
+        menu = tray.contextMenu()
+        if menu is not None:
+            for action in menu.actions():
+                action.setText(action.text().replace("AF工作流编辑器", PRODUCT)
+                               .replace("AF工作流", PRODUCT))
+
+
 class OfflineStart(QObject):
     @Slot()
     def start(self):
@@ -57,6 +97,15 @@ class OfflineStart(QObject):
 
             app_settings.load_settings = load_portable_settings
 
+            from mainapp.zujian import lang_table
+            configure_product(app, Path(sys.executable).resolve().parent / "icons" / "软件图标.ico", lang_table)
+            from diaoyong import server_config
+            server_config.软件版本号 = server_config.APP_VERSION = VERSION
+            server_config.标题后缀 = ""
+            if isinstance(getattr(server_config, "版本", None), dict):
+                server_config.版本["version"] = VERSION
+                if hasattr(server_config, "版本号转数值"):
+                    server_config.版本["version_code"] = server_config.版本号转数值(VERSION)
             from mainapp.ui import MainWindow
             from mainapp.zujian import point_consume
             from mainapp.worker.shibiecesi.driver_init import initialize_all_drivers
@@ -120,13 +169,11 @@ class OfflineStart(QObject):
             undo_spec.loader.exec_module(undo_module)
             undo_module.install_editor()
 
-            app.setApplicationVersion("1.5.8")
             visibility = sys.modules.get('af_startup_visibility')
             if visibility is not None:
                 visibility.finish()
             app._af_offline_window = MainWindow()
-            app.setApplicationDisplayName("XM工作流编辑器")
-            app._af_offline_window.setWindowTitle("XM工作流编辑器")
+            configure_window(app._af_offline_window, app.windowIcon())
             app._af_offline_window.show()
             try:
                 debug_path = Path(sys.executable).resolve().parent / "启动器" / "runtime_debug.py"
