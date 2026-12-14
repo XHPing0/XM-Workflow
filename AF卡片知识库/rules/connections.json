@@ -1,0 +1,460 @@
+{
+  "title": "连接约束和编译诊断",
+  "summary": "流程、参数、条件各自连线。收录编译器和延迟扩展声明的 33 种错误、8 种警告及修复建议。",
+  "sources": [
+    ".af_analysis/decoded/mainapp/ui.py:6023",
+    ".af_analysis/decoded/mainapp/ui.py:8174",
+    ".af_analysis/decoded/mainapp/script_engine/models.py:105",
+    ".af_analysis/decoded/mainapp/script_engine/models.py:168",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:85",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:109",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:595",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:623",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:667",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:728",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:823",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:1095",
+    "AF免登录源码/mainapp/script_engine/compiler.py:520",
+    "AF工作流编辑器/免登录启动器/time_parameters.py:229",
+    "AF工作流编辑器/免登录启动器/workflow_clipboard.py:209",
+    "AF工作流编辑器/免登录启动器/workflow_clipboard.py:222",
+    ".af_analysis/decoded/mainapp/script_engine/session.py:653"
+  ],
+  "status": "仅源码确认",
+  "sections": [
+    {
+      "title": "连接顺序",
+      "items": [
+        "完整工作流恰有一个启停，启动至少接一个入口。复制的局部卡片可以不含启停，需放入完整画布后再检查。",
+        "先按节点类型取得实际输出与输入，再按下方配对表检查。成员口先验证完整名称，再提取参数或条件这一基础语义。",
+        "一条流程输出可以分给多个目标。若动作必须先后完成，逐步串联或放入顺序卡。",
+        "四项完全相同的边仅取第一条，后续重复边会产生警告。改变边参数不能区分重复线。"
+      ]
+    },
+    {
+      "title": "如何判断可用",
+      "items": [
+        "同色或同类只是第一步。启动和循环同属流程类，但画布不允许启动直连循环。参数线与条件线均不能启动动作。",
+        "编译器按实际端口名精确匹配。画布载入或粘贴时可能回退到首个同语义端口，须核对成员编号以免连接错位。",
+        "错误会引发 GraphCompileError。无错误时警告随执行计划返回。诊断表统计源代码声明的唯一代码，不能用零警告证明资源和现场坐标有效。"
+      ]
+    }
+  ],
+  "allowed_targets": {
+    "启动": [
+      "入口"
+    ],
+    "出口": [
+      "入口",
+      "循环"
+    ],
+    "正则": [
+      "入口",
+      "循环"
+    ],
+    "负则": [
+      "入口",
+      "循环"
+    ],
+    "参数": [
+      "参数"
+    ],
+    "条件": [
+      "条件"
+    ]
+  },
+  "edge_key": [
+    "from.node",
+    "from.port",
+    "to.node",
+    "to.port"
+  ],
+  "diagnostic_counts": {
+    "error": 33,
+    "warning": 8
+  },
+  "diagnostics": [
+    {
+      "code": "control_cycle",
+      "severity": "error",
+      "cause": "控制图出现无法定位边的环",
+      "fix": "检查控制路径，移除误连，重建有明确循环口的回路。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:839"
+      ]
+    },
+    {
+      "code": "data_cycle",
+      "severity": "error",
+      "cause": "参数依赖形成环",
+      "fix": "从实际数据源单向传递，删除回到上游的参数线。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:1009"
+      ]
+    },
+    {
+      "code": "duplicate_node_id",
+      "severity": "error",
+      "cause": "节点 id 重复",
+      "fix": "分配新 id，重定向相关边、编组和终止目标。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:551"
+      ]
+    },
+    {
+      "code": "empty_members",
+      "severity": "error",
+      "cause": "容器没有成员",
+      "fix": "至少添加一个允许的成员或删除空容器。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:244"
+      ]
+    },
+    {
+      "code": "invalid_delay_mode",
+      "severity": "error",
+      "cause": "延迟模式或其配置无效",
+      "fix": "核对四种模式，检查本地目标时间、备用时长及参数延迟开关。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:466",
+        "AF工作流编辑器/免登录启动器/time_parameters.py:229"
+      ]
+    },
+    {
+      "code": "invalid_int_param",
+      "severity": "error",
+      "cause": "时间字段不满足整数要求",
+      "fix": "以毫秒写非负整数，不填写布尔值、小数或单位字符串。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:137",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:144",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:152",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:158",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:164",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:179",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:192",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:205",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:216"
+      ]
+    },
+    {
+      "code": "invalid_member_settings",
+      "severity": "error",
+      "cause": "成员设置不是列表",
+      "fix": "改成与成员逐项对应的对象数组。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:237"
+      ]
+    },
+    {
+      "code": "invalid_member_settings_entry",
+      "severity": "error",
+      "cause": "单项成员设置不是对象",
+      "fix": "按成员顺序将该项改成对象。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:278"
+      ]
+    },
+    {
+      "code": "invalid_member_title",
+      "severity": "error",
+      "cause": "成员名称为空或类型错误",
+      "fix": "使用非空的内部类型字符串。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:260"
+      ]
+    },
+    {
+      "code": "invalid_member_type_for_container",
+      "severity": "error",
+      "cause": "容器禁止该类型",
+      "fix": "按容器白名单替换，变化卡改放容器外。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:429"
+      ]
+    },
+    {
+      "code": "invalid_members",
+      "severity": "error",
+      "cause": "成员不是列表",
+      "fix": "将成员写成卡片内部类型的数组。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:230"
+      ]
+    },
+    {
+      "code": "invalid_node_id",
+      "severity": "error",
+      "cause": "节点缺少有效 id",
+      "fix": "在画布图中为每张卡分配唯一整数 id，并更新引用。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:541"
+      ]
+    },
+    {
+      "code": "invalid_random_delay_range",
+      "severity": "error",
+      "cause": "随机延迟最小值超过最大值",
+      "fix": "令抖动最小值小于或等于抖动最大值。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:458"
+      ]
+    },
+    {
+      "code": "invalid_relay_params",
+      "severity": "error",
+      "cause": "中转类型与处理规则不匹配",
+      "fix": "核对传入参数类型、处理方式、时间规则或算式。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:475"
+      ]
+    },
+    {
+      "code": "invalid_snapshot",
+      "severity": "error",
+      "cause": "工作流根值不是对象",
+      "fix": "提交含 nodes 和 edges 的图对象，先拆开剪贴板外壳。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:527"
+      ]
+    },
+    {
+      "code": "loop_port_bad_source",
+      "severity": "error",
+      "cause": "循环口来源不合法",
+      "fix": "只用出口、正则或负则返回循环口。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:785"
+      ]
+    },
+    {
+      "code": "loop_port_not_backedge",
+      "severity": "error",
+      "cause": "循环输入未形成回路",
+      "fix": "确保来源在循环头下游。首次进入应接入口。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:903"
+      ]
+    },
+    {
+      "code": "malformed_edge",
+      "severity": "error",
+      "cause": "连线端点字段缺失",
+      "fix": "为 from 和 to 分别补齐 node 与 port。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:631"
+      ]
+    },
+    {
+      "code": "member_length_mismatch",
+      "severity": "error",
+      "cause": "成员数与设置数不同",
+      "fix": "为每项补齐一个设置对象，没有设置时用空对象。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:251"
+      ]
+    },
+    {
+      "code": "missing_node_type",
+      "severity": "error",
+      "cause": "节点没有类型",
+      "fix": "填写注册表中的 type。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:562"
+      ]
+    },
+    {
+      "code": "missing_param_edge",
+      "severity": "error",
+      "cause": "需要数据但没有相应参数线",
+      "fix": "向具体参数口接入一条数据线，容器按成员编号检查。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:734",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:765"
+      ]
+    },
+    {
+      "code": "missing_start_node",
+      "severity": "error",
+      "cause": "图中缺少启停",
+      "fix": "完整工作流补一个启停并连接启动端口。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:596"
+      ]
+    },
+    {
+      "code": "multi_source_data",
+      "severity": "error",
+      "cause": "同一参数输入有多个来源",
+      "fix": "每个精确输入口仅保留一个来源。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:741"
+      ]
+    },
+    {
+      "code": "multiple_start_nodes",
+      "severity": "error",
+      "cause": "存在多个启停",
+      "fix": "保留一个启停，从同一启动端口分出需要的流程。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:602"
+      ]
+    },
+    {
+      "code": "no_start_control_edge",
+      "severity": "error",
+      "cause": "启停没有发出流程线",
+      "fix": "从启动连到第一步的入口。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:825"
+      ]
+    },
+    {
+      "code": "port_incompatible",
+      "severity": "error",
+      "cause": "两端种类不一致",
+      "fix": "流程、参数、条件三类线分别连接。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:690"
+      ]
+    },
+    {
+      "code": "unknown_member_type",
+      "severity": "error",
+      "cause": "成员类型未注册",
+      "fix": "按端口表查找正式名称。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:268"
+      ]
+    },
+    {
+      "code": "unknown_node_type",
+      "severity": "error",
+      "cause": "类型未注册",
+      "fix": "将面板标签换成内部类型，例如把侦测写为变化。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:569"
+      ]
+    },
+    {
+      "code": "unknown_source_node",
+      "severity": "error",
+      "cause": "连线起点不存在",
+      "fix": "检查 from.node 是否引用有效节点 id。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:655"
+      ]
+    },
+    {
+      "code": "unknown_source_port",
+      "severity": "error",
+      "cause": "起点没有指定输出",
+      "fix": "按引擎和画布共有输出重新连线，核实成员编号。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:669"
+      ]
+    },
+    {
+      "code": "unknown_target_node",
+      "severity": "error",
+      "cause": "连线终点不存在",
+      "fix": "检查 to.node 是否引用有效节点 id。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:662"
+      ]
+    },
+    {
+      "code": "unknown_target_port",
+      "severity": "error",
+      "cause": "终点没有指定输入",
+      "fix": "检查目标类型及其动态输入，保留编号后的空格。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:678"
+      ]
+    },
+    {
+      "code": "uses_param_without_port",
+      "severity": "error",
+      "cause": "卡片启用传入参数却没有数据口",
+      "fix": "关闭此开关或选择支持参数输入的卡片。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:513"
+      ]
+    },
+    {
+      "code": "duplicate_edge",
+      "severity": "warning",
+      "cause": "同一组节点和端口重复连线",
+      "fix": "合并配置并只保留一条，后续重复线会被跳过。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:641"
+      ]
+    },
+    {
+      "code": "isolated_node",
+      "severity": "warning",
+      "cause": "节点完全没有连线",
+      "fix": "判断是否专供循环终止引用，否则补线或移除。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:1027"
+      ]
+    },
+    {
+      "code": "loop_back_edge",
+      "severity": "warning",
+      "cause": "控制环中的边未指向循环口",
+      "fix": "核对整条回路。保留正常前向入口，只把需要计次的返回线接到循环口。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:855"
+      ]
+    },
+    {
+      "code": "loop_settings_missing",
+      "severity": "warning",
+      "cause": "循环缺少有效限制",
+      "fix": "在回边写入方式及正值，否则不额外重复。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:799",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:932"
+      ]
+    },
+    {
+      "code": "loop_term_source_missing",
+      "severity": "warning",
+      "cause": "终止目标不存在",
+      "fix": "重新指定同一图中侦测节点的 id，或停用终止检测。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:964",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:988"
+      ]
+    },
+    {
+      "code": "loop_term_source_type",
+      "severity": "warning",
+      "cause": "终止目标不支持判断",
+      "fix": "选择图片、OCR、颜色、变化或组合。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:971",
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:995"
+      ]
+    },
+    {
+      "code": "unreachable_node",
+      "severity": "warning",
+      "cause": "节点无法由启动流程到达",
+      "fix": "检查控制路径，并区分仅供条件、参数或终止引用的节点。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:1059"
+      ]
+    },
+    {
+      "code": "unsafe_cross_branch_parameter",
+      "severity": "warning",
+      "cause": "编译器未确认当前分支能取得数据",
+      "fix": "检查生产者到消费者的流程路径及按需识别来源，确认各分支都能提供同类型数据。",
+      "sources": [
+        ".af_analysis/decoded/mainapp/script_engine/compiler.py:1197"
+      ]
+    }
+  ]
+}

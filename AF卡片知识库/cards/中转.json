@@ -1,0 +1,635 @@
+{
+  "type": "中转",
+  "label": "参数中转",
+  "category": "数据",
+  "aliases": [
+    "参数中转",
+    "计算",
+    "转换",
+    "偏移"
+  ],
+  "purpose": "对传入范围、坐标、文本或数值进行一次变换，可串联。",
+  "behavior": "下游消费参数时才求值。按字段类型应用变换，时间转换附加元数据，数值模式支持数字和纯数字文本。",
+  "transfer": "参数 → 参数。需由上游识别卡输出对应字段，消费卡另接流程线。",
+  "resources": "无外部文件。",
+  "examples": {
+    "minimal": {
+      "传入参数类型": "文本",
+      "数据处理方式": "文本前缀",
+      "文本前缀": "编号"
+    },
+    "typical": {
+      "传入参数类型": "数值",
+      "数据处理方式": "算式计算",
+      "计算算式": "(x+10)/2"
+    },
+    "invalid": {
+      "params": {
+        "传入参数类型": "数值",
+        "数据处理方式": "时间转换"
+      },
+      "reason": "时间转换要求文本输入。"
+    }
+  },
+  "sources": [
+    "AF免登录源码/mainapp/ui.py:593",
+    "AF免登录源码/mainapp/script_engine/models.py:74",
+    "AF免登录源码/mainapp/script_engine/parameters.py:115",
+    "AF免登录源码/mainapp/script_engine/session.py:849",
+    "AF免登录源码/mainapp/script_engine/number_parameters.py:105",
+    "AF免登录源码/mainapp/script_engine/time_parameters.py:197"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "参数"
+      ],
+      "outputs": [
+        "参数"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "参数"
+      ],
+      "outputs": [
+        "参数"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "参数"
+      ],
+      "outputs": [
+        "参数"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "传入参数类型": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:447"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:336",
+            "fallback": "范围"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:116",
+            "fallback": "范围"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/number_parameters.py:105"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/number_parameters.py:106"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:198"
+          }
+        ]
+      },
+      "uiDefault": "范围",
+      "observedIn": "传入参数类型=坐标",
+      "enum": [
+        "范围",
+        "坐标",
+        "文本",
+        "数值"
+      ],
+      "engineDefault": "范围"
+    },
+    "数据处理方式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:451"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:341",
+            "fallback": "范围重塑"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:119",
+            "fallback": ""
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/number_parameters.py:105"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/number_parameters.py:106"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:197"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:204"
+          }
+        ]
+      },
+      "uiDefault": "范围重塑",
+      "observedIn": "传入参数类型=坐标",
+      "enum": [
+        "范围重塑",
+        "坐标偏移",
+        "文本前缀",
+        "文本后缀",
+        "时间转换",
+        "算式计算"
+      ],
+      "engineDefault": "",
+      "optionsByInput": {
+        "范围": [
+          "范围重塑"
+        ],
+        "坐标": [
+          "坐标偏移"
+        ],
+        "文本": [
+          "文本前缀",
+          "文本后缀",
+          "时间转换"
+        ],
+        "数值": [
+          "算式计算"
+        ]
+      },
+      "requiredWhen": "使用中转"
+    },
+    "X轴偏移": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:456"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:347",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:126",
+            "fallback": 0
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:144",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/data_relay.py:238"
+      },
+      "uiDefault": "",
+      "engineDefault": 0,
+      "when": "数据处理方式=坐标偏移",
+      "uiRange": [
+        -1000000000,
+        1000000000
+      ],
+      "unit": "px"
+    },
+    "Y轴偏移": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:460"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:351",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:127",
+            "fallback": 0
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:145",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/data_relay.py:238"
+      },
+      "uiDefault": "",
+      "engineDefault": 0,
+      "when": "数据处理方式=坐标偏移",
+      "uiRange": [
+        -1000000000,
+        1000000000
+      ],
+      "unit": "px"
+    },
+    "范围重塑方式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:465"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:355",
+            "expression": "self.RANGE_RESHAPE_OPS[0]"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:159",
+            "expression": "_x166d[0]"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:129",
+            "expression": "_x166d[0]"
+          }
+        ]
+      },
+      "uiDefault": "范围上移",
+      "observedIn": "范围重塑方式=范围下移",
+      "enum": [
+        "范围上移",
+        "范围下移",
+        "范围左移",
+        "范围右移",
+        "宽度减少",
+        "宽度增加",
+        "高度减少",
+        "高度增加"
+      ],
+      "when": "数据处理方式=范围重塑",
+      "engineFallback": "_x166d[0]",
+      "engineDefault": "范围上移"
+    },
+    "处理值": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:469"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:360",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:160",
+            "fallback": 0
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:132",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/data_relay.py:290"
+      },
+      "uiDefault": "",
+      "engineDefault": 0,
+      "when": "数据处理方式=范围重塑",
+      "uiRange": [
+        -1000000000,
+        1000000000
+      ],
+      "unit": "px"
+    },
+    "文本前缀": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:474"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:365",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:173",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "when": "数据处理方式=文本前缀"
+    },
+    "文本后缀": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/data_relay.py:478"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/data_relay.py:369",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/parameters.py:177",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "when": "数据处理方式=文本后缀"
+    },
+    "时间规则": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/time_parameters.py:360"
+        ],
+        "engineRead": [
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:198",
+            "expression": "RULES[0]"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:208",
+            "expression": "RULES[0]"
+          }
+        ]
+      },
+      "uiDefault": "倒计时",
+      "observedIn": "时间规则=正常时间",
+      "enum": [
+        "倒计时",
+        "正常时间"
+      ],
+      "when": "数据处理方式=时间转换",
+      "meaning": "倒计时读取分秒或时分秒。正常时间使用当天本地时钟，传给参数延迟。",
+      "engineFallback": "RULES[0]",
+      "engineDefault": "倒计时"
+    },
+    "计算算式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/number_parameters.py:197"
+        ],
+        "engineRead": [
+          {
+            "source": "AF工作流编辑器/免登录启动器/number_parameters.py:71",
+            "fallback": "x"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/number_parameters.py:109",
+            "fallback": "x"
+          }
+        ]
+      },
+      "uiDefault": "x",
+      "engineDefault": "x",
+      "when": "数据处理方式=算式计算",
+      "meaning": "不超过 512 字符，仅 x、数字、括号、正负号与 + - * / %。需有可转换的数字，除零及非有限结果报错。"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    }
+  },
+  "readOnlyOrLegacy": {},
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "传入参数类型=坐标",
+      "set": {
+        "传入参数类型": "坐标",
+        "数据处理方式": "坐标偏移"
+      },
+      "remove": []
+    },
+    {
+      "case": "传入参数类型=文本",
+      "set": {
+        "传入参数类型": "文本",
+        "数据处理方式": "文本前缀"
+      },
+      "remove": []
+    },
+    {
+      "case": "传入参数类型=数值",
+      "set": {
+        "传入参数类型": "数值",
+        "数据处理方式": "算式计算"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=范围下移",
+      "set": {
+        "范围重塑方式": "范围下移"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=范围左移",
+      "set": {
+        "范围重塑方式": "范围左移"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=范围右移",
+      "set": {
+        "范围重塑方式": "范围右移"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=宽度减少",
+      "set": {
+        "范围重塑方式": "宽度减少"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=宽度增加",
+      "set": {
+        "范围重塑方式": "宽度增加"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=高度减少",
+      "set": {
+        "范围重塑方式": "高度减少"
+      },
+      "remove": []
+    },
+    {
+      "case": "范围重塑方式=高度增加",
+      "set": {
+        "范围重塑方式": "高度增加"
+      },
+      "remove": []
+    },
+    {
+      "case": "时间规则=倒计时",
+      "set": {
+        "传入参数类型": "文本",
+        "数据处理方式": "时间转换"
+      },
+      "remove": []
+    },
+    {
+      "case": "时间规则=正常时间",
+      "set": {
+        "传入参数类型": "文本",
+        "数据处理方式": "时间转换",
+        "时间规则": "正常时间"
+      },
+      "remove": []
+    },
+    {
+      "case": "数据处理方式=坐标偏移",
+      "set": {
+        "传入参数类型": "坐标",
+        "数据处理方式": "坐标偏移"
+      },
+      "remove": []
+    },
+    {
+      "case": "数据处理方式=文本前缀",
+      "set": {
+        "传入参数类型": "文本",
+        "数据处理方式": "文本前缀"
+      },
+      "remove": []
+    },
+    {
+      "case": "数据处理方式=文本后缀",
+      "set": {
+        "传入参数类型": "文本",
+        "数据处理方式": "文本后缀"
+      },
+      "remove": []
+    },
+    {
+      "case": "数据处理方式=时间转换",
+      "set": {
+        "传入参数类型": "文本",
+        "数据处理方式": "时间转换"
+      },
+      "remove": []
+    },
+    {
+      "case": "数据处理方式=算式计算",
+      "set": {
+        "传入参数类型": "数值",
+        "数据处理方式": "算式计算"
+      },
+      "remove": []
+    }
+  ],
+  "scenarios": [
+    "examples/08-提取倒计时并动态等待.json",
+    "examples/09-提取数字并计算.json"
+  ],
+  "limitations": [
+    "仅验证配置写回，不计算实际输入数据包。"
+  ],
+  "panelChecks": 21,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "a0a8396c8a2d0484162e142f1c677a361ca7f6b441b9d710a469d98912777e47",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "18a59ecf43ece13d8199612f9e8441d3684e431cf17dd82e86524d3cc9271323",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_relay_params",
+          "message": "node '3': 数值类型需要选择算式计算",
+          "severity": "error",
+          "node_id": "3",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "1779a2bbeca836e161cacbc86344d06028aa21fb33a2c5c251207c1f178a2e6e",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "时间转换要求文本输入。",
+      "interpretation": "编译器拒绝。"
+    }
+  }
+}

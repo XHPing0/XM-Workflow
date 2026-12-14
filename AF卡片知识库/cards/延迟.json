@@ -1,0 +1,423 @@
+{
+  "type": "延迟",
+  "label": "间隔延迟",
+  "category": "时间",
+  "aliases": [
+    "等待",
+    "间隔",
+    "暂停",
+    "倒计时"
+  ],
+  "purpose": "按固定时长、随机范围、当天时间或传入的时间结果等待。",
+  "behavior": "指定时间已过立即继续。参数延迟在卡片开始时读取一次，转换无效时依次取备用时长、时长、1000 毫秒。0 有效。",
+  "transfer": "只有参数延迟消费 time_conversion 元数据。仍需入口线，未连接参数与转换失败的处理不同。",
+  "resources": "指定时间使用运行电脑本地时钟。",
+  "examples": {
+    "minimal": {
+      "延迟模式": "固定延迟",
+      "时长": 500
+    },
+    "typical": {
+      "延迟模式": "参数延迟",
+      "使用传入参数": true,
+      "备用时长": 1000
+    },
+    "invalid": {
+      "params": {
+        "延迟模式": "随机延迟",
+        "抖动最小值": 800,
+        "抖动最大值": 500
+      },
+      "reason": "下限超过上限。"
+    }
+  },
+  "sources": [
+    "AF免登录源码/mainapp/ui.py:600",
+    "AF免登录源码/mainapp/script_engine/models.py:81",
+    "AF免登录源码/mainapp/script_engine/executors/default.py:120",
+    "AF免登录源码/mainapp/script_engine/time_parameters.py:132",
+    "AF免登录源码/mainapp/script_engine/time_parameters.py:215"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "参数"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "参数"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "参数"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "延迟模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/delay_interval.py:490",
+          "AF工作流编辑器/免登录启动器/time_parameters.py:419"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/delay_interval.py:391",
+            "fallback": null
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/executors/default.py:120",
+            "fallback": "固定延迟"
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:132",
+            "fallback": "固定延迟"
+          }
+        ]
+      },
+      "uiDefault": "固定延迟",
+      "observedIn": "延迟模式=随机延迟",
+      "enum": [
+        "固定延迟",
+        "随机延迟",
+        "指定时间",
+        "参数延迟"
+      ],
+      "engineDefault": "固定延迟"
+    },
+    "时长": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/delay_interval.py:492"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/delay_interval.py:388",
+            "expression": "params.get('延迟', 0)"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/executors/default.py:127",
+            "fallback": 0
+          },
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:156",
+            "fallback": 1000
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/delay_interval.py:147"
+      },
+      "uiDefault": 0,
+      "when": "延迟模式=固定延迟",
+      "uiRange": [
+        0,
+        1000000000
+      ],
+      "unit": "ms",
+      "engineDefault": 0
+    },
+    "抖动最小值": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/delay_interval.py:496"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/delay_interval.py:389",
+            "expression": "params.get('抖动最小', 0)"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/executors/default.py:122",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/delay_interval.py:147"
+      },
+      "observedIn": "延迟模式=随机延迟",
+      "engineDefault": 0,
+      "when": "延迟模式=随机延迟，下限不得大于上限",
+      "uiRange": [
+        0,
+        1000000000
+      ],
+      "unit": "ms",
+      "onModeSwitch": {
+        "mode": "延迟模式=随机延迟",
+        "value": 0
+      }
+    },
+    "抖动最大值": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/delay_interval.py:497"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/delay_interval.py:390",
+            "expression": "params.get('抖动最大', 0)"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/executors/default.py:123",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/delay_interval.py:147"
+      },
+      "observedIn": "延迟模式=随机延迟",
+      "engineDefault": 0,
+      "when": "延迟模式=随机延迟，下限不得大于上限",
+      "uiRange": [
+        0,
+        1000000000
+      ],
+      "unit": "ms",
+      "onModeSwitch": {
+        "mode": "延迟模式=随机延迟",
+        "value": 0
+      }
+    },
+    "使用传入参数": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/time_parameters.py:419",
+          "AF工作流编辑器/免登录启动器/time_parameters.py:416"
+        ]
+      },
+      "uiDefault": false,
+      "observedIn": "延迟模式=参数延迟",
+      "meaning": "参数延迟必须为 true，其他模式写入 false。"
+    },
+    "目标时间": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/time_parameters.py:421"
+        ],
+        "engineRead": [
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:158",
+            "fallback": "00:00:00"
+          }
+        ]
+      },
+      "observedIn": "延迟模式=指定时间",
+      "engineDefault": "00:00:00",
+      "when": "延迟模式=指定时间",
+      "requiredWhen": "指定时间，使用本地 HH:mm:ss",
+      "onModeSwitch": {
+        "mode": "延迟模式=指定时间",
+        "value": "00:00:00"
+      }
+    },
+    "备用时长": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/time_parameters.py:423"
+        ],
+        "engineRead": [
+          {
+            "source": "AF工作流编辑器/免登录启动器/time_parameters.py:156",
+            "expression": "params.get('时长', 1000)"
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/delay_interval.py:147"
+      },
+      "observedIn": "延迟模式=参数延迟",
+      "uiRange": [
+        0,
+        1000000000
+      ],
+      "unit": "ms",
+      "when": "延迟模式=参数延迟",
+      "engineFallbackOrder": [
+        "备用时长",
+        "时长",
+        1000
+      ],
+      "engineFallback": "params.get('时长', 1000)",
+      "onModeSwitch": {
+        "mode": "延迟模式=参数延迟",
+        "value": 1000
+      }
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    }
+  },
+  "readOnlyOrLegacy": {
+    "延迟": {
+      "uiRead": [
+        {
+          "source": "AF免登录源码/mainapp/zujian/delay_interval.py:388",
+          "fallback": 0
+        }
+      ]
+    },
+    "抖动最小": {
+      "uiRead": [
+        {
+          "source": "AF免登录源码/mainapp/zujian/delay_interval.py:389",
+          "fallback": 0
+        }
+      ]
+    },
+    "抖动最大": {
+      "uiRead": [
+        {
+          "source": "AF免登录源码/mainapp/zujian/delay_interval.py:390",
+          "fallback": 0
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "延迟模式=随机延迟",
+      "set": {
+        "延迟模式": "随机延迟",
+        "抖动最小值": 0,
+        "抖动最大值": 0
+      },
+      "remove": [
+        "时长"
+      ]
+    },
+    {
+      "case": "延迟模式=指定时间",
+      "set": {
+        "延迟模式": "指定时间",
+        "目标时间": "00:00:00"
+      },
+      "remove": [
+        "时长"
+      ]
+    },
+    {
+      "case": "延迟模式=参数延迟",
+      "set": {
+        "延迟模式": "参数延迟",
+        "使用传入参数": true,
+        "备用时长": 1000
+      },
+      "remove": [
+        "时长"
+      ]
+    }
+  ],
+  "scenarios": [
+    "examples/07-随机延迟与连续操作.json",
+    "examples/08-提取倒计时并动态等待.json",
+    "examples/11-顺序执行多个动作.json",
+    "examples/12-循环等待与识别终止.json"
+  ],
+  "limitations": [
+    "仅验证参数，无等待和计时。"
+  ],
+  "panelChecks": 7,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "e2c60358b52858b4407809e3599476cdd768d74e80c1b8baaf1c0e09ffdf19f9",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "c28dd20179af3f3a65399169a2d3ee84eaab3b238748b170979d992662f11901",
+      "target_node": 4,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_random_delay_range",
+          "message": "node '2': 抖动最小值(800) must be <= 抖动最大值(500)",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "3f4aecf7bcada67722859cd9ed93033b7f8f640d609eb4096d3091d18e1ed0c4",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "下限超过上限。",
+      "interpretation": "编译器拒绝。"
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AF 1.5.8 manifest",
+  "type": "object",
+  "properties": {
+    "formatVersion": {
+      "const": 1
+    },
+    "afVersion": {
+      "const": "1.5.8"
+    },
+    "edition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "guide": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "cards": {
+      "type": "object",
+      "minProperties": 13,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ports": {
+            "type": "object",
+            "properties": {
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "inputs",
+              "outputs"
+            ]
+          },
+          "status": {
+            "enum": [
+              "已验证",
+              "仅源码确认",
+              "存在冲突",
+              "待验证"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "aliases",
+          "file",
+          "manual",
+          "ports",
+          "status"
+        ]
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "file",
+          "title"
+        ]
+      },
+      "minItems": 8
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "intent",
+          "file",
+          "summary"
+        ]
+      },
+      "minItems": 12
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "formatVersion",
+    "afVersion",
+    "edition",
+    "guide",
+    "cards",
+    "rules",
+    "scenarios",
+    "reports"
+  ]
+}

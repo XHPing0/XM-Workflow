@@ -1,0 +1,152 @@
+{
+  "title": "提取数字并计算",
+  "description": "输入纯数字文本 x，参数中转计算 (x+10)/2，键盘卡片消费计算后的文本。带单位的混合文本不能直接计算。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "提取数字并计算",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "OCR",
+        "card_id": "C002",
+        "workflow": "提取数字并计算",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "提取文字",
+          "判断模式": "包含",
+          "识别文本": "",
+          "参数传出": true,
+          "传输结果文本": true
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "中转",
+        "card_id": "C003",
+        "workflow": "提取数字并计算",
+        "params": {
+          "传入参数类型": "数值",
+          "数据处理方式": "算式计算",
+          "计算算式": "(x+10)/2"
+        },
+        "x": 760,
+        "y": 300,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "键盘",
+        "card_id": "C004",
+        "workflow": "提取数字并计算",
+        "params": {
+          "按键类型": "输入文本",
+          "文本": "",
+          "使用传入参数": true
+        },
+        "x": 1140,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "参数"
+        },
+        "to": {
+          "node": 3,
+          "port": "参数"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 3,
+          "port": "参数"
+        },
+        "to": {
+          "node": 4,
+          "port": "参数"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "AF免登录源码/mainapp/script_engine/number_parameters.py:67",
+    "AF免登录源码/mainapp/script_engine/services/input_actions.py:485"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "纯数字",
+        "inputs": {
+          "2": "14"
+        },
+        "expected_actions": [
+          "输入文本 12"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "输入文本 12"
+        ]
+      },
+      {
+        "case": "全角数字",
+        "inputs": {
+          "2": "２１"
+        },
+        "expected_actions": [
+          "输入文本 15.5"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "输入文本 15.5"
+        ]
+      }
+    ]
+  }
+}

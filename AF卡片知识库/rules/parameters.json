@@ -1,0 +1,169 @@
+{
+  "title": "参数的生产、转换和消费",
+  "summary": "参数线按需传递一个数据包。连接同名端口后仍要确认包内字段、数量、来源和坐标空间都符合下游要求。",
+  "sources": [
+    ".af_analysis/decoded/mainapp/script_engine/models.py:168",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:507",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:728",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:748",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:1003",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:1164",
+    ".af_analysis/decoded/mainapp/script_engine/compiler.py:1219",
+    ".af_analysis/decoded/mainapp/script_engine/session.py:39",
+    ".af_analysis/decoded/mainapp/script_engine/session.py:818",
+    ".af_analysis/decoded/mainapp/script_engine/session.py:851",
+    ".af_analysis/decoded/mainapp/script_engine/executors/default.py:138",
+    ".af_analysis/decoded/mainapp/script_engine/executors/default.py:220",
+    ".af_analysis/decoded/mainapp/script_engine/executors/default.py:382",
+    ".af_analysis/decoded/mainapp/script_engine/values.py:155",
+    ".af_analysis/decoded/mainapp/script_engine/values.py:280",
+    ".af_analysis/decoded/mainapp/script_engine/parameters.py:103",
+    ".af_analysis/decoded/mainapp/script_engine/parameters.py:115",
+    ".af_analysis/decoded/mainapp/script_engine/parameters.py:136",
+    ".af_analysis/decoded/mainapp/script_engine/parameters.py:189",
+    ".af_analysis/decoded/mainapp/script_engine/services/recognition.py:1109",
+    ".af_analysis/decoded/mainapp/script_engine/services/recognition.py:1468",
+    ".af_analysis/decoded/mainapp/script_engine/services/recognition.py:1511",
+    ".af_analysis/decoded/mainapp/script_engine/services/recognition.py:1586",
+    ".af_analysis/decoded/mainapp/script_engine/services/recognition.py:1613",
+    ".af_analysis/decoded/mainapp/script_engine/services/input_actions.py:485",
+    ".af_analysis/decoded/mainapp/script_engine/services/input_actions.py:832",
+    ".af_analysis/decoded/mainapp/script_engine/services/base.py:414",
+    "AF工作流编辑器/免登录启动器/number_parameters.py:10",
+    "AF工作流编辑器/免登录启动器/number_parameters.py:29",
+    "AF工作流编辑器/免登录启动器/number_parameters.py:67",
+    "AF工作流编辑器/免登录启动器/number_parameters.py:105",
+    "AF工作流编辑器/免登录启动器/time_parameters.py:15",
+    "AF工作流编辑器/免登录启动器/time_parameters.py:46",
+    "AF工作流编辑器/免登录启动器/time_parameters.py:128",
+    "AF工作流编辑器/免登录启动器/time_parameters.py:196",
+    "AF工作流编辑器/免登录启动器/time_parameters.py:215",
+    "AF工作流编辑器/免登录启动器/test_time_parameters.py:136",
+    "AF工作流编辑器/免登录启动器/test_editor_extensions.py:457"
+  ],
+  "status": "仅源码确认",
+  "sections": [
+    {
+      "title": "接线与取值",
+      "items": [
+        "发起动作需要控制路径。生产数据的卡还应设置「参数传出」并勾选具体字段。中转只接参数线，由消费者取值时触发。",
+        "同一精确参数输入最多一个来源。启用「使用传入参数」时必须有对应输入和连线，成员设置指向 #n 参数。数据图禁止回环。",
+        "按来源节点 id 和精确输出口读取当前分支中的包。若没有包，支持按需识别的上游会作为条件重新求值。未命中时可能跳过下游动作。",
+        "建议让生产者位于消费者的上游，并检查 unsafe_cross_branch_parameter 警告。关掉「使用传入参数」未必阻止所有取值，彻底停用时应移除数据线。"
+      ]
+    },
+    {
+      "title": "检查数据类型",
+      "items": [
+        "图片的识别范围和命中图片范围都是矩形。OCR 启用传入时必须恰有一个 RectValue，同时传两个矩形会报错。",
+        "OCR 的「传输范围中心」输出整个识别矩形的中心。需要精确点击时应缩小识别范围，或选用图片匹配的目标中心。",
+        "鼠标非视角动作优先取唯一 PointValue，取不到时可能回退到手填坐标或当前位置。键盘的「输入文本」使用唯一 TextValue，缺少文本时读取手填文本。"
+      ]
+    },
+    {
+      "title": "中转和时间链",
+      "items": [
+        "坐标偏移可同时移动点和矩形。范围重塑可移动点和矩形，但宽高变更只适用于矩形，调整后宽高应保持正值。文本前缀与后缀作用于 TextValue。",
+        "算式计算对数字和纯数字文本逐项处理，算式只用变量 x、数字、括号与 + - * / %。非有限值、除零或没有可计算字段会失败。",
+        "OCR 传输结果文本，经文本中转的时间转换写入 metadata.time_conversion。倒计时按持续时间处理，正常时间指当天钟点，已过则立即继续。",
+        "参数延迟须启用传入。转换无效时取备用时长、时长、1000 毫秒中的首个已配置值。独立的指定时间模式使用本地目标时间。"
+      ]
+    }
+  ],
+  "max_sources_per_data_input": 1,
+  "allows_data_cycles": false,
+  "producer_flags": {
+    "OCR": {
+      "传输识别范围": {
+        "field": "recognition_rect",
+        "type": "RectValue"
+      },
+      "传输范围中心": {
+        "field": "range_center",
+        "type": "PointValue"
+      },
+      "传输结果文本": {
+        "field": "text",
+        "type": "TextValue"
+      }
+    },
+    "图片": {
+      "传出识别范围": {
+        "field": "recognition_rect",
+        "type": "RectValue"
+      },
+      "传出结果图片范围": {
+        "field": "matched_image_rect",
+        "type": "RectValue"
+      },
+      "传出结果图片中心位置": {
+        "field": "matched_image_center",
+        "type": "PointValue"
+      }
+    }
+  },
+  "relay_processes": {
+    "范围": [
+      "范围重塑"
+    ],
+    "坐标": [
+      "坐标偏移"
+    ],
+    "文本": [
+      "文本前缀",
+      "文本后缀",
+      "时间转换"
+    ],
+    "数值": [
+      "算式计算"
+    ]
+  },
+  "reshape_modes": [
+    "范围上移",
+    "范围下移",
+    "范围左移",
+    "范围右移",
+    "宽度减少",
+    "宽度增加",
+    "高度减少",
+    "高度增加"
+  ],
+  "time_rules": [
+    "倒计时",
+    "正常时间"
+  ],
+  "delay_modes": [
+    "固定延迟",
+    "随机延迟",
+    "指定时间",
+    "参数延迟"
+  ],
+  "example": {
+    "control": [
+      "启停.启动 → OCR.入口",
+      "OCR.正则 → 延迟.入口"
+    ],
+    "data": [
+      "OCR.参数 → 中转.参数",
+      "中转.参数 → 延迟.参数"
+    ],
+    "params": {
+      "OCR": {
+        "操作模式": "提取文字",
+        "参数传出": true,
+        "传输结果文本": true
+      },
+      "中转": {
+        "传入参数类型": "文本",
+        "数据处理方式": "时间转换",
+        "时间规则": "倒计时"
+      },
+      "延迟": {
+        "延迟模式": "参数延迟",
+        "使用传入参数": true,
+        "备用时长": 1000
+      }
+    },
+    "note": "仅展示参数链，OCR 范围需按实际场景设置。"
+  }
+}

@@ -1,0 +1,810 @@
+{
+  "type": "键盘",
+  "label": "键盘操作",
+  "category": "操作",
+  "aliases": [
+    "按键",
+    "热键组合",
+    "打字",
+    "文本输入"
+  ],
+  "purpose": "发送单键、组合键或输入文本。",
+  "behavior": "输入文本保存文本和参数开关，清除按键与按键计时字段。组合按键不保存单键执行方式。条件口可约束执行。",
+  "transfer": "文本模式消费一个 TextValue，未传递时使用静态文本。无参数输出。",
+  "resources": "依赖输入模式、目标窗口及所选输入通道。",
+  "examples": {
+    "minimal": {
+      "按键": "F"
+    },
+    "typical": {
+      "按键类型": "输入文本",
+      "使用传入参数": true,
+      "文本": ""
+    },
+    "invalid": {
+      "params": {
+        "按键类型": "组合按键",
+        "按键": ""
+      },
+      "reason": "空字符串不是组合键。"
+    }
+  },
+  "sources": [
+    "AF免登录源码/mainapp/ui.py:598",
+    "AF免登录源码/mainapp/script_engine/models.py:79",
+    "AF免登录源码/mainapp/script_engine/services/input_actions.py:471",
+    "AF免登录源码/mainapp/zujian/keyboard_actions.py:1795"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "参数",
+        "条件",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "参数",
+        "条件",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "参数",
+        "条件",
+        "循环"
+      ],
+      "outputs": [
+        "出口"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "输入模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1772"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:731",
+            "fallback": "前台模式"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:477",
+            "fallback": "前台模式"
+          }
+        ]
+      },
+      "uiDefault": "前台模式",
+      "observedIn": "输入模式=后台模式",
+      "enum": [
+        "前台模式",
+        "后台模式"
+      ],
+      "engineDefault": "前台模式"
+    },
+    "按键类型": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1797"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:737",
+            "fallback": "单一按键"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:475",
+            "fallback": "单一按键"
+          }
+        ]
+      },
+      "uiDefault": "单一按键",
+      "observedIn": "按键类型=组合按键",
+      "enum": [
+        "单一按键",
+        "组合按键",
+        "输入文本"
+      ],
+      "engineDefault": "单一按键"
+    },
+    "文本": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1811"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:816",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:492",
+            "fallback": ""
+          }
+        ]
+      },
+      "observedIn": "按键类型=输入文本",
+      "engineDefault": "",
+      "when": "按键类型=输入文本",
+      "requiredWhen": "输入文本且无传入文本",
+      "onModeSwitch": {
+        "mode": "按键类型=输入文本",
+        "value": ""
+      }
+    },
+    "使用传入参数": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1815"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:820",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/executors/default.py:221",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "按键类型=输入文本",
+      "engineDefault": false,
+      "when": "按键类型=输入文本",
+      "onModeSwitch": {
+        "mode": "按键类型=输入文本",
+        "value": false
+      }
+    },
+    "注入模型": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1831"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:765",
+            "fallback": "普通键鼠"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:476",
+            "fallback": "普通键鼠"
+          }
+        ]
+      },
+      "uiDefault": "普通键鼠",
+      "observedIn": "注入模型=HID驱动",
+      "enum": [
+        "普通键鼠",
+        "HID驱动",
+        "罗技驱动",
+        "虚拟驱动"
+      ],
+      "engineDefault": "普通键鼠",
+      "meaning": "前台按设备选择。后台切换时界面锁定注入模型，默认用普通键鼠。后台注入模式为独立设置。",
+      "when": "单一按键或组合按键"
+    },
+    "按键": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1835"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:775",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:506",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "when": "单一按键或组合按键",
+      "requiredWhen": "单一按键或组合按键",
+      "meaning": "使用 AF 识别的键名，组合例 Ctrl+A。"
+    },
+    "延迟ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1839"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:778",
+            "fallback": null
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:480",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/keyboard_actions.py:484"
+      },
+      "uiDefault": "",
+      "engineDefault": 0,
+      "when": "单一按键或组合按键",
+      "uiRange": [
+        0,
+        10000000
+      ],
+      "unit": "ms"
+    },
+    "延迟抖动ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1852"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:784",
+            "expression": "params.get('延迟抖动', '')"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:481",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/keyboard_actions.py:557"
+      },
+      "uiDefault": "0",
+      "engineDefault": 0,
+      "meaning": "执行前延迟的随机抖动量。",
+      "uiRange": [
+        0,
+        500
+      ],
+      "unit": "ms",
+      "when": "单一按键或组合按键"
+    },
+    "GCD时长": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1856"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:810",
+            "fallback": null
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:482",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/keyboard_actions.py:511"
+      },
+      "uiDefault": "",
+      "engineDefault": 0,
+      "meaning": "动作后等待时间。",
+      "when": "单一按键或组合按键",
+      "uiRange": [
+        0,
+        10000000
+      ],
+      "unit": "ms"
+    },
+    "后台注入模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1782"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:757",
+            "fallback": ""
+          }
+        ]
+      },
+      "observedIn": "后台注入模式=top",
+      "enum": [
+        "top",
+        "child",
+        "sync",
+        "active",
+        "raw",
+        "both"
+      ],
+      "when": "输入模式=后台模式",
+      "meaning": "后台窗口路由。选择自动跟随 auto 时移除该键。",
+      "labels": {
+        "auto": "自动判断",
+        "top": "后台1",
+        "child": "后台2",
+        "sync": "后台3",
+        "active": "后台4",
+        "raw": "后台5",
+        "both": "后台6"
+      }
+    },
+    "执行方式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1824"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:736",
+            "fallback": "单击"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:474",
+            "fallback": "单击"
+          }
+        ]
+      },
+      "uiDefault": "单击",
+      "observedIn": "执行方式=双击",
+      "enum": [
+        "单击",
+        "双击",
+        "按住",
+        "松开"
+      ],
+      "engineDefault": "单击",
+      "when": "按键类型=单一按键，组合按键删除该字段"
+    },
+    "执行时长": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/keyboard_actions.py:1865"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:804",
+            "fallback": null
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:483",
+            "expression": "params.get('长按ms', 0)"
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/keyboard_actions.py:494"
+      },
+      "uiDefault": "",
+      "when": "单一按键或组合按键",
+      "uiRange": [
+        0,
+        10000000
+      ],
+      "unit": "ms",
+      "meaning": "按键持续时间，以十进制文本存储，按住与组合按键均可保存。",
+      "engineFallback": "params.get('长按ms', 0)"
+    },
+    "绑定目标窗口": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/window_target_selector.py:308"
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/window_target_store.py:313",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "输入模式=后台模式",
+      "engineDefault": false,
+      "meaning": "仅在目标窗口有效时与窗口信息一同保存。"
+    },
+    "目标窗口": {
+      "status": "已验证",
+      "role": "环境提供",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/window_target_selector.py:309"
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/window_target_store.py:319"
+          }
+        ]
+      },
+      "observedIn": "输入模式=后台模式",
+      "requiredWhen": "绑定目标窗口=true",
+      "meaning": "保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。",
+      "children": {
+        "hwnd": "integer",
+        "pid": "integer",
+        "title": "string",
+        "class_name": "string",
+        "process_path": "string",
+        "bound_at": "string",
+        "多开": "boolean"
+      },
+      "nestedSource": "AF免登录源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "AF免登录源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {
+    "延迟抖动": {
+      "uiRead": [
+        {
+          "source": "AF免登录源码/mainapp/zujian/keyboard_actions.py:784",
+          "fallback": ""
+        }
+      ]
+    },
+    "延迟": {
+      "engineRead": [
+        {
+          "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:480",
+          "expression": "params.get('延迟ms', 0)"
+        }
+      ]
+    },
+    "长按ms": {
+      "engineRead": [
+        {
+          "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:483",
+          "fallback": 0
+        }
+      ]
+    },
+    "组合键": {
+      "engineRead": [
+        {
+          "source": "AF免登录源码/mainapp/script_engine/services/input_actions.py:508",
+          "fallback": ""
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "modeChanges": [
+    {
+      "case": "按键类型=组合按键",
+      "set": {
+        "按键类型": "组合按键"
+      },
+      "remove": [
+        "执行方式"
+      ]
+    },
+    {
+      "case": "按键类型=输入文本",
+      "set": {
+        "按键类型": "输入文本",
+        "文本": "",
+        "使用传入参数": false
+      },
+      "remove": [
+        "GCD时长",
+        "延迟ms",
+        "延迟抖动ms",
+        "执行方式",
+        "执行时长",
+        "按键",
+        "注入模型"
+      ]
+    },
+    {
+      "case": "执行方式=双击",
+      "set": {
+        "执行方式": "双击"
+      },
+      "remove": []
+    },
+    {
+      "case": "执行方式=按住",
+      "set": {
+        "执行方式": "按住"
+      },
+      "remove": [
+        "执行时长"
+      ]
+    },
+    {
+      "case": "执行方式=松开",
+      "set": {
+        "执行方式": "松开"
+      },
+      "remove": [
+        "执行时长"
+      ]
+    },
+    {
+      "case": "注入模型=HID驱动",
+      "set": {
+        "注入模型": "HID驱动"
+      },
+      "remove": []
+    },
+    {
+      "case": "注入模型=罗技驱动",
+      "set": {
+        "注入模型": "罗技驱动"
+      },
+      "remove": []
+    },
+    {
+      "case": "注入模型=虚拟驱动",
+      "set": {
+        "注入模型": "虚拟驱动"
+      },
+      "remove": []
+    },
+    {
+      "case": "输入模式=后台模式",
+      "set": {
+        "输入模式": "后台模式",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "后台注入模式=top",
+      "set": {
+        "输入模式": "后台模式",
+        "后台注入模式": "top",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "后台注入模式=child",
+      "set": {
+        "输入模式": "后台模式",
+        "后台注入模式": "child",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "后台注入模式=sync",
+      "set": {
+        "输入模式": "后台模式",
+        "后台注入模式": "sync",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "后台注入模式=active",
+      "set": {
+        "输入模式": "后台模式",
+        "后台注入模式": "active",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "后台注入模式=raw",
+      "set": {
+        "输入模式": "后台模式",
+        "后台注入模式": "raw",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "后台注入模式=both",
+      "set": {
+        "输入模式": "后台模式",
+        "后台注入模式": "both",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    }
+  ],
+  "scenarios": [
+    "examples/01-OCR命中后按键.json",
+    "examples/04-颜色识别后执行.json",
+    "examples/05-变化检测与分支.json",
+    "examples/06-识别失败后有限重试.json",
+    "examples/07-随机延迟与连续操作.json",
+    "examples/08-提取倒计时并动态等待.json",
+    "examples/09-提取数字并计算.json",
+    "examples/11-顺序执行多个动作.json",
+    "examples/12-循环等待与识别终止.json",
+    "examples/13-条件线控制动作.json"
+  ],
+  "limitations": [
+    "未发送按键或加载驱动。",
+    "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+  ],
+  "panelChecks": 24,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "425b548420f4fd963a884b74266551b5a28572261eed291990f5683d6788c2a5",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "737bcaf6bf51d647c45575c76ea78b0c131556070c0683d1fdfc526695099fb5",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "11065d94e06b5abeba6fc60fdea8eccd200ec53fe468cf27ea214df24e8b727f",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "空字符串不是组合键。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  }
+}

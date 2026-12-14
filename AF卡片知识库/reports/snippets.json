@@ -1,0 +1,585 @@
+{
+  "启停": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "74c7d1599aac450e2e285960f346ef4eac2714a9809c0f4d684d0fa1e6bc10ed",
+      "target_node": 1,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "b18b12309aade1aaa821215e2a15754f30638d7b0fd03d3d3c478f92120d1ec9",
+      "target_node": 1,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "e7c9f23aa9bcfe2849fc95e8f65ba668a6d37bbcf1965970f6307a9c83b62917",
+      "target_node": 1,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "键盘触发没有指定按键。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "中转": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "a0a8396c8a2d0484162e142f1c677a361ca7f6b441b9d710a469d98912777e47",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "18a59ecf43ece13d8199612f9e8441d3684e431cf17dd82e86524d3cc9271323",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_relay_params",
+          "message": "node '3': 数值类型需要选择算式计算",
+          "severity": "error",
+          "node_id": "3",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "1779a2bbeca836e161cacbc86344d06028aa21fb33a2c5c251207c1f178a2e6e",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "时间转换要求文本输入。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "OCR": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "5882f362d53e54cd37c85c70df0d1d9c56fad1be2685a8e1943aa76c55b0194b",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "OCR"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "d3ef6e2b2c62f58a1d45549530d8efa87a5bcfe78a0fde99f6471dd046b62d8d",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "OCR"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "missing_param_edge",
+          "message": "node '2' declares 使用传入参数=True but has no 数据 edge into '参数'",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": "参数",
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "ad4d76ec5619a2db84b37e45b029e752d8df5d8dc48e3e05751dc2fcbddab554",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "OCR"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "未接入唯一的矩形参数时失败。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "图片": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "84483f6f279aee9dd78bc7f4f60fe63600456ed71dd633823936eb5797484a67",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "图片"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "f46efd92ce9ea7440c7c1c4bfba354c733996607d355b898d8dc2114ba1991c7",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "图片"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "4caf16ebde500baed22661635d9e244652fd9297c82d1eeda9f0055f3ac43aa4",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "图片"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "缺少模型。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "颜色": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "0398e54fdc9f1685ae4338106cb7893e1666c2487e3ec087bb5b493240927679",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "颜色"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "67af6a92a86e9e4df3d70a07aea4563b47e488abca5f1a5cc6275a798a5cc716",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "颜色"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "8a1561ee8bd0c4f95c9aefe41418ef740bfe4bf6e61e5aed5c526b5c9f5bfe0a",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "颜色"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "未提供坐标或有效范围。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "变化": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "1db075ee806d8cd37e67c7aaf59b67d7ce4d6cac88fda24cdce64ecaf0593426",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "变化"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "94acd868a33992ce1e921d0a8af0c074d90afa99e01ed80874f0e22f994a0332",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "变化"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "eb455c76b332aa5ce5b68bbf8c2f9d644fb3681411265291eb253c05e9ce1a01",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "变化"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "方向侦测无法使用文字定位，界面会改回图片。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "键盘": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "425b548420f4fd963a884b74266551b5a28572261eed291990f5683d6788c2a5",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "737bcaf6bf51d647c45575c76ea78b0c131556070c0683d1fdfc526695099fb5",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "11065d94e06b5abeba6fc60fdea8eccd200ec53fe468cf27ea214df24e8b727f",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "键盘"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "空字符串不是组合键。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "鼠标": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "8b1bb5b549ac173f2c1f481865f7e6f360e886a17338f7432f351edc32a76293",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "鼠标"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "5931dcbb1241f6082308bbae7663f6704476f0666ec19a44865ca90db925f65d",
+      "target_node": 3,
+      "context": [
+        "启停",
+        "OCR",
+        "鼠标"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "20d416dd50010d14bcf2560cfaa9ec3e9c81719812b1a95aa70a52420350c1e5",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "鼠标"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "坐标缺少 Y 值且无上游点，可能回退到 (0,0)。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "延迟": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "e2c60358b52858b4407809e3599476cdd768d74e80c1b8baaf1c0e09ffdf19f9",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "c28dd20179af3f3a65399169a2d3ee84eaab3b238748b170979d992662f11901",
+      "target_node": 4,
+      "context": [
+        "启停",
+        "OCR",
+        "中转",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_random_delay_range",
+          "message": "node '2': 抖动最小值(800) must be <= 抖动最大值(500)",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "3f4aecf7bcada67722859cd9ed93033b7f8f640d609eb4096d3091d18e1ed0c4",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "延迟"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "下限超过上限。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "录制": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "de9fcf81ef4cc6bcd4b2df99476ed67fdc7937517e06f3701c89c7d6066ea3ab",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "录制"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "5b1d5e19f646b4b3d23e002e657c5535dc53e0fe7516bc77ed99c04567794d29",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "录制"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "be90c78b55cd0cd1828e1510a585fb1d3c648c321c25915a54f7d1285eace342",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "录制"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "没有可回放的路线文件。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "系统": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "b840b41659365f2d0a5eba6036aebbe91ece4b1fdd4537ac164f8882fa5d23d6",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "系统"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "9f86ed3e8a369a391b0bf2a41f645fc5cf5cd53f1002e7fea9ec62f4168e9c3f",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "系统"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "f8d482a90b130097f8157a5c6c22cd67e759b7a71f4c52ab4b5358f5f3af1b62",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "系统"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "缺少音频文件。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "组合": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "2a3088259e1c4cd80cf8051352dabded1c8b7230d9db560a777bce2ede6175a7",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "组合"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "c7c8cfca2312008ee9b12100e78f804cf3fcf9a3b8d37d296e4c7917f8d2c127",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "组合"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_member_type_for_container",
+          "message": "node '2': 组合 member [2] '变化' is not allowed (allowed: ['颜色', '图片', 'OCR'])",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "474b7bfdf83cff33f51762effd73b742c1c622e4c0180cfc8fe6ac50547d9d7f",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "组合"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "编译器不接受变化成员。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "顺序": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "103a667bc6301a57d3a4a8ce7ebff9ba0451d41f7a465f77b91a501280956ec3",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "顺序"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "170e66b62dd40e9f071e87ccbee8704214f81f8fa884f849f83ae3e3a4ba0205",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "顺序"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "member_length_mismatch",
+          "message": "node '2': '成员'(len=2) and '成员设置'(len=1) must have same length",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        },
+        {
+          "code": "member_length_mismatch",
+          "message": "node '2': '成员'(len=2) and '成员设置'(len=1) must have same length",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "8a633c896ef424bd06eb70b7041dab45478843dce348175f0e79eefbc3b9e823",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "顺序"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "成员设置长度与成员数量不同。",
+      "interpretation": "编译器拒绝。"
+    }
+  }
+}

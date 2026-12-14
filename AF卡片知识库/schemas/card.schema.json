@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AF 1.5.8 card",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "behavior": {
+      "type": "string",
+      "minLength": 1
+    },
+    "transfer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resources": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "status": {
+      "enum": [
+        "已验证",
+        "仅源码确认",
+        "存在冲突",
+        "待验证"
+      ]
+    },
+    "verificationScope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "panelChecks": {
+      "type": "integer"
+    },
+    "ports": {
+      "type": "object",
+      "properties": {
+        "ui": {
+          "type": "object",
+          "properties": {
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            },
+            "outputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "inputs",
+            "outputs"
+          ]
+        },
+        "engine": {
+          "type": "object",
+          "properties": {
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            },
+            "outputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "inputs",
+            "outputs"
+          ]
+        },
+        "common": {
+          "type": "object",
+          "properties": {
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            },
+            "outputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "inputs",
+            "outputs"
+          ]
+        },
+        "dynamic": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ui",
+        "engine",
+        "common",
+        "dynamic"
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "已验证",
+              "仅源码确认",
+              "存在冲突",
+              "待验证"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "save": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "save"
+            ]
+          },
+          "enum": {
+            "type": "array",
+            "items": {},
+            "minItems": 1
+          },
+          "uiRange": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "children": {
+            "type": "object"
+          },
+          "when": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requiredWhen": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "role",
+          "evidence"
+        ]
+      }
+    },
+    "examples": {
+      "type": "object",
+      "properties": {
+        "minimal": {
+          "type": "object"
+        },
+        "typical": {
+          "type": "object"
+        },
+        "invalid": {
+          "type": "object",
+          "properties": {
+            "params": {
+              "type": "object"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "params",
+            "reason"
+          ]
+        }
+      },
+      "required": [
+        "minimal",
+        "typical",
+        "invalid"
+      ]
+    },
+    "readOnlyOrLegacy": {
+      "type": "object"
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "type",
+    "label",
+    "purpose",
+    "behavior",
+    "transfer",
+    "resources",
+    "aliases",
+    "category",
+    "sources",
+    "status",
+    "verificationScope",
+    "limitations",
+    "panelChecks",
+    "ports",
+    "fields",
+    "examples",
+    "readOnlyOrLegacy",
+    "scenarios",
+    "conflicts"
+  ]
+}

@@ -1,0 +1,3 @@
+# Preserve exact source bytes across Windows checkouts for coverage.json fingerprints.
+* -text
+*.ico binary

@@ -1,0 +1,99 @@
+{
+  "title": "顺序执行多个动作",
+  "description": "顺序卡将成员名称、设置和 ID 按位对应。先按 A，等待 30 毫秒，再按 B。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "顺序执行多个动作",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "顺序",
+        "card_id": "C002",
+        "workflow": "顺序执行多个动作",
+        "params": {
+          "成员": [
+            "键盘",
+            "延迟",
+            "键盘"
+          ],
+          "成员设置": [
+            {
+              "按键类型": "单一按键",
+              "执行方式": "单击",
+              "按键": "A"
+            },
+            {
+              "延迟模式": "固定延迟",
+              "时长": 30
+            },
+            {
+              "按键类型": "单一按键",
+              "执行方式": "单击",
+              "按键": "B"
+            }
+          ],
+          "成员ID": [
+            "M001",
+            "M002",
+            "M003"
+          ]
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "AF免登录源码/mainapp/script_engine/executors/default.py:350",
+    "AF免登录源码/mainapp/script_engine/compiler.py:408"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "成员顺序与等待",
+        "inputs": {},
+        "expected_actions": [
+          "按键 A",
+          "按键 B"
+        ],
+        "member_delay": 30,
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A",
+          "按键 B"
+        ]
+      }
+    ]
+  }
+}

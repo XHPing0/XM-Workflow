@@ -1,0 +1,131 @@
+{
+  "title": "图片命中后传递中心",
+  "description": "将图片结果的中心位置传给鼠标卡片，由正则线触发单击。确认-90 表示相似度阈值 90%，模拟命中点与识别范围中心不同。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "图片命中后传递中心",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "图片",
+        "card_id": "C002",
+        "workflow": "图片命中后传递中心",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "参数传出": true,
+          "传出结果图片中心位置": true,
+          "图片列表": [
+            {
+              "name": "确认-90",
+              "file_base": "确认",
+              "subfolder": "单张截图",
+              "saved_path": "示例素材/确认.png"
+            }
+          ]
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "鼠标",
+        "card_id": "C003",
+        "workflow": "图片命中后传递中心",
+        "params": {
+          "执行方式": "单击",
+          "按键": "左键",
+          "使用传入参数": true
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "正则"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "参数"
+        },
+        "to": {
+          "node": 3,
+          "port": "参数"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [
+    "示例素材/确认.png 是占位路径，实际使用前需在图片卡片中重新选择模板并确认识别范围。"
+  ],
+  "sources": [
+    "AF免登录源码/mainapp/script_engine/services/recognition.py:1101",
+    "AF免登录源码/mainapp/script_engine/services/recognition.py:1471",
+    "AF免登录源码/mainapp/script_engine/services/input_actions.py:798"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "模板命中",
+        "inputs": {
+          "2": true
+        },
+        "expected_actions": [
+          "左键 (214,132)"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "左键 (214,132)"
+        ]
+      },
+      {
+        "case": "未匹配",
+        "inputs": {
+          "2": false
+        },
+        "expected_actions": [],
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

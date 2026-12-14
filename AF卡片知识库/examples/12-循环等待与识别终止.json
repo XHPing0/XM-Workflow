@@ -1,0 +1,169 @@
+{
+  "title": "循环等待与识别终止",
+  "description": "顺序卡只含一个 30 毫秒延迟成员，自身的出口接回循环口，最多再循环 6 次。延迟卡本身没有循环口。终止引用 OCR 的节点 ID。退出时通过同一 OCR 条件线再次确认，防止耗尽次数后误操作。实际终止检测约每 0.6 秒轮询，示例仅覆盖首次轮询即命中和始终不命中。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "循环等待与识别终止",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "顺序",
+        "card_id": "C002",
+        "workflow": "循环等待与识别终止",
+        "params": {
+          "成员": [
+            "延迟"
+          ],
+          "成员设置": [
+            {
+              "延迟模式": "固定延迟",
+              "时长": 30
+            }
+          ],
+          "成员ID": [
+            "M001"
+          ]
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "OCR",
+        "card_id": "C003",
+        "workflow": "循环等待与识别终止",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "判断结果",
+          "判断模式": "包含",
+          "识别文本": "就绪"
+        },
+        "x": 760,
+        "y": 300,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "键盘",
+        "card_id": "C004",
+        "workflow": "循环等待与识别终止",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "F"
+        },
+        "x": 1140,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 2,
+          "port": "循环"
+        },
+        "params": {
+          "循环设置": {
+            "方式": "次数",
+            "值": 6,
+            "强制": false,
+            "终止": {
+              "启用": true,
+              "节点": "3",
+              "名称": "OCR"
+            }
+          }
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 3,
+          "port": "条件"
+        },
+        "to": {
+          "node": 4,
+          "port": "条件"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "AF免登录源码/mainapp/script_engine/session.py:1099",
+    "AF免登录源码/mainapp/script_engine/session.py:438",
+    "AF免登录源码/mainapp/script_engine/compiler.py:979"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "检测命中并提前退出",
+        "inputs": {
+          "3": "就绪"
+        },
+        "expected_actions": [
+          "按键 F"
+        ],
+        "termination": true,
+        "status": "已验证",
+        "actual_actions": [
+          "按键 F"
+        ]
+      },
+      {
+        "case": "次数用尽且条件不成立",
+        "inputs": {
+          "3": "尚未完成"
+        },
+        "expected_actions": [],
+        "termination": false,
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

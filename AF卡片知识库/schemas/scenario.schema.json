@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AF 1.5.8 scenario",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "已验证",
+        "仅源码确认",
+        "存在冲突",
+        "待验证"
+      ]
+    },
+    "graph": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "card_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "params": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "card_id",
+              "x",
+              "y",
+              "params"
+            ]
+          },
+          "minItems": 1
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "object",
+                "properties": {
+                  "node": {
+                    "type": "integer"
+                  },
+                  "port": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "node",
+                  "port"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "properties": {
+                  "node": {
+                    "type": "integer"
+                  },
+                  "port": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "node",
+                  "port"
+                ]
+              },
+              "params": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "params"
+            ]
+          },
+          "minItems": 0
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "settings": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "groups",
+        "settings"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "compiled": {
+          "const": true
+        },
+        "warnings": {
+          "type": "array",
+          "items": {},
+          "minItems": 0
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "case": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_actions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
+              },
+              "actual_actions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
+              },
+              "status": {
+                "enum": [
+                  "已验证",
+                  "仅源码确认",
+                  "存在冲突",
+                  "待验证"
+                ]
+              }
+            },
+            "required": [
+              "case",
+              "expected_actions",
+              "actual_actions",
+              "status"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "compiled",
+        "warnings",
+        "scope",
+        "cases"
+      ]
+    }
+  },
+  "required": [
+    "title",
+    "description",
+    "status",
+    "graph",
+    "sources",
+    "resources",
+    "validation"
+  ]
+}

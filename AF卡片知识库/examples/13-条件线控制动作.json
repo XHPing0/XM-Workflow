@@ -1,0 +1,142 @@
+{
+  "title": "条件线控制动作",
+  "description": "启停直接触发键盘卡。OCR 仅接条件口，未命中时跳过 A，仍沿出口执行后续 B。条件求值不会触发 OCR 的正则点击。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "条件线控制动作",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "键盘",
+        "card_id": "C002",
+        "workflow": "条件线控制动作",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "A"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "OCR",
+        "card_id": "C003",
+        "workflow": "条件线控制动作",
+        "params": {
+          "识别范围": "100,120,160,40",
+          "操作模式": "判断结果",
+          "判断模式": "包含",
+          "识别文本": "就绪",
+          "正则点击": true
+        },
+        "x": 380,
+        "y": 300,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "键盘",
+        "card_id": "C004",
+        "workflow": "条件线控制动作",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "B"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 3,
+          "port": "条件"
+        },
+        "to": {
+          "node": 2,
+          "port": "条件"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "AF免登录源码/mainapp/script_engine/session.py:438",
+    "AF免登录源码/mainapp/script_engine/executors/default.py:84"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "条件通过",
+        "inputs": {
+          "3": "就绪"
+        },
+        "expected_actions": [
+          "按键 A",
+          "按键 B"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A",
+          "按键 B"
+        ]
+      },
+      {
+        "case": "条件不通过",
+        "inputs": {
+          "3": "等待"
+        },
+        "expected_actions": [
+          "按键 B"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 B"
+        ]
+      }
+    ]
+  }
+}

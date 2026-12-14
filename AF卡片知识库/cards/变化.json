@@ -1,0 +1,1432 @@
+{
+  "type": "变化",
+  "label": "侦测",
+  "category": "识别",
+  "aliases": [
+    "侦测",
+    "变化检测",
+    "方向检测",
+    "状态变化"
+  ],
+  "purpose": "在轮询窗口中判断状态迁移、目标消失或移动方向。",
+  "behavior": "新状态使用基础条件与目标条件。目标消失配置基础条件。方向侦测仅用目标条件并要求可定位的目标。使用限时可避免未满足时持续等待。",
+  "transfer": "用正则、负则或条件分支。参数输出与组合成员存在兼容性差异。",
+  "resources": "按侦测类型准备颜色、文字、模板或模型。方向侦测不支持文字。",
+  "examples": {
+    "minimal": {
+      "侦测模式": "变化侦测",
+      "侦测类型": "文字",
+      "识别范围": "100,80,240,64",
+      "目标状态": "目标消失",
+      "基础条件": {
+        "判断模式": "包含",
+        "识别文本": "加载中"
+      },
+      "超时模式": "限时",
+      "超时秒数": 5
+    },
+    "typical": {
+      "侦测模式": "变化侦测",
+      "侦测类型": "文字",
+      "识别范围": "100,80,240,64",
+      "目标状态": "新状态",
+      "基础条件": {
+        "判断模式": "包含",
+        "识别文本": "加载中"
+      },
+      "目标条件": {
+        "判断模式": "包含",
+        "识别文本": "已完成"
+      },
+      "轮询间隔ms": 200,
+      "确认帧数": 2,
+      "超时模式": "限时",
+      "超时秒数": 10
+    },
+    "invalid": {
+      "params": {
+        "侦测模式": "方向侦测",
+        "侦测类型": "文字"
+      },
+      "reason": "方向侦测无法使用文字定位，界面会改回图片。"
+    }
+  },
+  "sources": [
+    "AF免登录源码/mainapp/ui.py:597",
+    "AF免登录源码/mainapp/script_engine/models.py:78",
+    "AF免登录源码/mainapp/script_engine/services/recognition.py:1649",
+    "AF免登录源码/mainapp/script_engine/services/recognition.py:2134",
+    "AF免登录源码/mainapp/zujian/change_recognition.py:1048"
+  ],
+  "status": "存在冲突",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "参数",
+        "条件"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "条件"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "正则",
+        "负则",
+        "条件"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "侦测模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2531"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:823",
+            "fallback": "变化侦测"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1655",
+            "fallback": "变化侦测"
+          }
+        ]
+      },
+      "uiDefault": "变化侦测",
+      "observedIn": "侦测模式=方向侦测",
+      "enum": [
+        "变化侦测",
+        "方向侦测"
+      ],
+      "engineDefault": "变化侦测"
+    },
+    "侦测类型": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2532"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:845",
+            "fallback": "图片"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1667",
+            "fallback": "图片"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1858",
+            "fallback": "图片"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2145",
+            "fallback": "图片"
+          }
+        ]
+      },
+      "uiDefault": "图片",
+      "observedIn": "侦测类型=颜色",
+      "enum": [
+        "图片",
+        "颜色",
+        "文字",
+        "YOLO"
+      ],
+      "engineDefault": "图片",
+      "optionsByMode": {
+        "方向侦测": [
+          "图片",
+          "颜色",
+          "YOLO"
+        ],
+        "变化侦测": [
+          "图片",
+          "颜色",
+          "文字",
+          "YOLO"
+        ]
+      }
+    },
+    "识别模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2533"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:852",
+            "fallback": "前台模式"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1671",
+            "fallback": "前台模式"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1863",
+            "fallback": "前台模式"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2148",
+            "fallback": "前台模式"
+          }
+        ]
+      },
+      "uiDefault": "前台模式",
+      "observedIn": "识别模式=后台模式",
+      "enum": [
+        "前台模式",
+        "后台模式"
+      ],
+      "engineDefault": "前台模式",
+      "meaning": "前台取可见画面，后台依赖可用的绑定窗口。"
+    },
+    "识别范围": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2534"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:859",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1726",
+            "fallback": ""
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1714",
+            "fallback": ""
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1899",
+            "fallback": ""
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1911",
+            "fallback": ""
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2186",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "meaning": "矩形文本 x,y,w,h，宽高为正。变化的颜色点位模式可使用 x,y。",
+      "unit": "px",
+      "requiredWhen": "变化侦测颜色时提供点位，方向侦测或图片、文字时需矩形，YOLO 可尝试窗口范围"
+    },
+    "批量截图范围": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2535"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:863",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "meaning": "采集模板时的矩形范围，独立于侦测搜索区域。",
+      "when": "侦测类型=图片"
+    },
+    "轮询间隔ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2536"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:874",
+            "fallback": 200
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1691",
+            "fallback": 200
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1876",
+            "fallback": 200
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2166",
+            "fallback": 200
+          }
+        ]
+      },
+      "uiDefault": 200,
+      "observedIn": "轮询间隔ms=50",
+      "enum": [
+        50,
+        100,
+        200,
+        500
+      ],
+      "engineDefault": 200,
+      "unit": "ms"
+    },
+    "确认帧数": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2537"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:881",
+            "fallback": 3
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1695",
+            "fallback": 3
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1880",
+            "fallback": 3
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2170",
+            "fallback": 3
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/change_recognition.py:304"
+      },
+      "uiDefault": 3,
+      "engineDefault": 3,
+      "meaning": "用于确认侦测结果的帧数。",
+      "uiRange": [
+        1,
+        10
+      ],
+      "unit": "帧"
+    },
+    "超时模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2538"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:885",
+            "fallback": "无限"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1699",
+            "fallback": "无限"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1884",
+            "fallback": "无限"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2174",
+            "fallback": "无限"
+          }
+        ]
+      },
+      "uiDefault": "无限",
+      "observedIn": "超时模式=限时",
+      "enum": [
+        "无限",
+        "限时"
+      ],
+      "engineDefault": "无限"
+    },
+    "超时秒数": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2539"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:892",
+            "fallback": 60
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1701",
+            "fallback": 0
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1886",
+            "fallback": 0
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2176",
+            "fallback": 0
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/change_recognition.py:314"
+      },
+      "uiDefault": 60,
+      "engineDefault": 0,
+      "uiRange": [
+        1,
+        36000
+      ],
+      "unit": "s",
+      "when": "超时模式=限时"
+    },
+    "基础条件": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2541"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:896",
+            "fallback": {}
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1675"
+          }
+        ]
+      },
+      "uiSample": {
+        "反向判断": false,
+        "图片列表": [],
+        "图片存储子文件夹": "侦测_P001"
+      },
+      "observedIn": "侦测模式=方向侦测",
+      "requiredWhen": "变化侦测的新状态或目标消失",
+      "children": {
+        "反向判断": {
+          "type": "boolean"
+        },
+        "图片列表": {
+          "type": "array",
+          "when": "图片",
+          "children": {
+            "name": "模板名，单张截图的相似度百分比编码为名称末尾 -N，无后缀按 100",
+            "file_base": "文件基名",
+            "subfolder": "模板所在子目录",
+            "saved_path": "由 AF 管理的实际资源路径"
+          },
+          "templateSimilarity": {
+            "uiRange": [
+              50,
+              100
+            ],
+            "uiDefault": 90,
+            "unit": "%",
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:471"
+          }
+        },
+        "图片存储子文件夹": {
+          "type": "string",
+          "when": "图片"
+        },
+        "YOLO模型": {
+          "type": "string",
+          "when": "YOLO"
+        },
+        "YOLO目标类别": {
+          "type": "array",
+          "when": "YOLO"
+        },
+        "YOLO置信度": {
+          "type": "integer",
+          "uiRange": [
+            5,
+            90
+          ],
+          "unit": "%",
+          "when": "YOLO"
+        },
+        "色值": {
+          "type": "string",
+          "when": "颜色"
+        },
+        "R容差": {
+          "type": "integer",
+          "uiRange": [
+            0,
+            255
+          ],
+          "when": "颜色"
+        },
+        "G容差": {
+          "type": "integer",
+          "uiRange": [
+            0,
+            255
+          ],
+          "when": "颜色"
+        },
+        "B容差": {
+          "type": "integer",
+          "uiRange": [
+            0,
+            255
+          ],
+          "when": "颜色"
+        },
+        "判断模式": {
+          "type": "string",
+          "when": "文字",
+          "enum": [
+            "包含",
+            "等于",
+            "大于",
+            "小于",
+            "大于等于",
+            "小于等于"
+          ]
+        },
+        "识别文本": {
+          "type": "string",
+          "when": "文字"
+        }
+      },
+      "nestedSource": "AF免登录源码/mainapp/zujian/change_recognition.py:2428"
+    },
+    "目标状态": {
+      "status": "存在冲突",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2543"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:867",
+            "fallback": "新状态"
+          },
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:2791",
+            "fallback": ""
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1663",
+            "fallback": "新状态"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1683",
+            "fallback": "新状态"
+          }
+        ]
+      },
+      "uiDefault": "新状态",
+      "observedIn": "目标状态=目标消失",
+      "enum": [
+        "新状态",
+        "目标消失",
+        "出现"
+      ],
+      "engineDefault": "新状态",
+      "exclude": [
+        "出现"
+      ],
+      "meaning": "界面保存“出现”，引擎单独识别“目标出现”。暂不生成该分支。",
+      "allowedEnum": [
+        "新状态",
+        "目标消失"
+      ]
+    },
+    "目标条件": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2545"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:2568"
+          },
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:897",
+            "fallback": {}
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1676"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:1868"
+          },
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2159"
+          }
+        ]
+      },
+      "uiSample": {
+        "反向判断": false,
+        "图片列表": [],
+        "图片存储子文件夹": "侦测_P001"
+      },
+      "observedIn": "侦测类型=颜色",
+      "requiredWhen": "新状态或方向侦测",
+      "children": {
+        "反向判断": {
+          "type": "boolean"
+        },
+        "图片列表": {
+          "type": "array",
+          "when": "图片",
+          "children": {
+            "name": "模板名，单张截图的相似度百分比编码为名称末尾 -N，无后缀按 100",
+            "file_base": "文件基名",
+            "subfolder": "模板所在子目录",
+            "saved_path": "由 AF 管理的实际资源路径"
+          },
+          "templateSimilarity": {
+            "uiRange": [
+              50,
+              100
+            ],
+            "uiDefault": 90,
+            "unit": "%",
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:471"
+          }
+        },
+        "图片存储子文件夹": {
+          "type": "string",
+          "when": "图片"
+        },
+        "YOLO模型": {
+          "type": "string",
+          "when": "YOLO"
+        },
+        "YOLO目标类别": {
+          "type": "array",
+          "when": "YOLO"
+        },
+        "YOLO置信度": {
+          "type": "integer",
+          "uiRange": [
+            5,
+            90
+          ],
+          "unit": "%",
+          "when": "YOLO"
+        },
+        "色值": {
+          "type": "string",
+          "when": "颜色"
+        },
+        "R容差": {
+          "type": "integer",
+          "uiRange": [
+            0,
+            255
+          ],
+          "when": "颜色"
+        },
+        "G容差": {
+          "type": "integer",
+          "uiRange": [
+            0,
+            255
+          ],
+          "when": "颜色"
+        },
+        "B容差": {
+          "type": "integer",
+          "uiRange": [
+            0,
+            255
+          ],
+          "when": "颜色"
+        },
+        "判断模式": {
+          "type": "string",
+          "when": "文字",
+          "enum": [
+            "包含",
+            "等于",
+            "大于",
+            "小于",
+            "大于等于",
+            "小于等于"
+          ]
+        },
+        "识别文本": {
+          "type": "string",
+          "when": "文字"
+        }
+      },
+      "nestedSource": "AF免登录源码/mainapp/zujian/change_recognition.py:2428"
+    },
+    "判定方向": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2555"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:830",
+            "fallback": "向右"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2151",
+            "fallback": "向右"
+          }
+        ]
+      },
+      "observedIn": "侦测模式=方向侦测",
+      "enum": [
+        "向左",
+        "向右",
+        "向上",
+        "向下"
+      ],
+      "engineDefault": "向右",
+      "when": "侦测模式=方向侦测",
+      "onModeSwitch": {
+        "mode": "侦测模式=方向侦测",
+        "value": "向右"
+      }
+    },
+    "最小位移px": {
+      "status": "存在冲突",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2556"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:837",
+            "fallback": 4
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2155",
+            "fallback": 4
+          }
+        ],
+        "range": "AF免登录源码/mainapp/zujian/change_recognition.py:408"
+      },
+      "observedIn": "侦测模式=方向侦测",
+      "engineDefault": 4,
+      "when": "侦测模式=方向侦测",
+      "uiRange": [
+        0,
+        200
+      ],
+      "unit": "px",
+      "meaning": "重载和执行时 0 会因缺省回退变成 4。",
+      "onModeSwitch": {
+        "mode": "侦测模式=方向侦测",
+        "value": 4
+      },
+      "suggestedRange": [
+        1,
+        200
+      ],
+      "exclude": [
+        0
+      ]
+    },
+    "输出中心坐标": {
+      "status": "存在冲突",
+      "role": "冲突项",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2557"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:841",
+            "fallback": false
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/script_engine/services/recognition.py:2158",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "侦测模式=方向侦测",
+      "engineDefault": false,
+      "when": "侦测模式=方向侦测",
+      "meaning": "有面板开关，但当前引擎不声明变化参数出口。",
+      "onModeSwitch": {
+        "mode": "侦测模式=方向侦测",
+        "value": false
+      }
+    },
+    "图片存储子文件夹": {
+      "status": "仅源码确认",
+      "role": "派生",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:1813"
+        ],
+        "uiRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/change_recognition.py:1777",
+            "fallback": ""
+          }
+        ]
+      },
+      "meaning": "由卡片名称和 ID 生成，不能将样例 P001 作为固定值。"
+    },
+    "YOLO模型": {
+      "status": "仅源码确认",
+      "role": "派生",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/change_recognition.py:2572"
+        ]
+      },
+      "meaning": "从目标条件提升供打包，实际识别使用条件内部的模型。"
+    },
+    "绑定目标窗口": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/window_target_selector.py:308"
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/window_target_store.py:313",
+            "fallback": false
+          }
+        ]
+      },
+      "observedIn": "识别模式=后台模式",
+      "engineDefault": false,
+      "meaning": "仅在目标窗口有效时与窗口信息一同保存。"
+    },
+    "目标窗口": {
+      "status": "已验证",
+      "role": "环境提供",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/window_target_selector.py:309"
+        ],
+        "engineRead": [
+          {
+            "source": "AF免登录源码/mainapp/zujian/window_target_store.py:319"
+          }
+        ]
+      },
+      "observedIn": "识别模式=后台模式",
+      "requiredWhen": "绑定目标窗口=true",
+      "meaning": "保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。",
+      "children": {
+        "hwnd": "integer",
+        "pid": "integer",
+        "title": "string",
+        "class_name": "string",
+        "process_path": "string",
+        "bound_at": "string",
+        "多开": "boolean"
+      },
+      "nestedSource": "AF免登录源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "AF工作流编辑器/免登录启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "AF免登录源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "AF免登录源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {},
+  "conflicts": [
+    {
+      "card": "变化",
+      "feature": "参数输出",
+      "detail": "界面有参数口，编译器拒绝用它做参数源，错误为 unknown_source_port。",
+      "advice": "仅用正则、负则、条件。",
+      "evidence": [
+        "reports/panels.json",
+        "reports/scenarios.json"
+      ],
+      "status": "存在冲突"
+    },
+    {
+      "card": "变化",
+      "feature": "目标状态=出现",
+      "detail": "面板写入“出现”，执行器在独立分支检查“目标出现”。",
+      "advice": "排除“出现”，不要自行替换为另一个字符串。",
+      "evidence": [
+        "AF免登录源码/mainapp/zujian/change_recognition.py:59",
+        "AF免登录源码/mainapp/zujian/change_recognition.py:2543",
+        "AF免登录源码/mainapp/script_engine/services/recognition.py:1664"
+      ],
+      "status": "存在冲突"
+    },
+    {
+      "card": "变化",
+      "feature": "最小位移px=0",
+      "detail": "控件允许 0，面板重载和引擎读取将 0 回退为 4。",
+      "advice": "若需要精确位移应使用 1–200。",
+      "evidence": [
+        "AF免登录源码/mainapp/zujian/change_recognition.py:837",
+        "AF免登录源码/mainapp/script_engine/services/recognition.py:2155"
+      ],
+      "status": "存在冲突"
+    }
+  ],
+  "modeChanges": [
+    {
+      "case": "侦测模式=方向侦测",
+      "set": {
+        "侦测模式": "方向侦测",
+        "基础条件": {},
+        "判定方向": "向右",
+        "最小位移px": 4,
+        "输出中心坐标": false
+      },
+      "remove": []
+    },
+    {
+      "case": "侦测类型=颜色",
+      "set": {
+        "侦测类型": "颜色",
+        "基础条件": {
+          "反向判断": false,
+          "色值": "",
+          "R容差": 0,
+          "G容差": 0,
+          "B容差": 0
+        },
+        "目标条件": {
+          "反向判断": false,
+          "色值": "",
+          "R容差": 0,
+          "G容差": 0,
+          "B容差": 0
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "侦测类型=文字",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "侦测类型=YOLO",
+      "set": {
+        "侦测类型": "YOLO",
+        "基础条件": {
+          "反向判断": false,
+          "YOLO模型": "",
+          "YOLO目标类别": [],
+          "YOLO置信度": 25
+        },
+        "目标条件": {
+          "反向判断": false,
+          "YOLO模型": "",
+          "YOLO目标类别": [],
+          "YOLO置信度": 25
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "超时模式=限时",
+      "set": {
+        "超时模式": "限时"
+      },
+      "remove": []
+    },
+    {
+      "case": "目标状态=目标消失",
+      "set": {
+        "目标状态": "目标消失"
+      },
+      "remove": [
+        "目标条件"
+      ]
+    },
+    {
+      "case": "目标状态=出现",
+      "set": {
+        "目标状态": "出现"
+      },
+      "remove": []
+    },
+    {
+      "case": "轮询间隔ms=50",
+      "set": {
+        "轮询间隔ms": 50
+      },
+      "remove": []
+    },
+    {
+      "case": "轮询间隔ms=100",
+      "set": {
+        "轮询间隔ms": 100
+      },
+      "remove": []
+    },
+    {
+      "case": "轮询间隔ms=500",
+      "set": {
+        "轮询间隔ms": 500
+      },
+      "remove": []
+    },
+    {
+      "case": "判定方向=向左",
+      "set": {
+        "侦测模式": "方向侦测",
+        "基础条件": {},
+        "判定方向": "向左",
+        "最小位移px": 4,
+        "输出中心坐标": false
+      },
+      "remove": []
+    },
+    {
+      "case": "判定方向=向右",
+      "set": {
+        "侦测模式": "方向侦测",
+        "基础条件": {},
+        "判定方向": "向右",
+        "最小位移px": 4,
+        "输出中心坐标": false
+      },
+      "remove": []
+    },
+    {
+      "case": "判定方向=向上",
+      "set": {
+        "侦测模式": "方向侦测",
+        "基础条件": {},
+        "判定方向": "向上",
+        "最小位移px": 4,
+        "输出中心坐标": false
+      },
+      "remove": []
+    },
+    {
+      "case": "判定方向=向下",
+      "set": {
+        "侦测模式": "方向侦测",
+        "基础条件": {},
+        "判定方向": "向下",
+        "最小位移px": 4,
+        "输出中心坐标": false
+      },
+      "remove": []
+    },
+    {
+      "case": "基础条件.判断模式=包含",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "基础条件.判断模式=等于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "等于",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "基础条件.判断模式=大于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "大于",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "基础条件.判断模式=小于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "小于",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "基础条件.判断模式=大于等于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "大于等于",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "基础条件.判断模式=小于等于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "小于等于",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "目标条件.判断模式=包含",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "目标条件.判断模式=等于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "等于",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "目标条件.判断模式=大于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "大于",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "目标条件.判断模式=小于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "小于",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "目标条件.判断模式=大于等于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "大于等于",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "目标条件.判断模式=小于等于",
+      "set": {
+        "侦测类型": "文字",
+        "基础条件": {
+          "反向判断": false,
+          "判断模式": "包含",
+          "识别文本": ""
+        },
+        "目标条件": {
+          "反向判断": false,
+          "判断模式": "小于等于",
+          "识别文本": ""
+        }
+      },
+      "remove": []
+    },
+    {
+      "case": "识别模式=后台模式",
+      "set": {
+        "识别模式": "后台模式",
+        "绑定目标窗口": true,
+        "目标窗口": {
+          "title": "AF_TEST_ONLY"
+        }
+      },
+      "remove": []
+    }
+  ],
+  "scenarios": [
+    "examples/05-变化检测与分支.json"
+  ],
+  "limitations": [
+    "图片存储子文件夹由样例卡 ID P001 派生，未加载真实图片及 YOLO 模型。",
+    "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
+  ],
+  "panelChecks": 39,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "1db075ee806d8cd37e67c7aaf59b67d7ce4d6cac88fda24cdce64ecaf0593426",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "变化"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "94acd868a33992ce1e921d0a8af0c074d90afa99e01ed80874f0e22f994a0332",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "变化"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "eb455c76b332aa5ce5b68bbf8c2f9d644fb3681411265291eb253c05e9ce1a01",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "变化"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "方向侦测无法使用文字定位，界面会改回图片。",
+      "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  }
+}

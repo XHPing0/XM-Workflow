@@ -1,0 +1,512 @@
+{
+  "examples": [
+    {
+      "file": "examples/01-OCR命中后按键.json",
+      "title": "OCR命中后按键",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 3,
+      "edges": 2
+    },
+    {
+      "file": "examples/02-OCR点击范围中心.json",
+      "title": "OCR点击范围中心",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 2,
+      "edges": 1
+    },
+    {
+      "file": "examples/03-图片命中后传递中心.json",
+      "title": "图片命中后传递中心",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 3,
+      "edges": 3
+    },
+    {
+      "file": "examples/04-颜色识别后执行.json",
+      "title": "颜色识别后执行",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 3,
+      "edges": 2
+    },
+    {
+      "file": "examples/05-变化检测与分支.json",
+      "title": "变化检测与分支",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 4,
+      "edges": 3
+    },
+    {
+      "file": "examples/06-识别失败后有限重试.json",
+      "title": "识别失败后有限重试",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 3,
+      "edges": 3
+    },
+    {
+      "file": "examples/07-随机延迟与连续操作.json",
+      "title": "随机延迟与连续操作",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 1,
+      "nodes": 4,
+      "edges": 3
+    },
+    {
+      "file": "examples/08-提取倒计时并动态等待.json",
+      "title": "提取倒计时并动态等待",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 5,
+      "edges": 5
+    },
+    {
+      "file": "examples/09-提取数字并计算.json",
+      "title": "提取数字并计算",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 4,
+      "edges": 4
+    },
+    {
+      "file": "examples/10-多条件组合识别.json",
+      "title": "多条件组合识别",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 3,
+      "edges": 3
+    },
+    {
+      "file": "examples/11-顺序执行多个动作.json",
+      "title": "顺序执行多个动作",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 1,
+      "nodes": 2,
+      "edges": 1
+    },
+    {
+      "file": "examples/12-循环等待与识别终止.json",
+      "title": "循环等待与识别终止",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 4,
+      "edges": 4
+    },
+    {
+      "file": "examples/13-条件线控制动作.json",
+      "title": "条件线控制动作",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 4,
+      "edges": 3
+    }
+  ],
+  "checks": [
+    {
+      "name": "变化卡片不能作为参数源",
+      "ok": true,
+      "severity": "error",
+      "code": "unknown_source_port",
+      "observed": [
+        {
+          "code": "unknown_source_port",
+          "severity": "error",
+          "node": "2",
+          "port": "参数",
+          "edge": 1
+        },
+        {
+          "code": "isolated_node",
+          "severity": "warning",
+          "node": "3",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "unreachable_node",
+          "severity": "warning",
+          "node": "3",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "组合中不允许变化",
+      "ok": true,
+      "severity": "error",
+      "code": "invalid_member_type_for_container",
+      "observed": [
+        {
+          "code": "invalid_member_type_for_container",
+          "severity": "error",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "顺序中不允许识别卡片",
+      "ok": true,
+      "severity": "error",
+      "code": "invalid_member_type_for_container",
+      "observed": [
+        {
+          "code": "invalid_member_type_for_container",
+          "severity": "error",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "缺少必要参数线",
+      "ok": true,
+      "severity": "error",
+      "code": "missing_param_edge",
+      "observed": [
+        {
+          "code": "missing_param_edge",
+          "severity": "error",
+          "node": "2",
+          "port": "参数",
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "参数不能接流程入口",
+      "ok": true,
+      "severity": "error",
+      "code": "port_incompatible",
+      "observed": [
+        {
+          "code": "port_incompatible",
+          "severity": "error",
+          "node": null,
+          "port": null,
+          "edge": 1
+        },
+        {
+          "code": "isolated_node",
+          "severity": "warning",
+          "node": "3",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "unreachable_node",
+          "severity": "warning",
+          "node": "3",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "多个参数源",
+      "ok": true,
+      "severity": "error",
+      "code": "multi_source_data",
+      "observed": [
+        {
+          "code": "multi_source_data",
+          "severity": "error",
+          "node": "4",
+          "port": "参数",
+          "edge": null
+        },
+        {
+          "code": "unreachable_node",
+          "severity": "warning",
+          "node": "4",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "重复连线会产生警告",
+      "ok": true,
+      "severity": "warning",
+      "code": "duplicate_edge",
+      "observed": [
+        {
+          "code": "duplicate_edge",
+          "severity": "warning",
+          "node": "2",
+          "port": "入口",
+          "edge": 1
+        }
+      ]
+    },
+    {
+      "name": "多张启停",
+      "ok": true,
+      "severity": "error",
+      "code": "multiple_start_nodes",
+      "observed": [
+        {
+          "code": "multiple_start_nodes",
+          "severity": "error",
+          "node": "1",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "multiple_start_nodes",
+          "severity": "error",
+          "node": "2",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "unknown_target_port",
+          "severity": "error",
+          "node": "2",
+          "port": "入口",
+          "edge": 0
+        },
+        {
+          "code": "no_start_control_edge",
+          "severity": "error",
+          "node": "1",
+          "port": "启动",
+          "edge": null
+        },
+        {
+          "code": "isolated_node",
+          "severity": "warning",
+          "node": "1",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "isolated_node",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "unreachable_node",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "缺少启停",
+      "ok": true,
+      "severity": "error",
+      "code": "missing_start_node",
+      "observed": [
+        {
+          "code": "missing_start_node",
+          "severity": "error",
+          "node": null,
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "isolated_node",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "不存在的判断卡片",
+      "ok": true,
+      "severity": "error",
+      "code": "unknown_node_type",
+      "observed": [
+        {
+          "code": "unknown_node_type",
+          "severity": "error",
+          "node": "2",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "unknown_target_node",
+          "severity": "error",
+          "node": null,
+          "port": null,
+          "edge": 0
+        },
+        {
+          "code": "no_start_control_edge",
+          "severity": "error",
+          "node": "1",
+          "port": "启动",
+          "edge": null
+        },
+        {
+          "code": "isolated_node",
+          "severity": "warning",
+          "node": "1",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "延迟下界大于上界",
+      "ok": true,
+      "severity": "error",
+      "code": "invalid_random_delay_range",
+      "observed": [
+        {
+          "code": "invalid_random_delay_range",
+          "severity": "error",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "循环终止卡片缺失",
+      "ok": true,
+      "severity": "warning",
+      "code": "loop_term_source_missing",
+      "observed": [
+        {
+          "code": "loop_term_source_missing",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "循环终止卡片类型错误",
+      "ok": true,
+      "severity": "warning",
+      "code": "loop_term_source_type",
+      "observed": [
+        {
+          "code": "loop_term_source_type",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "缺失循环设置",
+      "ok": true,
+      "severity": "warning",
+      "code": "loop_settings_missing",
+      "observed": [
+        {
+          "code": "loop_settings_missing",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "启动线不能接循环",
+      "ok": true,
+      "severity": "error",
+      "code": "loop_port_not_backedge",
+      "observed": [
+        {
+          "code": "loop_port_not_backedge",
+          "severity": "error",
+          "node": "2",
+          "port": "循环",
+          "edge": 1
+        },
+        {
+          "code": "loop_settings_missing",
+          "severity": "warning",
+          "node": "2",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "非法算式",
+      "ok": true,
+      "severity": "error",
+      "code": "invalid_relay_params",
+      "observed": [
+        {
+          "code": "invalid_relay_params",
+          "severity": "error",
+          "node": "3",
+          "port": null,
+          "edge": null
+        },
+        {
+          "code": "unreachable_node",
+          "severity": "warning",
+          "node": "3",
+          "port": null,
+          "edge": null
+        }
+      ]
+    },
+    {
+      "name": "延迟卡片扩展参数入口",
+      "ok": true
+    },
+    {
+      "name": "拒绝计算 x+1，输入 剩余 12",
+      "ok": true,
+      "reason": "传入参数中没有数字或纯数字文本，无法计算"
+    },
+    {
+      "name": "拒绝计算 x/0，输入 8",
+      "ok": true,
+      "reason": "算式不能除以 0 或对 0 取余"
+    }
+  ],
+  "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+  "engine": "AF免登录源码/mainapp/script_engine/",
+  "simulations": 24
+}
