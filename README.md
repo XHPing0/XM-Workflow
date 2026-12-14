@@ -1,6 +1,8 @@
 # XM 工作流编辑器 v2.3.0
 
-[窗口观察、单卡识别和示范录制](xm_mcp/观察与示范.md) · [便携版构建和自检](portable/修复说明.md) · [SHA-256 校验值](SHA256SUMS.txt) · [旧版 v2.2.0](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.2.0)
+**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.0/XM-Workflow-v2.3.0.zip)** · [发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.0) · [SHA-256 校验值](SHA256SUMS.txt) · [同版本 MCP 源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/v2.3.0.zip)
+
+从 v2.2.0 升级后，MCP 工具从 28 个增至 42 个。新增[窗口观察、识别调优、实机前后对比和示范录制](xm_mcp/观察与示范.md)。请同时更新便携版与 MCP，再新开 Codex 对话。
 
 XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 后，可用自然语言新建、分析和修改 `.af`，查看真实画布、编辑卡片、保存或撤销，并按要求启动、停止、单步调试和修复工作流。
 
@@ -9,7 +11,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 
 > [!IMPORTANT]
 > **便携 ZIP 只包含编辑器。** 想用 AI 管理工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
 
-**自己安装**　本地 v2.3.0 源码可直接运行 `py -3.11 .\install_mcp.py`。从远程仓库首次安装时，请先核对远程分支版本。在 PowerShell 复制运行这一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+**自己安装**　已有 v2.3.0 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
 
 ```powershell
 gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
@@ -25,7 +27,7 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 ## 启动编辑器
 
-1. 使用配套的 `XM-Workflow-v2.3.0.zip`，或按照[便携版说明](portable/修复说明.md)从源码构建。旧版 v2.2.0 支持原有画布、运行和调试功能。
+1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v2.3.0.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v2.3.0/XM-Workflow-v2.3.0.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
 2. 在 Windows 10 或 11 64 位系统上把 ZIP 完整解压到新的可写目录，保留 `runtime`。升级时先保存并退出旧窗口，避免把新旧运行库混在一起。
 3. 双击 `XM_Workflow\XM工作流编辑器.exe`。工作流列表沿用系统文档目录下的 `AF自动化工作流`，已有工作流无需迁移。
 

@@ -4,7 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**本地 v2.3.0**　在配套源码中执行 `py -3.11 .\install_mcp.py`。以下仓库安装方式取决于远程分支的版本。
+**从 v2.2.0 升级**　保存并退出旧编辑器，完整解压 [v2.3.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.0)。使用 Git 安装的用户在源码目录执行 `git pull --ff-only`，也可下载并解压[同版本源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/v2.3.0.zip)。在新版源码根目录执行 `py -3.11 .\install_mcp.py`，启动新版编辑器并新开 Codex 对话。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
