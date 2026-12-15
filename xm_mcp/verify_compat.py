@@ -193,13 +193,22 @@ for name,graph in json.load(sys.stdin).items():
     async with connect(ROOT,library) as current:
         updated = await schemas(current)
         assert len(previous)==43 and set(updated)==TOOL_NAMES
-        assert updated==pre_fusion,"v3.0.0 MCP input schema changed"
-        print("v3.0.0 ->",VERSION,"all 62 input schemas unchanged",flush=True)
+        # v3.2 adds only an optional capture_default inside settings, never a required input.
+        legacy=json.loads(json.dumps(updated))
+        additions=0
+        for tool in legacy.values():
+            for key,spec in tool.get("$defs",{}).items():
+                if key in ("Settings","RuntimeSettings") and "capture_default" in spec["properties"]:
+                    assert "capture_default" not in spec.get("required",())
+                    spec["properties"].pop("capture_default")
+                    additions+=1
+        assert additions and legacy==pre_fusion,"unexpected change to existing MCP inputs"
+        print("v3.0/v3.1 ->",VERSION,"all 62 input schemas compatible, optional capture_default",additions,flush=True)
         schemas_checked = verify_fields(previous,updated)
         old_count = verify_fields(pre_integration, updated)
-        assert all(updated[name] == schema for name, schema in pre_integration.items())
+        assert all(legacy[name] == schema for name, schema in pre_integration.items())
         print("current", VERSION, len(updated), "schemas compared", schemas_checked,
-              "v2.14 unchanged", len(pre_integration), "definitions", old_count, flush=True)
+              "v2.14 compatible", len(pre_integration), "definitions", old_count, flush=True)
         loaded = await call(current,"xm_read_workflow",name=name)
         assert loaded["graph"]==before["graph"] and loaded["revision"]==before["revision"]
         assert (await call(current,"xm_debug_workflow",name=name,revision=loaded["revision"]))["passed"]

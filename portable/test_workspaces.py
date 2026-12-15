@@ -292,10 +292,101 @@ class Case:
             assert saved[0]["xm_capture"]["region"]==[254,58,314,238]
             assert self.shell.page_id()=="tools"
             assert not self.controls.visual.isChecked() and not self.controls.recordings.grant.isChecked()
+        self.shell.bar.undo.click()
+        assert "capture_default" not in self.window.scene.workflow_settings
         self.shell.capture_source=None
         self.window._refresh_window_binding_status()
         self.shell.switch(0)
         self.check()
+
+    def capture(self):
+        from mainapp.xm_control.fusion_capture import Source,set_default,local_source
+        from mainapp.xm_control.frames import Frame
+        from mainapp.zujian import window_target_store
+        from types import SimpleNamespace
+        self.editor()
+        frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"测试")
+        row=dict(pid=44,hwnd=80,title="合成窗口",process_path="sample.exe",class_name="Demo",
+                 client_rect=[0,0,783,357],window_id="0",minimized=False,dpi=96)
+        provider=SimpleNamespace(options={"0":row},list_windows=lambda *a:dict(windows=[row]))
+        node=self.window.scene.nodes[2]
+        before=deepcopy(node.params)
+        saved=[]
+        target=(315,215,198,64)
+        assert frame.crop(target).save(str(self.path))
+        with patch.object(Source,"grab",return_value=frame) as grab,patch.object(Source,"validate",return_value=row), \
+                patch.object(window_target_store,"load_window_bindings",return_value=saved), \
+                patch.object(window_target_store,"add_window_binding",side_effect=saved.append):
+            for original,initial,roi,match in [("",0,(0,0,260,200),False),("0,0,783,357",1,(0,0,260,200),False),
+                                              ("",1,(254,58,314,238),True)]:
+                node.params["识别范围"]=original
+                rec=self.shell.open("recognition",node=node)
+                page=self.shell.open("window",provider=provider,receiver=rec.use_sample)
+                page.windows.setCurrentRow(0)
+                self.wait(lambda:page.frame is not None)
+                page.scope.setCurrentIndex(initial)
+                page.live_control.click()
+                assert page.live.isActive()
+                page.picked(roi)
+                assert not page.live.isActive() and page.scope.currentIndex()==1
+                page.confirm_button.click()
+                self.check()
+                assert not saved and "capture_default" not in self.window.scene.workflow_settings
+                assert rec.image.image.size().toTuple()==roi[2:] and rec.roi.value()==roi
+                assert rec.image.origin==roi[:2]
+                rec.viewport.controls[1].click()
+                assert rec.image.image.size().toTuple()==(783,357) and rec.image.boxes[0][0]==roi
+                rec.test.click()
+                self.wait(lambda:rec.work.future is None,15000)
+                assert rec.result.get("region")==list(roi),rec.failure.toolTip()
+                assert rec.result.get("matched") is match,rec.result
+                assert not rec.result["external_actions_executed"]
+                rec.viewport.controls[0].click()
+                if match:
+                    assert rec.result["hit_rect"]==list(target)
+                    for zoom in (0,1):
+                        rec.zoom.setCurrentIndex(zoom)
+                        rect=rec.image.display_rect(target)
+                        assert rec.image.local(rect.center())==(414,247)
+                    rec.zoom.setCurrentIndex(0)
+                    self.snap("05-Scoped")
+                    rec.tab(2)
+                    rec.point((100,90))
+                    assert rec.failure.isVisible()
+                    rec.point((343,235))
+                    rec.compare()
+                    self.wait(lambda:rec.work.future is None)
+                    assert rec.result["matched"] and rec.result["point"]==[343,235]
+                    count=grab.call_count
+                    rec.auto.click()
+                    self.wait(lambda:grab.call_count>=count+2)
+                    rec.auto.click()
+                    self.wait(lambda:rec.work.future is None)
+                    assert not rec.continuous.isActive()
+                rec.cancel()
+                assert node.params["识别范围"]==original
+            node.params=before
+            page=self.shell.open("window",provider=provider)
+            page.windows.setCurrentRow(0)
+            self.wait(lambda:page.frame is not None)
+            page.picked(roi)
+            assert page.as_default.isChecked()
+            page.confirm_button.click()
+            assert len(saved)==1 and local_source(self.shell).region==roi
+            again=self.shell.open("window",provider=provider)
+            self.wait(lambda:again.frame is not None)
+            assert again.roi.value()==roi and again.scope.currentIndex()==1
+            self.shell.back()
+            set_default(self.shell,None)
+            assert local_source(self.shell) is None
+            self.shell.bar.undo.click()
+            assert local_source(self.shell).region==roi
+            self.shell.bar.undo.click()
+            assert local_source(self.shell) is None
+        self.shell.capture_source=None
+        self.window._refresh_window_binding_status()
+        assert self.template.save(str(self.path))
+        print("PASS scoped capture: excluded, included, temporary, coordinates, inheritance, refresh, undo",flush=True)
 
     def scenes(self):
         from mainapp.script_engine import scenes
@@ -702,6 +793,15 @@ class Case:
             defaults.append(rec.key)
         library=rec.library
         library.change(rec.key,protect=True)
+        sandbox=self.shell.open("recognition")
+        sandbox.history.click()
+        pick=self.shell.pages.currentWidget()
+        self.wait(lambda:bool(pick.key) and pick.transport.loaded is not None)
+        pick.export.click()
+        self.check()
+        assert self.shell.pages.currentWidget() is sandbox and "历史画面" in sandbox.frame.source
+        assert sandbox.frame.rect==list(sandbox.bounds) and not sandbox.bound_source
+        sandbox.cancel()
         assert parse("01:15.123")==75123 and parse("5.0")==5000
         self.shell.switch(1)
         self.shell.center.set_active(False)
@@ -1370,7 +1470,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","auxiliary"]
+            cases=["library","properties","vision","capture","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","auxiliary"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

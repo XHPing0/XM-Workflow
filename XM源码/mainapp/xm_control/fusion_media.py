@@ -79,7 +79,7 @@ class Transport(QObject):
         self.times=[]
         self.started=None
         self.wanted=self.loaded=None
-        self.raw=None
+        self.raw=self.meta=None
 
     def reset(self):
         self.serial+=1
@@ -88,7 +88,7 @@ class Transport(QObject):
         self.times=[]
         self.first=self.last=self.position=0.
         self.wanted=self.loaded=None
-        self.raw=None
+        self.raw=self.meta=None
         self.view.set_image(None)
         self.view.setToolTip("")
 
@@ -167,13 +167,14 @@ class Transport(QObject):
             if serial==self.serial and (self.wanted==stamp or self.started is not None):
                 self.loaded=stamp
                 if error:
-                    self.view.empty="当前帧不可用"
+                    self.raw=self.meta=None
+                    self.view.empty="当前画面不可用"
                     self.view.set_image(None)
                     self.view.setToolTip(error)
                 else:
-                    self.raw,meta=result
+                    self.raw,self.meta=result
                     self.view.set_image(self.raw)
-                    self.view.setToolTip("取帧时间 "+clock(meta["actual_ms"])+"  ·  点击播放或暂停")
+                    self.view.setToolTip("画面时间 "+clock(self.meta["actual_ms"])+"  ·  点击播放或暂停")
             self.decode()
         self.reader.submit(load_picture,done,self.library,self.key,stamp)
 

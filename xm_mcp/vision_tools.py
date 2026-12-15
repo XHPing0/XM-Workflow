@@ -49,7 +49,7 @@ def xm_list_windows(query: str = "", limit: int = 50) -> dict[str, Any]:
 
 def xm_bind_window(window_id: str) -> dict[str, Any]:
     """锁定一个枚举结果，返回 target_id 和可合入卡片 params 的 binding。切换清空旧画面与示范。
-    不激活窗口，不改工作流。客户区物理像素从左上角开始，矩形为 [x,y,宽,高]。
+    capture_default 可显式合入工作流 settings，xm_capture.region 为默认区域。仅绑定不修改工作流。客户区物理像素从左上角开始，矩形为 [x,y,宽,高]。
     """
     return _call("bind", window_id=window_id)
 
@@ -148,7 +148,9 @@ def xm_optimize_node(name: str, revision: str, node_id: int, target_id: str, sam
     ids = [s.frame_id for s in samples + validation]
     if len(validation) > 8 or len(ids) != len(set(ids)):
         raise ValueError("复验图最多 8 张，且不能重复使用同一画面。")
-    kind, params = node["type"], node["params"]
+    from mainapp.script_engine.capture_profile import resolve
+    kind=node["type"]
+    params=resolve(kind,node["params"],doc.graph.get("settings",{}))
     tuning = xm_tune_card(target_id, kind, params, samples, candidates)
     changes = tuning["recommended_changes"]
     result = {"name": name, "revision": revision, "node_id": node_id, "tuning": tuning, "validation": [],

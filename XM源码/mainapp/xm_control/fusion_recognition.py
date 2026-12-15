@@ -1,4 +1,5 @@
-"""Image, text and color comparisons over one frozen local frame."""
+"""Visual editor for a frozen test sample and explicitly requested live comparisons."""
+from dataclasses import replace
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import QWidget, QSlider, QMenu
 
 from . import frames
 from .probe import Probe
+from mainapp.script_engine import capture_profile as profiles
 from .fusion_capture import Job, Region, local_source, load_frame
 from .fusion_kit import (Board, Segments, Switch, ImageView, ACCENT, MUTED, GREEN, RED, INK,
                          guarded, icon, label_icon, line_edit, integer, select, recolor, ellipsis)
@@ -18,6 +20,30 @@ from .fusion_diagram import picture
 from .documents import fingerprint
 
 KINDS = ("图片","OCR","颜色")
+
+
+class FrameView(ImageView):
+    """Paint a crop, keep overlays and every pointer event in client coordinates."""
+    origin=(0,0)
+
+    def local(self,pos,clamp=False):
+        point=super().local(pos,clamp)
+        if point is not None:
+            return (point[0]+self.origin[0],point[1]+self.origin[1])
+
+    def display_rect(self,box):
+        x,y,w,h=box
+        return super().display_rect((x-self.origin[0],y-self.origin[1],w,h))
+
+    def show_frame(self,frame,area):
+        self.origin=tuple(area[:2])
+        self.set_image(frame.image if tuple(area)==tuple(frame.rect) else frame.crop(area))
+
+
+def limited(frame,bounds):
+    if tuple(bounds)==tuple(frame.rect):
+        return frame
+    return replace(frame,image=frame.crop(bounds),rect=list(bounds))
 
 
 def parse_rect(p):
@@ -35,7 +61,8 @@ def run_probe(probe, frame, kind, params, crop, threshold):
         # A preview crop belongs to the local draft until the user applies it.
         with TemporaryDirectory(prefix="xm-match-") as temp:
             local=Path(temp)
-            desc,raw=frames.crop_template(frame,crop,"测试模板",threshold)
+            sample,rect=crop
+            desc,raw=frames.crop_template(sample,rect,"测试模板",threshold)
             candidate=frames.save_template(local,desc,raw)["template"]
             params["图片列表"]=[candidate]
             return Probe(local).test(frame,kind,params,annotate=False)
@@ -65,6 +92,10 @@ class RecognitionPage(Draft):
         self.editing=False
         self.action_mode=""
         self.bound_source=None
+        self.bounds=()
+        self.temporary=False
+        self.continuous=QTimer(self,interval=600)
+        self.continuous.timeout.connect(self.repeat)
         self.roi_changed=set()
         self.applied=False
         self.image_values={}
@@ -73,25 +104,33 @@ class RecognitionPage(Draft):
         top=self.surface(14,26,1644,73)
         self.action(top," 返回",self.shell.back,14,9,145,53,"left","plain",21)
         self.divider(top,178,20,1,30)
-        self.title(top,"识别测试",215,7,221,56,22)
+        self.title(top,"识别测试",195,7,215,56,22)
         self.tabs=self.area(Segments(top,[" 图片识别"," OCR"," 颜色识别"],KINDS.index(self.kind)),513,6,640,59)
         for i,glyph in enumerate(("image","ocr","palette")):
             self.tabs.controls[i].setIcon(icon(glyph,ACCENT if KINDS[i]==self.kind else INK,26))
         self.tabs.changed.connect(self.tab)
-        self.test=self.action(top," 测试一帧",self.compare,1443,10,190,52,"crosshair","primary",21,size=25)
+        self.auto=self.action(top,"连续测试",self.live,1262,10,151,52,"play","outline",18)
+        self.auto.setCheckable(True)
+        self.auto.setToolTip("从所选窗口反复获取新画面并测试，离开此页自动停止")
+        self.test=self.action(top," 测试当前画面",self.compare,1425,10,206,52,"crosshair","primary",19,size=22)
 
         view=self.surface(12,127,1129,721,True)
-        self.title(view,"测试画面",29,15,183,48,22)
-        self.source=self.action(view,"选择窗口",self.bind,212,18,164,42,"monitor","plain",18)
-        self.action(view,"本地图片",self.open_file,386,18,141,42,"folder","plain",17)
-        self.fetch=self.action(view,"取新帧",self.capture,537,18,138,42,"camera","plain",17)
-        self.paint=self.area(Segments(view,["原图","标注"],1),708,18,183,42)
+        self.source=self.action(view,"选择测试窗口",self.bind,21,14,193,42,"monitor","outline",17)
+        self.file=self.action(view,"导入测试图片",self.open_file,226,14,187,42,"folder","plain",17)
+        self.history=self.action(view,"历史画面",self.history_frame,426,14,151,42,"history","plain",17)
+        self.fetch=self.action(view,"刷新画面",self.capture,592,14,151,42,"refresh","plain",17)
+        self.fetch.setToolTip("重新获取当前窗口画面，保留识别参数")
+        self.paint=self.area(Segments(view,["原图","标注"],1),760,14,180,42)
         self.paint.changed.connect(self.annotate)
-        self.divider(view,922,18,1,43)
-        self.zoom=self.area(select(view,[("100%",1.),("125%",1.25),("150%",1.5),("200%",2.)]),
-                            951,18,151,42,18)
+        self.zoom=self.area(select(view,[("适应",1.),("125%",1.25),("150%",1.5),("200%",2.)]),
+                            953,14,151,42,17)
         self.zoom.currentIndexChanged.connect(self.scale_view)
-        self.image=self.area(ImageView(view,"选择窗口后取一帧，或打开本地图片进行测试"),20,89,1091,536)
+        self.context=self.title(view,"选择测试画面，不会改变工作流绑定",24,64,792,42,17,False,MUTED)
+        self.viewport=self.area(Segments(view,["捕获区域","完整窗口"]),827,64,277,42)
+        self.viewport.setToolTip("仅切换查看范围，测试仍限于捕获区域")
+        self.viewport.changed.connect(self.redraw)
+        self.viewport.hide()
+        self.image=self.area(FrameView(view,"选择测试窗口、导入图片或使用历史画面"),20,118,1091,507)
         self.image.picked.connect(self.picked)
         self.image.clicked.connect(self.point)
         self.divider(view,20,638,1090)
@@ -106,8 +145,7 @@ class RecognitionPage(Draft):
 
         box=self.surface(1156,127,505,721,True)
         self.title(box,"识别参数",26,9,183,49,24)
-        self.advanced_button=self.action(box,"高级设置",self.advanced,343,14,133,40,"settings","plain",16)
-        self.advanced_button.setVisible(node is not None)
+        self.title(box,"仅测试，应用后更新卡片" if node else "仅用于本次测试",242,14,242,40,16,False,MUTED)
         self.sections=[]
         for _ in KINDS:
             area=self.area(QWidget(box),14,70,481,202)
@@ -117,13 +155,13 @@ class RecognitionPage(Draft):
         photo,chars,color=self.sections
         self.thumbnail=self.area(ImageView(photo,"框选模板"),12,15,288,118)
         self.action(photo," 重新截取",lambda:self.pick("template"),317,43,154,55,"crop","outline",19)
-        self.title(photo,"识别引擎",12,154,118,42,19,False)
+        self.title(photo,"当前模板",12,154,118,42,19,False)
         self.template_list=self.area(select(photo,["模板匹配"]),135,154,336,42,18)
         self.template_list.currentIndexChanged.connect(self.select_template)
         self.title(chars,"操作模式",12,6,121,46,19,False)
         self.ocr_mode=self.area(select(chars,["判断结果","提取文字"]),135,6,336,45,18)
         self.title(chars,"判断方式",12,72,121,46,19,False)
-        self.ocr_judge=self.area(select(chars,["等于","包含","不等于","不包含"]),135,72,336,45,18)
+        self.ocr_judge=self.area(select(chars,["等于","包含","大于","小于","大于等于","小于等于"]),135,72,336,45,18)
         self.title(chars,"识别文本",12,139,121,46,19,False)
         self.ocr_text=self.area(line_edit(chars,"要匹配的文字"),135,139,336,45,18)
         self.title(color,"取色位置",12,6,121,46,19,False)
@@ -133,7 +171,7 @@ class RecognitionPage(Draft):
         self.title(color,"RGB 容差",12,139,121,46,19,False)
         self.tolerance=[self.area(integer(color,0,0,255),135+114*i,139,107,45,17) for i in range(3)]
         self.title(box,"识别范围",26,289,119,43,19,False)
-        self.scope=self.area(select(box,["自定义区域","完整画面","框选区域","按点取色"]),149,289,336,43,18)
+        self.scope=self.area(select(box,["自定义区域","跟随捕获区域","在画面中框选","按点取色"]),149,289,336,43,18)
         self.scope.activated.connect(self.scope_action)
         for i,k in enumerate("XYWH"):
             self.title(box,k,28+121*i,347,48,32,18,False)
@@ -161,17 +199,17 @@ class RecognitionPage(Draft):
         with QSignalBlocker(self.template_list):
             self.template_list.clear()
             for i,t in enumerate(self.templates):
-                self.template_list.addItem("模板匹配" if len(self.templates)==1 else
-                                           f"{i+1}　{Inspector.parts(t)[0]}",i)
+                self.template_list.addItem(f"{i+1}　{Inspector.parts(t)[0]}",i)
             if not self.templates:
-                self.template_list.addItem("模板匹配",0)
+                self.template_list.addItem("新模板" if self.crops else "请先截取模板",0)
             self.template_list.setCurrentIndex(self.selection)
 
     def select_template(self,index):
         self.selection=index
         self.editing=True
         if index in self.crops:
-            self.thumbnail.set_image(self.frame.crop(self.crops[index]))
+            sample,box=self.crops[index]
+            self.thumbnail.set_image(sample.crop(box))
         else:
             t=self.templates[index:index+1]
             pix=picture(self.controls.root,{"params":{"图片列表":t}})
@@ -207,9 +245,10 @@ class RecognitionPage(Draft):
         self.reverse.setChecked(bool(params.get("反向判断",False)))
         self.save.setEnabled(self.node is not None and self.kind==self.base_kind)
         self.save.setToolTip("仅能应用到当前同类型卡片" if not self.save.isEnabled() else "保存参数到当前卡片")
-        region=parse_rect(params)
-        self.scope.setCurrentIndex(0 if region else (3 if self.kind=="颜色" else 1))
-        self.roi.set(region or (self.frame.rect if self.frame else (0,0,1,1)))
+        which=profiles.scope(self.kind,params)
+        region=parse_rect(params) if which=="自定义区域" else None
+        self.scope.setCurrentIndex(0 if region else (3 if which=="按点取色" else 1))
+        self.roi.set(region or self.bounds or (0,0,1,1))
         if self.kind=="图片":
             self.select_template(self.selection)
         elif self.kind=="OCR":
@@ -227,6 +266,8 @@ class RecognitionPage(Draft):
         self.editing=False
         self.action_mode=""
         self.image.selecting=False
+        self.image.unsetCursor()
+        self.sync_scope()
         self.invalidate()
 
     def invalidate(self):
@@ -250,6 +291,7 @@ class RecognitionPage(Draft):
     def change_roi(self,*_):
         self.roi_changed.add(self.kind)
         self.scope.setCurrentIndex(0)
+        self.sync_scope()
         self.changed()
         self.image.boxes=[(self.roi.value(),"",ACCENT)]
         self.image.update()
@@ -260,8 +302,21 @@ class RecognitionPage(Draft):
             p["反向判断"]=self.reverse.isChecked()
         if self.scope.currentIndex()==3 and self.kind=="颜色":
             p.pop("识别范围",None)
+            p["范围来源"]="按点取色"
         elif self.frame or self.kind in self.roi_changed or parse_rect(p):
-            p["识别范围"]=",".join(map(str,self.roi.value()))
+            follow=self.scope.currentIndex()==1 and not self.temporary
+            if not testing and follow and self.bound_source and profiles.target(p,self.host.scene.workflow_settings):
+                p.pop("识别范围",None)
+                p["范围来源"]="跟随捕获"
+            else:
+                p["识别范围"]=",".join(map(str,self.roi.value()))
+                p["范围来源"]="自定义区域" if not follow else "跟随捕获"
+            if self.kind in self.roi_changed and self.frame:
+                if self.kind=="OCR":
+                    p["使用传入参数"]=False
+                if self.kind=="图片":
+                    p["识别范围坐标系"]="客户区"
+                    p.pop("图片范围坐标系",None)
         if self.kind=="OCR":
             p.update(操作模式=self.ocr_mode.currentText(),判断模式=self.ocr_judge.currentText(),
                      识别文本=self.ocr_text.text() if self.ocr_mode.currentIndex()==0 else "")
@@ -277,52 +332,125 @@ class RecognitionPage(Draft):
             p["图片列表"]=items[self.selection:self.selection+1] if testing else items
         return p
 
+    def default_source(self):
+        try:
+            return local_source(self.shell,self.original if self.node else None)
+        except (ValueError,TypeError,OSError,KeyError,AttributeError) as exc:
+            self.error(str(exc))
+            return None
+
     def bind(self):
-        if not self.crops:
-            self.shell.open("window",receiver=self.set_frame)
-        else:
-            self.info("请先应用或取消本次截取的模板")
+        self.stop()
+        self.shell.open("window",receiver=self.use_sample,initial=self.bound_source or self.default_source())
+
+    def use_sample(self,frame,source):
+        self.set_frame(frame,source,replace_range=True,temporary=True)
 
     def open_file(self):
-        if self.crops:
-            return self.info("请先应用或取消本次截取的模板")
+        self.stop()
         frame=guarded(self,lambda:load_frame(self))
         if frame:
-            self.set_frame(frame)
+            self.set_frame(frame,replace_range=True,temporary=True)
+
+    def history_frame(self):
+        self.stop()
+        self.shell.open("history",receiver=self.import_history)
+
+    def import_history(self,image,meta):
+        area=profiles.rectangle(meta["rect"])
+        w,h=area[2:]
+        if w*h>16777216 or image.isNull():
+            raise ValueError("历史画面尺寸无效，请重新选择")
+        label=f"历史画面 · {meta['actual_ms']/1000:.2f} 秒"
+        if (image.width(),image.height())!=(w,h):
+            image=image.scaled(w,h,Qt.IgnoreAspectRatio,Qt.SmoothTransformation)
+            label+=" · 已还原尺寸"
+        frame=frames.Frame(image.convertToFormat(QImage.Format_RGBA8888),list(area),label)
+        self.set_frame(frame,replace_range=True,temporary=True)
+
+    def stop(self):
+        self.auto.setChecked(False)
+        self.continuous.stop()
+        self.auto.setText("连续测试")
+
+    def live(self):
+        if not self.auto.isChecked():
+            return self.stop()
+        if not self.bound_source and (self.frame or not self.default_source()):
+            self.stop()
+            return self.info("连续测试需要窗口画面，请先选择测试窗口")
+        self.auto.setText("停止测试")
+        self.continuous.start()
+        self.repeat()
+
+    def repeat(self):
+        if not self.work.future and self.continuous.isActive() and self.isVisible():
+            self.capture(True)
 
     def capture(self,then_test=False):
-        if self.crops:
-            return self.info("请先应用或取消本次截取的模板")
-        source=local_source(self.shell)
+        if self.work.future:
+            return
+        source=self.bound_source or self.default_source()
         if not source:
+            self.stop()
             return self.bind()
         def done(frame,error):
             self.busy(False)
             if error:
                 return self.error(error)
-            self.set_frame(frame,source)
+            self.set_frame(frame,source,temporary=self.temporary)
             if then_test:
                 self.compare()
         if self.work.submit(source.grab,done):
             self.busy(True)
 
-    def set_frame(self,frame,source=None):
+    def sync_scope(self):
+        for field in self.roi.fields:
+            field.setEnabled(self.scope.currentIndex()==0)
+
+    def set_frame(self,frame,source=None,*,replace_range=False,temporary=None):
         self.invalidate()
+        self.temporary=bool(source) if temporary is None else temporary
         self.bound_source=source
         self.frame=frame
-        self.image.set_image(frame.image)
-        self.source.setToolTip(source.item["title"] if source else frame.source)
-        rect=parse_rect(self.drafts[self.kind])
-        if self.kind not in self.roi_changed and not rect:
-            self.roi.set(source.region if source and source.region else frame.rect)
-            if self.scope.currentIndex()!=3 and self.roi.value()!=tuple(frame.rect):
-                self.scope.setCurrentIndex(0)
+        self.bounds=tuple(frames.box(source.region if source and source.region else None,frame.rect))
+        if replace_range or (self.temporary and temporary is None):
+            self.scope.setCurrentIndex(1)
+            self.roi_changed.add(self.kind)
+            for other in KINDS:
+                if other!=self.kind:
+                    self.drafts[other].pop("识别范围",None)
+                    self.drafts[other].pop("范围来源",None)
+            self.viewport.setIndex(0)
+        if self.scope.currentIndex()!=0:
+            self.roi.set(self.bounds)
+        self.sync_scope()
+        name=source.item["title"] if source else frame.source
+        x,y,w,h=self.bounds
+        self.source.setToolTip(name)
+        ellipsis(self.context,("临时测试 · " if self.temporary else "")+name+f"　{w} × {h}　起点 ({x}, {y})")
+        self.viewport.setVisible(self.bounds!=tuple(frame.rect))
+        if self.bounds==tuple(frame.rect):
+            self.viewport.setIndex(0)
+        self.action_mode=""
+        self.image.selecting=False
+        self.image.unsetCursor()
+        self.redraw()
         if self.scope.currentIndex()!=3:
             try:
-                frames.box(self.roi.value(),frame.rect)
-            except ValueError:
-                self.error("卡片范围超出当前画面，请重新框选或选择完整画面")
+                profiles.rectangle(self.roi.value(),self.bounds)
+            except ValueError as exc:
+                self.error(str(exc))
 
+    def redraw(self,*_):
+        if not self.frame:
+            return
+        self.image.show_frame(self.frame,self.frame.rect if self.viewport.index() else self.bounds)
+        self.annotate()
+
+    def activate(self,visible):
+        if not visible:
+            self.stop()
     def zoom_view(self):
         self.image.zoom=self.zoom.currentData()
         self.image.update()
@@ -332,7 +460,8 @@ class RecognitionPage(Draft):
 
     def pick(self,what):
         if not self.frame:
-            return self.info("请先取一帧或打开本地图片")
+            return self.info("请先选择测试画面")
+        self.stop()
         self.action_mode=what
         self.image.selecting=True
         self.image.setCursor(Qt.CrossCursor)
@@ -341,12 +470,18 @@ class RecognitionPage(Draft):
     def picked(self,box):
         self.image.selecting=False
         self.image.unsetCursor()
+        try:
+            profiles.rectangle(box,self.bounds)
+        except ValueError as exc:
+            self.action_mode=""
+            return self.error(str(exc))
         if self.action_mode=="template":
             try:
                 frames.crop_template(self.frame,box,"模板",self.threshold.value())
             except ValueError as exc:
                 return self.error(str(exc))
-            self.crops[self.selection]=box
+            self.crops[self.selection]=(limited(self.frame,box),box)
+            self.rebuild_choices()
             self.thumbnail.set_image(self.frame.crop(box))
             self.changed()
         else:
@@ -360,28 +495,33 @@ class RecognitionPage(Draft):
             self.scope.setCurrentIndex(0)
             self.pick("region")
         elif i==1 and self.frame:
-            self.roi.set(self.frame.rect)
-            self.roi_changed.add(self.kind)
-            self.changed()
-        else:
-            self.changed()
+            self.roi.set(self.bounds)
+        self.sync_scope()
+        self.roi_changed.add(self.kind)
+        self.changed()
 
     def point(self,pt):
         if self.kind=="颜色" and self.frame:
+            try:
+                profiles.rectangle((*pt,1,1),self.bounds)
+            except ValueError:
+                return self.error("请在选中的捕获区域内取色")
             self.coordinates.setText(f"{pt[0]},{pt[1]}")
             self.colors.setText(self.frame.rgb(*pt))
             self.scope.setCurrentIndex(3)
+            self.sync_scope()
             self.changed()
             self.image.boxes=[((pt[0]-4,pt[1]-4,8,8),self.colors.text(),ACCENT)]
             self.image.update()
 
     def busy(self,on):
-        for control in (self.test,self.fetch,self.tabs):
+        for control in (self.test,self.fetch,self.tabs,self.source,self.file,self.history):
             control.setEnabled(not on)
-        self.test.setText(" 处理中…" if on else " 测试一帧")
+        self.test.setText(" 处理中…" if on else " 测试当前画面")
         self.save.setEnabled(not on and self.node is not None and self.kind==self.base_kind)
 
     def error(self,reason):
+        self.stop()
         self.invalidate()
         self.state.setText("待调整")
         recolor(self.state,RED)
@@ -403,7 +543,12 @@ class RecognitionPage(Draft):
                 return self.error(error)
             self.present(result)
         crop=self.crops.get(self.selection) if self.kind=="图片" else None
-        if self.work.submit(run_probe,done,self.probe,self.frame,self.kind,self.values(True),
+        if self.scope.currentIndex()!=3:
+            try:
+                profiles.rectangle(self.roi.value(),self.bounds)
+            except ValueError as exc:
+                return self.error(str(exc))
+        if self.work.submit(run_probe,done,self.probe,limited(self.frame,self.bounds),self.kind,self.values(True),
                             crop,self.threshold.value()):
             self.busy(True)
 
@@ -428,7 +573,7 @@ class RecognitionPage(Draft):
         self.annotate()
 
     def annotate(self,*_):
-        boxes=[]
+        boxes=[(self.bounds,"捕获区域",ACCENT)] if self.viewport.index() and self.bounds else []
         if self.paint.index()==1 and self.result:
             for hit in self.result.get("hits",[]):
                 if hit.get("rect"):
@@ -447,12 +592,18 @@ class RecognitionPage(Draft):
             raise ValueError("卡片已变化，请重新打开。")
         p=self.values()
         if self.frame and self.scope.currentIndex()!=3:
-            frames.box(self.roi.value(),self.frame.rect)
+            profiles.rectangle(self.roi.value(),self.bounds)
+        if self.frame and self.scope.currentIndex()==3:
+            profiles.check_points(p.get("坐标"),self.bounds)
+        settings=self.host.scene.workflow_settings
+        if not self.bound_source and p.get("范围来源")=="跟随捕获" and not profiles.target(p,settings):
+            p["范围来源"]="自定义区域"
+        profiles.resolve(self.kind,p,settings)
         if self.kind=="图片":
             if p.get("识别引擎")=="YOLO模型" or p.get("截图模式")=="YOLO模型":
-                raise ValueError("YOLO 卡请在高级设置中编辑。")
-            for i,rect in self.crops.items():
-                desc,raw=frames.crop_template(self.frame,rect,"识别模板",self.image_values.get(i,self.threshold.value()))
+                raise ValueError("请在卡片属性中配置 YOLO 模型。")
+            for i,(sample,rect) in self.crops.items():
+                desc,raw=frames.crop_template(sample,rect,"识别模板",self.image_values.get(i,self.threshold.value()))
                 item=frames.save_template(self.controls.root,desc,raw)["template"]
                 if i<len(p["图片列表"]):
                     p["图片列表"][i]=item
@@ -471,5 +622,6 @@ class RecognitionPage(Draft):
         self.shell.back()
 
     def shutdown(self):
+        self.stop()
         super().shutdown()
         self.work.close()

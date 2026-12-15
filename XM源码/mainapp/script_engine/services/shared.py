@@ -32,15 +32,19 @@ def window_source(item, mode="后台模式", *, capture=None, expected_size=None
         if tuple(now["client_rect"]) != rect or now["dpi"] != dpi:
             raise Unavailable("目标窗口已移动或缩放，旧坐标失效。")
 
+    profile=item.get("xm_capture") or {}
+    backend=profile.get("preferred","") if mode=="后台模式" else ""
+
     def grab(preferred=""):
         if mode == "后台模式":
             try:
-                return targets.grab(item, list(rect[2:]), dpi, preferred=preferred)
+                return targets.grab(item,list(rect[2:]),dpi,preferred=backend or preferred)
             except ValueError as exc:
                 raise Unavailable(str(exc)) from exc
         return _front(capture, rect, item["hwnd"])
 
-    return Source((item["hwnd"], mode), (item["pid"], item["class_name"], item["title"]),
+    key=(item["hwnd"],mode,backend) if backend else (item["hwnd"],mode)
+    return Source(key, (item["pid"], item["class_name"], item["title"]),
                   rect, dpi, "client", grab, check, grab_with_hint=grab if mode == "后台模式" else None)
 
 
@@ -77,9 +81,18 @@ def region(capture, mode, hwnd, x, y, w, h, screen=None, *, defer=False):
     scope = telemetry.active.get()
     if getattr(scope, "round", None) is None:
         scope.round = Round()
-    key = (int(hwnd or 0), mode)
+    params=getattr(getattr(scope,"node",None),"params",{})
+    item=params.get("目标窗口") if params.get("绑定目标窗口") else None
+    profile=item.get("xm_capture") if hasattr(item,"get") and item.get("hwnd")==hwnd else None
+    key=(int(hwnd or 0),mode,profile.get("preferred","") if profile else "")
     if getattr(scope, "source_key", None) != key or getattr(scope, "source_round", None) is not scope.round:
-        scope.source = resolve(mode, key[0], capture)
+        if profile:
+            try:
+                scope.source=window_source(item,mode,capture=capture,expected_size=profile["size"],expected_dpi=profile["dpi"])
+            except (OSError,ValueError) as exc:
+                raise Unavailable(str(exc)) from exc
+        else:
+            scope.source = resolve(mode, key[0], capture)
         scope.source_key, scope.source_round = key, scope.round
     source = scope.source
     frame, hit = scope.round.get(scope.session.framehub, source, getattr(scope, "token", None))
@@ -94,6 +107,12 @@ def region(capture, mode, hwnd, x, y, w, h, screen=None, *, defer=False):
         occluders = occlusion.find_occluders((x + ox, y + oy, w, h), 0)
         if occluders.get("self"):
             raise Unavailable("识别区域被 XM 遮挡，请移开或绑定目标窗口。")
+    if profile:
+        from ..capture_profile import rectangle
+        try:
+            rectangle(roi,profile["region"])
+        except ValueError as exc:
+            raise Unavailable(str(exc)) from exc
     image = frame.crop(roi)
     scope.roi = roi
     if getattr(scope, "snapshot", None) is not frame:

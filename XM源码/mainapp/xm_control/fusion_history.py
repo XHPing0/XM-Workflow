@@ -87,11 +87,11 @@ class RecordRows(ListCards):
 
 
 class HistoryPage(Board):
-    def __init__(self,shell,sid="",key="",event=None):
+    def __init__(self,shell,sid="",key="",event=None,receiver=None):
         super().__init__(shell)
         self.service=self.controls.recordings
         self.library=self.service.library
-        self.sid,self.target,self.event=sid,key,event
+        self.sid,self.target,self.incident=sid,key,event
         self.rows=[]
         self.thumbs={}
         self.key=""
@@ -108,9 +108,10 @@ class HistoryPage(Board):
         self.export_job=Job(self)
         self.delay=QTimer(self,singleShot=True,interval=210)
         self.delay.timeout.connect(self.search)
-        self.action(self,"异常记录" if event else "运行中心",shell.back,20,10,181,53,"left","plain",23,size=28)
+        self.action(self,"识别测试" if receiver else "异常记录" if event else "运行中心",shell.back,20,10,181,53,"left","plain",23,size=28)
         self.divider(self,219,24,1,27)
-        self.title(self,"本地历史",253,10,133,51,23,False)
+        self.receiver=receiver
+        self.title(self,"选择历史画面" if receiver else "本地历史",249,10,142,51,21,False)
         self.usage=self.title(self,"",393,12,135,50,18,False)
         self.progress=self.area(QProgressBar(self),523,31,151,12)
         self.progress.setTextVisible(False)
@@ -173,8 +174,24 @@ class HistoryPage(Board):
         self.audio.setStyleSheet("QCheckBox::indicator{width:17px;height:17px;border:2px solid #596075;border-radius:5px;background:white;}QCheckBox::indicator:checked{border:4px solid #5062ff;background:#aeb8ff;}")
         self.demo=self.action(right,"操作示范",self.demonstrate,327,706,173,47,"mic","plain",19)
         self.review=self.action(right,"完整回放",self.full,532,706,162,47,"film","plain",19)
-        self.export=self.action(right,"导出片段",self.export_clip,806,705,204,52,"download","primary",22)
+        self.export=self.action(right,"使用此画面" if receiver else "导出片段",self.use_frame if receiver else self.export_clip,
+                                806,705,204,52,"check" if receiver else "download","primary",20)
+        if receiver:
+            for obj in (self.audio,self.demo,self.review,self.more):
+                obj.hide()
+            self.title(right,"拖动时间轴定位画面，再用于离线识别测试",41,706,738,50,18,False,MUTED)
         self.enable(False)
+
+    def use_frame(self):
+        self.transport.pause()
+        t=self.transport
+        if not t.meta or t.raw is None or t.loaded!=t.wanted or t.key!=self.key:
+            return self.info("请等待当前画面加载完成，或选择其他时间点")
+        try:
+            self.receiver(t.raw,t.meta)
+        except (KeyError,ValueError,TypeError) as exc:
+            return self.info(str(exc))
+        self.shell.back()
 
     def resized(self):
         if hasattr(self,"list"):
@@ -226,13 +243,13 @@ class HistoryPage(Board):
     def search(self,*_):
         self.index=0
         self.target=""
-        self.event=None
+        self.incident=None
         self.reload()
 
     def page(self,direction):
         self.index=max(0,self.index+direction*50)
         self.target=""
-        self.event=None
+        self.incident=None
         self.reload()
 
     @staticmethod
@@ -252,7 +269,7 @@ class HistoryPage(Board):
         if self.service.library is not self.library:
             self.library=self.service.library
             self.thumbs.clear()
-            self.event=None
+            self.incident=None
             self.target=""
             self.index=0
         self.version+=1
@@ -297,7 +314,7 @@ class HistoryPage(Board):
     def populate(self,rows,target):
         self.rows=rows
         self.thumbs={r["recording_id"]:self.thumbs[r["recording_id"]] for r in rows if r["recording_id"] in self.thumbs}
-        focus=-1 if target and self.event else 0
+        focus=-1 if target and self.incident else 0
         with QSignalBlocker(self.list):
             self.list.clear()
             for i,r in enumerate(rows):
@@ -352,7 +369,7 @@ class HistoryPage(Board):
         with QSignalBlocker(self.protect):
             self.protect.setChecked(row.get("protected",False))
         if not self.key:
-            self.image.empty="未找到异常对应的录制" if self.event else "选择一条录制可预览画面"
+            self.image.empty="未找到异常对应的录制" if self.incident else "选择一条录制可预览画面"
             return
         if row.get("status") not in ("ready","partial"):
             self.image.empty=STATES.get(row.get("status"),"暂不可用")
@@ -360,7 +377,7 @@ class HistoryPage(Board):
         self.image.empty="正在读取时间轴…"
         if self.movie_job.future:
             return
-        event=self.event if self.event and self.event["recording_id"]==self.key else None
+        event=self.incident if self.incident and self.incident["recording_id"]==self.key else None
         def done(out,error):
             if not self.active:
                 return
@@ -426,7 +443,7 @@ class HistoryPage(Board):
         if self.key and self.review.isEnabled():
             self.transport.pause()
             row=self.current()
-            item=self.event if self.event and self.event["recording_id"]==self.key else None
+            item=self.incident if self.incident and self.incident["recording_id"]==self.key else None
             def open_player():
                 player=self.service.get_panel().history.play_recording(self.key)
                 player.seek_event(item or dict(session_id=row["session_id"],t_ms=self.transport.position))
@@ -469,7 +486,7 @@ class HistoryPage(Board):
             self.library.change(key,remove=True)
             self.service.replay.revoke(key)
             self.target=""
-            self.event=None
+            self.incident=None
             if len(self.rows)==1:
                 self.index=max(0,self.index-50)
         except Exception as exc:
@@ -528,7 +545,7 @@ class HistoryPage(Board):
                 self.info("已取消导出" if self.cancel.is_set() else error)
             else:
                 self.info("片段已保存到本地历史，已开启保护")
-                self.event=None
+                self.incident=None
                 self.target=result["export_id"]
                 self.index=0
                 with QSignalBlocker(self.kind):

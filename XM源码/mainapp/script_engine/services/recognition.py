@@ -811,6 +811,9 @@ class RecognitionService:
 
 
         env = env.with_target_window(params)
+        if params.get("绑定目标窗口") and isinstance(params.get("目标窗口"),Mapping) and "xm_capture" in params["目标窗口"]:
+            from ..capture_profile import guard_window
+            guard_window(params,env.bound_hwnd())
         if shared.enabled() and (params.get("绑定目标窗口") or env.target_window) and not env.bound_hwnd():
             raise shared.Unavailable("绑定的窗口已失效，请重新绑定。")
 
@@ -1525,6 +1528,15 @@ class RecognitionService:
             _name, rect_val = rects[0]
             rect_parsed = (int(rect_val.x), int(rect_val.y),
                            int(rect_val.width), int(rect_val.height))
+            capture = params["目标窗口"].get("xm_capture") if params.get("绑定目标窗口") and isinstance(params.get("目标窗口"),Mapping) else None
+            if capture:
+                from ..capture_profile import rectangle
+                try:
+                    if rect_val.space != CoordinateSpace.CLIENT:
+                        raise ValueError("上一步的识别范围必须使用窗口内坐标。")
+                    rectangle(rect_parsed,capture["region"])
+                except ValueError as exc:
+                    raise NodeExecutionError(str(exc)) from exc
         else:
             rect_text = ensure_str(params.get(_afd('JnWbxPqaRdVmakC0'), ""), default="")
             rect_parsed = parse_text_rect(rect_text)

@@ -562,7 +562,16 @@ def compile_workflow(
             node_id=dup,
         ))
 
-    id_to_plan: _afd('O3O6I/gI0zplwLb3XjXFZHcRWw==') = {}
+    from . import capture_profile
+    capture_settings = snapshot.get("settings",{})
+    if not isinstance(capture_settings,Mapping):
+        capture_settings = {}
+    if "capture_default" in capture_settings:
+        try:
+            capture_profile.normalize(capture_settings["capture_default"])
+        except ValueError as exc:
+            issues.append(make_issue("invalid_capture",str(exc)))
+    id_to_plan: 'dict[str, NodePlan]' = {}
     used_types: _afd('O3O6I/gI0zplwIvsSA0=') = {}
     for nid, raw in node_dict.items():
         ntype = _x2584(raw.get(_afd('K2OpMg==')))
@@ -584,7 +593,13 @@ def compile_workflow(
             used_types[ntype] = _afd('O2+pO8oYxjws')
         else:
             used_types[ntype] = nid
-        params = _x8487(raw.get(_afd('L3urNs4I')))
+        params = _x8487(raw.get("params"))
+        try:
+            effective = capture_profile.resolve(ntype, params, capture_settings)
+            if effective is not params:
+                params = _x8487(effective)
+        except ValueError as exc:
+            issues.append(make_issue("invalid_capture", f"卡片 {nid} · {exc}", node_id=nid))
         inputs, outputs = resolve_node_ports(ntype, dict(params))
         plan = NodePlan(
             node_id=nid,

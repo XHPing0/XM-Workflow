@@ -166,6 +166,7 @@ class Watchdog(Input):
 
 
 class RuntimeSettings(Input):
+    capture_default: dict[str,Any] | None = Field(None,description="本工作流默认窗口及捕获区域。用 xm_bind_window 返回的 capture_default，区域为客户区物理像素。编辑时传 null 可取消默认绑定。")
     watchdog: Watchdog = Field(default_factory=Watchdog,description="可选监护规则与受限恢复，默认关闭。")
     triggers: list[Trigger] = Field(default_factory=list,max_length=32)
     monitor_target: MonitorTarget = Field(default_factory=MonitorTarget)

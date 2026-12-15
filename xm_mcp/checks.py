@@ -7,6 +7,11 @@ import re
 import stat
 from functools import cache
 from pathlib import Path
+import sys
+
+_SOURCE=str(Path(__file__).resolve().parents[1]/"XM源码")
+if _SOURCE not in sys.path:
+    sys.path.insert(0,_SOURCE)
 
 _KB = Path(__file__).resolve().parents[1] / "XM卡片知识库"
 _TYPES = {"string": (str,), "integer": (int,), "number": (int, float),
@@ -189,7 +194,16 @@ def _card(kind, p, loc, errors, warnings):
     if not isinstance(kind, str) or kind not in cards:
         errors.append(f"{loc} 未知卡片类型")
         return
-    if not _fields(p, cards[kind], loc, errors):
+    specs=cards[kind]
+    if kind in ("图片","OCR","颜色","鼠标","键盘"):
+        from mainapp.script_engine.capture_profile import WINDOW_MODES, REGION_MODES
+        specs={**specs,"窗口来源":{"type":"string","enum":WINDOW_MODES}}
+        window=specs.get("目标窗口")
+        if window:
+            specs["目标窗口"]={**window,"children":{**window["children"],"xm_capture":"object"}}
+        if kind in ("图片","OCR","颜色"):
+            specs["范围来源"]={"type":"string","enum":REGION_MODES}
+    if not _fields(p, specs, loc, errors):
         return
 
     def require(key):
@@ -305,8 +319,20 @@ def _card(kind, p, loc, errors, warnings):
 def check_params(graph: dict) -> tuple[list[str], list[str]]:
     """Check a structurally validated XM graph. The native compiler checks topology."""
     errors, warnings = [], []
+    from mainapp.script_engine.capture_profile import resolve,normalize
+    settings=graph.get("settings",{})
+    if "capture_default" in settings:
+        try:
+            normalize(settings["capture_default"])
+        except ValueError as exc:
+            errors.append(str(exc))
     for node in graph["nodes"]:
-        _card(node["type"], node["params"], f"节点 {node['id']}（{node['type']}）", errors, warnings)
+        label=f"节点 {node['id']}（{node['type']}）"
+        try:
+            params=resolve(node["type"],node["params"],settings)
+            _card(node["type"],params,label,errors,warnings)
+        except ValueError as exc:
+            errors.append(f"{label} {exc}")
     from mainapp.script_engine.scenes import definitions
     try:
         for key,scene in definitions(graph.get("settings",{})).items():

@@ -83,7 +83,10 @@ class Targets:
         self.size = current["client_rect"][2:]
         self.dpi = current["dpi"]
         self.options.clear()
+        default={**self.binding()["目标窗口"],"xm_capture":dict(size=list(self.size),dpi=self.dpi,
+                preferred="",region=[0,0,*self.size])}
         return {"window": current, "target_id": self.target_id, "binding": self.binding(),
+                "capture_default":default,
                 "space": "客户区物理像素，左上角为 (0,0)，矩形采用 [x,y,宽,高]"}
 
     def binding(self):

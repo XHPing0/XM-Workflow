@@ -174,9 +174,17 @@ class Vision:
                            args["name"], args["threshold"]), args["apply"]
         if operation in ("test", "tune", "benchmark"):
             kind, params = args["card_type"], args["params"]
+            bound=params.get("目标窗口")
+            if (params.get("窗口来源")=="工作流" or params.get("范围来源")=="跟随捕获"
+                    or (isinstance(bound,dict) and "xm_capture" in bound and params.get("绑定目标窗口"))):
+                from mainapp.script_engine.capture_profile import resolve
+                settings=getattr(self.controls.window.scene,"workflow_settings",{})
+                if params.get("绑定目标窗口") and isinstance(bound,dict) and "xm_capture" in bound:
+                    settings={"capture_default":params["目标窗口"]}
+                params=resolve(kind,params,settings)
             if params.get("绑定目标窗口"):
                 selected = params.get("目标窗口", {})
-                if selected.get("hwnd") != self.targets.item["hwnd"] or any(
+                if not isinstance(selected,dict) or selected.get("hwnd") != self.targets.item["hwnd"] or any(
                         selected.get(k) and selected[k] != self.targets.item[k] for k in ("pid", "class_name", "title")):
                     raise ValueError("卡片绑定的目标与截图窗口不一致。")
             if operation == "test":

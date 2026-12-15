@@ -141,6 +141,8 @@ def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]
         from mainapp.script_engine.project import workflow_id
         settings = graph.setdefault("settings",{})
         settings.update(patch.settings.model_dump(exclude_unset=True,exclude_none=True))
+        if "capture_default" in patch.settings.model_fields_set and patch.settings.capture_default is None:
+            settings.pop("capture_default",None)
         settings.setdefault("workflow_id",workflow_id(name,source))
     if patch.scene_changes:
         from mainapp.script_engine import scenes

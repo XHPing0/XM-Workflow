@@ -44,7 +44,7 @@ def create(shell, page, **kwargs):
         return IncidentsPage(shell, **kwargs), 1
     if page == "history":
         from .fusion_history import HistoryPage
-        return HistoryPage(shell, **kwargs), 1
+        return HistoryPage(shell, **kwargs), shell.tab() if kwargs.get("receiver") else 1
     if page == "demo":
         from .fusion_demo import DemoPage
         return DemoPage(shell, **kwargs), 1
