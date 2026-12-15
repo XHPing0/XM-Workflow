@@ -63,6 +63,14 @@ class ProfileTests(TestCase):
             self.assertIs(profile.resolve(kind,p,self.settings),p)
             self.assertEqual(profile.resolve(kind,{"窗口来源":"工作流"},self.settings)["目标窗口"],window())
 
+    def test_members_inherit_without_mutating_source(self):
+        children={"成员":["颜色","OCR"],"成员设置":[{"颜色":"#113355"},{"操作模式":"提取文字"}]}
+        before=deepcopy(children)
+        effective=profile.resolve("组合",children,self.settings)
+        self.assertEqual(children,before)
+        self.assertEqual([row["识别范围"] for row in effective["成员设置"]],["32,24,108,123"]*2)
+        self.assertIs(profile.resolve("组合",children,{}),children)
+
     def test_invalid_window(self):
         for cfg in (window(dpi=True),window(size=[800,0]),window(region=[32,0,800,450]),
                     window(preferred="unknown"),{"pid":1},None):

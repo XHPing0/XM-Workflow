@@ -103,7 +103,7 @@ class MousePage(Draft):
         self.capture=self.area(select(form,["前台模式","后台模式"],values.get("输入模式","前台模式")),
                                219,415,397,41,19)
         self.divider(form,28,484,587)
-        self.action(form," 高级设置",self.advanced,21,491,207,47,"chevron-right","plain",19)
+        self.action(form," 更多属性",self.advanced,21,491,207,47,"chevron-right","plain",19)
         self.details=self.title(form,"",247,491,358,47,16,False,MUTED)
         self.divider(form,28,549,587)
         self.title(wait,"等待画面变化或稳定",32,26,538,42,22)
@@ -115,7 +115,7 @@ class MousePage(Draft):
         self.diagnosis=self.title(test,"",32,92,552,204,19,False,MUTED)
         self.diagnosis.setWordWrap(True)
         self.action(test,"重新检查",self.check,32,313,209,48,"refresh")
-        self.action(test,"打开执行测试设置",self.advanced,258,313,269,48,"settings")
+        self.action(test,"返回卡片属性",self.advanced,258,313,269,48,"settings")
         self.title(test,"执行测试需先应用修改，并在原生测试窗口确认。",32,384,570,52,17,False,MUTED)
         self.action(p,"取消",self.cancel,27,766,284,49)
         self.apply_button=self.action(p,"应用",lambda:guarded(self,self.apply),331,766,285,49,"","primary",21)

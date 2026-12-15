@@ -404,24 +404,35 @@ class FusionShell(QWidget):
         else:
             self.switch({"editor": 0, "run": 1, "center": 1, "tools": 2, "toolbox": 2}[page])
 
-    def edit_card(self, node):
+    def edit_card(self, node, *, member=None, advanced=False):
         if self.host.scene.engine_locked or self.host.scene.nodes.get(node.node_id) is not node:
             self.message("当前卡片不可编辑")
             return
-        route = {"鼠标":"properties","场景":"scenes","调用":"subflows","图片":"recognition","OCR":"recognition","颜色":"recognition"}.get(node.spec.name)
-        if node.spec.name=="录制":
-            from mainapp.script_engine.services.pathfinding import is_pathfinding_card
-            route="routes" if is_pathfinding_card(node.params) else "actions"
-        if route:
-            self.open(route, node=node)
-        else:
-            self.native_edit(node)
-
-    def native_edit(self, node):
-        if self.host.scene.nodes.get(node.node_id) is node and not self.host.scene.engine_locked:
-            self.host.view._open_native_node_editor(node.node_id)
+        if not self.verify_editor():
+            return
+        if self.stack or self.tab()!=0:
+            if not self.switch(0):
+                return
+        if self.host._selected_nodes()!=[node]:
+            self.host.scene.clearSelection()
+            node.setSelected(True)
+        self.editor.refresh()
+        panel=self.editor.inspector
+        if panel.node is node:
+            if member!=panel.member:
+                panel.show_member(member)
+            if advanced and "高级设置" in panel.sections:
+                section=panel.sections["高级设置"]
+                if not section.expanded:
+                    section.toggle()
+                panel.scroll.ensureWidgetVisible(section.button)
+            panel.setFocus(Qt.OtherFocusReason)
+            from .fusion_motion import reveal
+            reveal(panel)
 
     def edit(self, redo):
+        if not self.verify_editor():
+            return
         canvas = history(self.host.scene)
         if not (canvas.redo() if redo else canvas.undo()):
             self.message("暂无可重做的操作" if redo else "暂无可撤销的操作")
@@ -627,4 +638,5 @@ class FusionShell(QWidget):
         self.timeout.stop()
         while self.stack:
             self.drop()
+        self.editor.inspector.shutdown()
         self.center.shutdown()

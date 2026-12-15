@@ -339,6 +339,8 @@ class FusionEditor(QWidget):
         self.view.viewport().installEventFilter(self)
         self.script = None
         self.library = Library(self)
+        width=w.fusion.index.prefs.get("panel_width",0)
+        self.panel_width=width if type(width) is int and 310<=width<=510 else 0
         self.inspector = Inspector(self)
         self.palette = QFrame(self)
         self.palette.setObjectName("palette")
@@ -421,9 +423,12 @@ class FusionEditor(QWidget):
         if node:
             self.inspector.display(node, *self.library.labels.get(node.spec.name, (node.spec.name, "box")))
         else:
-            self.inspector.node = self.inspector.key = None
+            self.inspector.clear()
         if self.inspector.isHidden() == bool(node):
             self.inspector.setVisible(bool(node))
+            if node:
+                from .fusion_motion import reveal
+                reveal(self.inspector,135,.3)
             self.arrange()
         self.zoom.setText(f"  {round(100*self.view._zoom/SCALE_BASE)}%")
 
@@ -493,7 +498,7 @@ class FusionEditor(QWidget):
         width, height = self.width(), self.height()
         expanded = 212 if width<1120 else 240
         left = round(52+(expanded-52)*self.library.width_tween.value)
-        right = max(290,min(380,round(width*.235)))
+        right=min(max(310,width-602),self.panel_width or max(314,min(370,round(width*.25))))
         self.welcome.setGeometry((width+left-420)//2,(height-214)//2,421,194)
         if self.library.parentWidget() is self:
             self.library.setGeometry(12,12,left,height-24)

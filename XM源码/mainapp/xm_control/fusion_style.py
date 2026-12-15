@@ -129,6 +129,7 @@ _PATH = {
     "shield-check":"M12 2L21 6V11Q21 19 12 22Q3 19 3 11V6ZM8 12L11 15L16 9",
     "chevrons-left":"M12 6L6 12L12 18M19 6L13 12L19 18",
     "chevrons-right":"M5 6L11 12L5 18M12 6L18 12L12 18",
+    "up":"M5 15L12 8L19 15",
     "chevron-down":"M5 9L12 16L19 9",
     "chevron-right":"M9 5L16 12L9 19",
     "fast-forward":"M2 5L12 12L2 19ZM12 5L22 12L12 19Z",

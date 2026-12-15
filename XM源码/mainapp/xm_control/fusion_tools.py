@@ -90,7 +90,10 @@ def open_recognition(controls, node=None):
         window = controls.window
         if node.spec.name not in _RECOGNITION or window.scene.nodes.get(node.node_id) is not node:
             raise ValueError("请选择当前工作流里的图片条件、OCR 条件或颜色条件卡片。")
-        window.view._open_node_editor(node.node_id)
+        if getattr(window,"fusion",None):
+            window.fusion.open("recognition",node=node)
+        else:
+            window.view._open_node_editor(node.node_id)
     except (ValueError, RuntimeError) as exc:
         QMessageBox.information(controls.window, "识别测试", str(exc))
 
@@ -455,7 +458,7 @@ class FusionTools(QWidget):
                 if key == "recognition":
                     open_recognition(self.controls, node)
                 elif shell:
-                    shell.edit_card(node)
+                    shell.open(key,node=node)
                 elif key == "routes":
                     from mainapp.zujian.pathfinding_recording import show_pathfinding_recording_editor
                     editor = show_pathfinding_recording_editor(window.view, node)

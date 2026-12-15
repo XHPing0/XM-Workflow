@@ -19,18 +19,28 @@ def outgoing(node):
 def ports_key(node, params):
     if node.spec.name in ("鼠标","键盘"):
         return bool(params.get("post_wait"))
-    if node.spec.name in ("场景","调用"):
-        return params
+    if node.spec.name=="场景":
+        from mainapp.script_engine.scenes import ports
+        return ports(params)
+    if node.spec.name=="调用":
+        from mainapp.script_engine.contracts import result_ports
+        return result_ports(params)
     return None
 
 
 class ParamsEdit(QUndoCommand):
     card_ids = frozenset()
 
-    def __init__(self, scene, node, after, title, settings=None):
+    def __init__(self, scene, node, after, title, settings=None, member_order=None):
         super().__init__(title)
         self.scene,self.node = scene,node
         self.before,self.after = deepcopy(node.params),deepcopy(after)
+        self.member_order=member_order
+        if member_order is not None:
+            removed=set(range(len(node.params.get("成员",[]))))-set(member_order)
+            if any(port.edges and any(name.startswith(f"#{i+1} ") for i in removed)
+                   for name,port in node.inputs+node.outputs):
+                raise ValueError("成员仍有连线，请先断开对应端口。")
         self.ports = ports_key(node,self.before)!=ports_key(node,self.after)
         self.edges = self.edge_signature()
         self.settings = (deepcopy(scene.workflow_settings), deepcopy(settings)) if settings is not None else None
@@ -40,7 +50,7 @@ class ParamsEdit(QUndoCommand):
 
     def valid(self, expected):
         return (not self.scene.engine_locked and self.scene.nodes.get(self.node.node_id) is self.node
-                and self.node.params==expected and (not self.ports or self.edge_signature()==self.edges)
+                and self.node.params==expected and (not (self.ports or self.member_order is not None) or self.edge_signature()==self.edges)
                 and (not self.settings or self.scene.workflow_settings==self.settings[int(expected is self.after)]))
 
     def prepare(self):
@@ -55,8 +65,26 @@ class ParamsEdit(QUndoCommand):
             self.scene.workflow_settings=deepcopy(self.settings[int(values is self.after)])
         self.node.params.clear()
         self.node.params.update(deepcopy(values))
+        if self.node.spec.name in ("组合","顺序") and (self.member_order is not None or
+                any(self.before.get(k)!=self.after.get(k) for k in ("成员","成员显示","成员批注"))):
+            order=self.member_order or []
+            moves=[(i,j) for j,i in enumerate(order) if i is not None]
+            if values is self.before:
+                moves=[(j,i) for i,j in moves]
+            self.node._member_port_map={f"#{i+1} {suffix}":f"#{j+1} {suffix}"
+                                        for i,j in moves for suffix in ("参数","条件")}
+            try:
+                self.node.set_composition_titles(values.get("成员",[]))
+            finally:
+                self.node._member_port_map={}
+            self.node.params.clear()
+            self.node.params.update(deepcopy(values))
+            self.scene.recompute_branch_codes()
+            self.edges=self.edge_signature()
         if self.ports:
             self.node.build_ports()
+        elif self.node.spec.name=="场景":
+            self.node.refresh_output_port_labels()
         if self.settings:
             for other in self.scene.nodes.values():
                 if other.spec.name=="场景":
@@ -72,7 +100,7 @@ class ParamsEdit(QUndoCommand):
         self.restore(self.after)
 
 
-def update_node(shell, node, params, original, title="修改卡片属性", settings=None):
+def update_node(shell, node, params, original, title="修改卡片属性", settings=None, member_order=None):
     scene = shell.host.scene
     if (scene.engine_locked or shell.controls.manager.active_scripts()
             or scene.nodes.get(node.node_id) is not node or node.params != original):
@@ -80,7 +108,7 @@ def update_node(shell, node, params, original, title="修改卡片属性", setti
     if not params.get("post_wait") and original.get("post_wait") and outgoing(node)&{"超时","采集失败"}:
         raise ValueError("请先处理后置等待的超时或采集失败连线。")
     if original != params or settings is not None and scene.workflow_settings != settings:
-        history(scene).stack().push(ParamsEdit(scene,node,params,title,settings))
+        history(scene).stack().push(ParamsEdit(scene,node,params,title,settings,member_order))
 
 
 class Draft(Board):
@@ -120,7 +148,7 @@ class Draft(Board):
         current = self.host.scene.nodes.get(self.node.node_id) is self.node
         self.shell.back()
         if current:
-            self.shell.native_edit(self.node)
+            self.shell.edit_card(self.node,advanced=True)
 
 
 class Detail(Board):

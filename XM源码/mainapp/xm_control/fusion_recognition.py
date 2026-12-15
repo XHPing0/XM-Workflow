@@ -76,7 +76,9 @@ class RecognitionPage(Draft):
             self.workflow,self.node,self.original,self.dirty=None,None,{},False
         else:
             super().__init__(shell,node)
+        from mainapp.script_engine.services.recognition import _xa112
         self.base_kind=node.spec.name if node else "图片"
+        self.yolo=self.base_kind=="图片" and _xa112(self.original)=="YOLO模型"
         self.kind=self.base_kind
         self.drafts={k:{} for k in KINDS}
         self.drafts[self.kind]=deepcopy(self.original)
@@ -86,7 +88,7 @@ class RecognitionPage(Draft):
         self.templates=deepcopy(self.original.get("图片列表") or [])
         self.selection=0
         self.crops={}
-        self.probe=Probe(self.controls.root)
+        self.probe=Probe(self.controls.root,local_model_dir=self.controls.root/(self.workflow or ''))
         self.work=Job(self)
         self.version=0
         self.editing=False
@@ -154,8 +156,8 @@ class RecognitionPage(Draft):
             self.sections.append(area)
         photo,chars,color=self.sections
         self.thumbnail=self.area(ImageView(photo,"框选模板"),12,15,288,118)
-        self.action(photo," 重新截取",lambda:self.pick("template"),317,43,154,55,"crop","outline",19)
-        self.title(photo,"当前模板",12,154,118,42,19,False)
+        self.retake=self.action(photo,"重新截取",lambda:self.pick("template"),317,43,154,55,"crop","outline",19)
+        self.template_title=self.title(photo,"当前模板",12,154,118,42,19,False)
         self.template_list=self.area(select(photo,["模板匹配"]),135,154,336,42,18)
         self.template_list.currentIndexChanged.connect(self.select_template)
         self.title(chars,"操作模式",12,6,121,46,19,False)
@@ -193,6 +195,9 @@ class RecognitionPage(Draft):
                        *(o.valueChanged for o in self.tolerance)):
             signal.connect(self.changed)
         self.rebuild_choices()
+        if self.yolo:
+            for item in (self.retake,self.template_list,self.template_title):
+                item.hide()
         self.tab(KINDS.index(self.kind),first=True)
 
     def rebuild_choices(self):
@@ -207,6 +212,12 @@ class RecognitionPage(Draft):
     def select_template(self,index):
         self.selection=index
         self.editing=True
+        if self.yolo:
+            self.thumbnail.empty=str(self.original.get("YOLO模型") or "请先在卡片属性选择模型")
+            self.thumbnail.update()
+            self.editing=False
+            self.invalidate()
+            return
         if index in self.crops:
             sample,box=self.crops[index]
             self.thumbnail.set_image(sample.crop(box))
@@ -236,10 +247,12 @@ class RecognitionPage(Draft):
             area.setVisible(i==index)
             self.tabs.controls[i].setIcon(icon(("image","ocr","palette")[i],ACCENT if i==index else INK,26))
         for obj in (self.caption,self.percent,self.threshold):
-            obj.setVisible(index==0)
-        self.note.setVisible(index!=0)
+            obj.setVisible(index==0 and not self.yolo)
+        self.note.setVisible(index!=0 or self.yolo)
         self.note.setText("点击画面取色。单点颜色与区域搜索分别使用真实画面像素。" if index==2 else
                           "识别结果会显示在这里。OCR 的返回坐标为识别范围中心。")
+        if index==0 and self.yolo:
+            self.note.setText('使用卡片中的 YOLO 模型和类别，置信度 '+str(self.original.get('YOLO置信度',25))+'%')
         self.scope.model().item(3).setEnabled(self.kind=="颜色")
         params=self.drafts[self.kind]
         self.reverse.setChecked(bool(params.get("反向判断",False)))
@@ -324,7 +337,7 @@ class RecognitionPage(Draft):
             p.update(坐标=self.coordinates.text(),颜色=self.colors.text())
             for i,k in enumerate("RGB"):
                 p[k+"容差"]=self.tolerance[i].value()
-        else:
+        elif not self.yolo:
             items=deepcopy(self.templates)
             for i,v in self.image_values.items():
                 if i<len(items):
@@ -599,9 +612,7 @@ class RecognitionPage(Draft):
         if not self.bound_source and p.get("范围来源")=="跟随捕获" and not profiles.target(p,settings):
             p["范围来源"]="自定义区域"
         profiles.resolve(self.kind,p,settings)
-        if self.kind=="图片":
-            if p.get("识别引擎")=="YOLO模型" or p.get("截图模式")=="YOLO模型":
-                raise ValueError("请在卡片属性中配置 YOLO 模型。")
+        if self.kind=="图片" and not self.yolo:
             for i,(sample,rect) in self.crops.items():
                 desc,raw=frames.crop_template(sample,rect,"识别模板",self.image_values.get(i,self.threshold.value()))
                 item=frames.save_template(self.controls.root,desc,raw)["template"]

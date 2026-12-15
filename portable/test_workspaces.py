@@ -180,6 +180,8 @@ class Case:
         mouse.setSelected(True)
         QTest.qWait(120)
         w.view._open_node_editor(3)
+        assert shell.page_id()=="editor" and shell.editor.inspector.node is mouse
+        shell.editor.inspector.controls["workspace"].click()
         page=shell.pages.currentWidget()
         assert shell.page_id()=="properties"
         self.snap(4)
@@ -187,7 +189,7 @@ class Case:
         page.cancel()
         assert mouse.params["按键"]=="左键" and w.view.parent() is shell.editor
         mouse.params.update({"X轴偏移最小值":-4,"X轴偏移最大值":13})
-        w.view._open_node_editor(3)
+        shell.open("properties",node=mouse)
         page=shell.pages.currentWidget()
         assert page.offsets[0].text()=="-4 ~ 13 px"
         page.key.controls[2].click()
@@ -406,7 +408,9 @@ class Case:
         values=[dict(branch_id=k,scene_id=k,priority=100-20*i,confirm_frames=[1,2,2,3][i],
                      hold_ms=300 if i==1 else 0,enabled=True) for i,k in enumerate(keys)]
         node=graph.add_node("场景",QPointF(1300,120),self.name,initial_params=dict(candidates=values))
-        self.window.view._open_node_editor(node.node_id)
+        self.shell.edit_card(node)
+        assert self.shell.page_id()=="editor" and self.shell.editor.inspector.node is node
+        self.shell.editor.inspector.controls["workspace"].click()
         page=self.shell.pages.currentWidget()
         assert self.shell.page_id()=="scenes"
         page.table.setCurrentCell(1,0)
@@ -446,7 +450,9 @@ class Case:
         values=dict(workflow_id="child0",inputs={"识别区域":{"var":"目标区域"},"次数上限":3},
                     outputs={"领取数量":"已领取"},results=["无奖励"],timeout_ms=30000)
         node=graph.add_node("调用",QPointF(1650,230),self.name,initial_params=deepcopy(values))
-        self.window.view._open_node_editor(node.node_id)
+        self.shell.edit_card(node)
+        assert self.shell.page_id()=="editor" and self.shell.editor.inspector.node is node
+        self.shell.editor.inspector.controls["workspace"].click()
         page=self.shell.pages.currentWidget()
         assert self.shell.page_id()=="subflows" and page.params()["inputs"]==values["inputs"]
         self.snap(8)
@@ -918,7 +924,9 @@ class Case:
         from unittest.mock import Mock
         self.editor()
         node=self.window.scene.add_node("录制",QPointF(1100,280),self.name)
-        self.window.view._open_node_editor(node.node_id)
+        self.shell.edit_card(node)
+        assert self.shell.page_id()=="editor" and self.shell.editor.inspector.node is node
+        self.shell.editor.inspector.controls["workspace"].click()
         assert self.shell.page_id()=="actions"
         p=self.shell.pages.currentWidget()
         actions=[dict(type=t,time_ms=at,x=1060,y=790,button=b,vk=vk) for t,at,b,vk in (
@@ -990,7 +998,9 @@ class Case:
         from PySide6.QtCore import QPointF
         self.editor()
         node=self.window.scene.add_node("录制",QPointF(1430,280),self.name,initial_params={PARAM_KIND:CARD_KIND})
-        self.window.view._open_node_editor(node.node_id)
+        self.shell.edit_card(node)
+        assert self.shell.page_id()=="editor" and self.shell.editor.inspector.node is node
+        self.shell.editor.inspector.controls["workspace"].click()
         assert self.shell.page_id()=="routes"
         p=self.shell.pages.currentWidget()
         terrain=texture(self.atlas,"18-Routes.png",QRect(18,233,590,354))
@@ -1044,6 +1054,8 @@ class Case:
         assert rd.marks[0]["label"]=="村口" and len(rd.marks)==3
         assert node.params["寻路录制路径"]==str(route_dir/"路网.pfz")
         self.shell.edit_card(node)
+        assert self.shell.page_id()=="editor" and self.shell.editor.inspector.node is node
+        self.shell.editor.inspector.controls["workspace"].click()
         p=self.shell.pages.currentWidget()
         assert p.editor._points[0]==first and p.editor.names[first]=="村口"
         assert p.editor._obstacle.any()
@@ -1345,6 +1357,160 @@ class Case:
         assert self.shell.page_id()=="tools"
         self.editor()
 
+    def inline(self):
+        from PySide6.QtCore import QPointF
+        from PySide6.QtWidgets import QPushButton
+        from mainapp import ui
+        from mainapp.xm_control.frames import Frame
+        from mainapp.xm_control.fusion_capture import Source,set_default
+        from mainapp.script_engine import capture_profile as profiles
+        self.editor()
+        s,w=self.shell,self.window
+        w.on_save()
+        name="内联编辑验证"
+        graph=sample_graph(self.path,name)
+        graph.setdefault("settings",{}).setdefault("contract",{})["results"]=["无奖励","完成"]
+        self.create(name,graph)
+        self.controls.canvas.open(name)
+        QTest.qWait(100)
+        scene=w.scene
+        nodes={n.spec.name:n for n in scene.nodes.values()}
+        fixtures={"组合":{"成员":["OCR","颜色"],"成员设置":[{"识别文本":"甲"},{"颜色":"#334455","坐标":"4,5"}]},
+                  "顺序":{"成员":["延迟","键盘"],"成员设置":[{"时长":7},{"按键":"A"}]},
+                  "颜色":{"坐标":"343,235","颜色":"#AABBCC"},"OCR":{"识别文本":"确认"},
+                  "系统":{"操作类型":"构建计时器","计时时长":2},
+                  "稳定":{"region":[3,4,110,50]},"键盘":{"按键":"F","延迟ms":"4"},
+                  "变化":{"侦测类型":"文字","目标状态":"新状态","基础条件":{"识别文本":"甲"},"目标条件":{"识别文本":"乙"}}}
+        for i,kind in enumerate(ui.NODE_SPECS):
+            if kind not in nodes:
+                nodes[kind]=scene.add_node(kind,QPointF(240*i,800),name,initial_params=fixtures.get(kind,{}))
+        p=s.editor.inspector
+        def select_card(kind):
+            n=nodes[kind]
+            w.view._open_node_editor(n.node_id)
+            self.app.processEvents()
+            self.check()
+            assert s.page_id()=="editor" and p.node is n and p.card_type==kind
+            assert not QApplication.activeModalWidget()
+            return n
+        def exercise(key,fn):
+            n=p.node
+            before=deepcopy(n.params)
+            ctrl=p.controls[key]
+            fn(ctrl)
+            self.app.processEvents()
+            self.check()
+            assert s.page_id()=="editor" and n.params!=before,(n.spec.name,key,before,n.params)
+            after=deepcopy(n.params)
+            s.edit(False)
+            assert n.params==before,(key,n.params,before)
+            s.edit(True)
+            assert n.params==after
+            s.edit(False)
+            assert n.params==before
+
+        changes={"延迟":"延迟模式","中转":"传入参数类型","键盘":"按键类型","鼠标":"执行方式",
+                 "图片":"识别引擎","OCR":"操作模式","颜色":"取色模式","系统":"操作类型","变化":"侦测类型",
+                 "启停":"启停控制","录制":"录制类型","组合":"operator","稳定":"mode","进度":"operation","场景":"on_no_match"}
+        with patch.object(w.view,"_open_native_node_editor",side_effect=AssertionError("unexpected dialog")) as native:
+            for kind in ui.NODE_SPECS:
+                n=select_card(kind)
+                before=deepcopy(n.params)
+                if "高级设置" in p.sections:
+                    p.advanced.click()
+                    assert p.sections["高级设置"].expanded
+                    assert s.page_id()=="editor" and n.params==before
+                if kind in changes:
+                    exercise(changes[kind],lambda control:control.setCurrentIndex((control.currentIndex()+1)%control.count()))
+                elif kind=="调用":
+                    exercise("retries",lambda control:control.setValue(2))
+                elif kind=="返回":
+                    control=p.controls["result"]
+                    if hasattr(control,"currentIndex"):
+                        assert control.count()>=2,(scene.workflow_settings,control.currentText())
+                        exercise("result",lambda field:field.setCurrentIndex((field.currentIndex()+1)%field.count()))
+                    else:
+                        exercise("result",lambda field:(field.setText("完成"),s.verify_editor()))
+                    signature=scene.workflow_settings.pop("contract",None)
+                    p.render()
+                    exercise("result",lambda field:(field.setText("未声明"),s.verify_editor()))
+                    if signature:
+                        scene.workflow_settings["contract"]=signature
+                    p.render()
+                if kind in ("组合","顺序"):
+                    w.view._open_member_editor(n.node_id,0)
+                    self.check()
+                    assert p.member==0 and p.card_type==n.params["成员"][0]
+                    key="识别文本" if kind=="组合" else "时长"
+                    exercise(key,(lambda control:(control.setText("新内容"),s.verify_editor())) if kind=="组合"
+                             else (lambda control:control.setValue(17)))
+                    p.show_member(None)
+                    assert p.card_type==kind
+                    if kind=="顺序":
+                        start=dict(nodes["OCR"].outputs)["参数"]
+                        end=dict(n.inputs)["#1 参数"]
+                        scene.start_connection(start)
+                        assert scene.finish_connection(end),getattr(scene,"_last_connection_reason","")
+                        edge=end.edges[-1]
+                        p.controls["成员0.1"].click()
+                        self.check()
+                        assert edge.end_port.name=="#2 参数" and n.params["成员"][1]=="延迟"
+                        moved=deepcopy(n.params)
+                        p.controls["成员1.0"].click()
+                        assert n.params==moved and edge.end_port.name=="#2 参数"
+                        s.edit(False)
+                        assert n.params==before and edge.end_port.name=="#1 参数"
+                        s.edit(True)
+                        assert n.params==moved and edge.end_port.name=="#2 参数"
+                        s.edit(False)
+                assert n.params==before,(kind,n.params,before)
+                if kind in ("图片","OCR","颜色","键盘","稳定"):
+                    self.snap("Inline-"+kind,small=kind in ("图片","颜色"))
+                    for control in p.findChildren(QPushButton):
+                        if control.isVisibleTo(p):
+                            assert control.x()+control.width()<=control.parentWidget().width()+1,(kind,control.text())
+            native.assert_not_called()
+        source=Source(dict(hwnd=80,pid=44,title="合成窗口",class_name="Demo",process_path="sample.exe"),
+                      [783,357],96,region=(254,58,314,238))
+        frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"合成数据")
+        set_default(s,source.native())
+        with patch.object(Source,"grab",return_value=frame) as grab:
+            n=select_card("图片")
+            p.controls["范围来源"].setCurrentIndex(0)
+            assert "识别范围" not in n.params and profiles.scope("图片",n.params)=="跟随捕获"
+            p.visual.request("template")
+            self.wait(lambda:p.work.future is None)
+            p.visual.picked([315,215,198,64])
+            p.test.click()
+            self.wait(lambda:p.work.future is None,15000)
+            assert p.result and p.result["hit_rect"]==[315,215,198,64],p.visual.feedback.text()
+            assert p.result["point"]==[414,247] and not p.result["external_actions_executed"]
+            assert p.visual.view.origin==(254,58)
+            self.snap("Inline-result")
+            count=grab.call_count
+            p.test.click()
+            self.wait(lambda:p.work.future is None)
+            assert grab.call_count==count+1 and p.result["matched"]
+            n=select_card("颜色")
+            p.visual.request("point")
+            self.wait(lambda:p.work.future is None)
+            p.visual.point((343,235))
+            assert n.params["坐标"]=="343,235" and n.params["颜色"]==frame.rgb(343,235)
+            p.test.click()
+            self.wait(lambda:p.work.future is None)
+            assert p.result["matched"] and p.result["point"]==[343,235]
+            n=select_card("OCR")
+            p.controls["识别文本"].setText("确认新值")
+            w.act_save.trigger()
+            assert n.params["识别文本"]=="确认新值"
+            p.controls["识别文本"].setText("换卡保留")
+            select_card("进度")
+            assert n.params["识别文本"]=="换卡保留"
+        w.on_save()
+        self.controls.canvas.open(self.name)
+        self.editor()
+        print("PASS 18 inline cards, embedded members, immediate comparison, save, undo and redo",flush=True)
+
     def auxiliary(self):
         """Show real secondary forms with capture, driver and device entry points stubbed."""
         from contextlib import ExitStack
@@ -1470,7 +1636,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","capture","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","auxiliary"]
+            cases=["library","properties","vision","capture","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

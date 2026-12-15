@@ -419,6 +419,9 @@ class InputActionService:
         # 没有句柄它照样做全局注入, 会把键鼠发到当前前台窗口(多开时就是另一台)。
         from mainapp.script_engine.services.base import ensure_bound_window
         ensure_bound_window(params, env)
+        if params.get("绑定目标窗口") and isinstance(params.get("目标窗口"),Mapping) and "xm_capture" in params["目标窗口"]:
+            from ..capture_profile import guard_window
+            guard_window(params,env.bound_hwnd())
 
         input_mode = ensure_str(params.get(_afd('YLXRz2ZGagZ0d9p8'), _afd('bYLPz2xTagZ0d9p8')), default=_afd('bYLPz2xTagZ0d9p8'))
         if input_mode == _afd('bYLPz2xTagZ0d9p8'):

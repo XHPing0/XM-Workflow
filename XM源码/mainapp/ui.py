@@ -6554,7 +6554,9 @@ class GraphScene(QGraphicsScene):
                         pass
         except Exception:
             pass
-        if node.spec.name in ("场景","调用") or node.params.get("post_wait"):
+        if node.spec.name in ("组合","顺序") and node.params.get("成员"):
+            node.set_composition_titles(node.params["成员"])
+        elif node.spec.name in ("场景","调用") or node.params.get("post_wait"):
             node.build_ports()
         self.addItem(node)
         if isinstance(initial_params, dict) and initial_params:
@@ -16624,6 +16626,9 @@ class MainWindow(QMainWindow):
             return "", ""
 
     def on_save(self):
+        shell=getattr(self,"fusion",None)
+        if shell is not None and not shell.verify_editor():
+            return
         name = str(self.active_script or "").strip()
         if not name:
             QMessageBox.warning(self, L(_afd('XaDxPWAjjQ==')), L(_afd('U6XJDHEvmd4FcZfNaoE=')))
@@ -16673,6 +16678,9 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, L(_afd('RbrJB2Y4kvM=')), str(e))
 
     def on_save_as(self):
+        shell=getattr(self,"fusion",None)
+        if shell is not None and not shell.verify_editor():
+            return
         old_name = str(self.active_script or "").strip()
         if not old_name:
             QMessageBox.warning(self, L(_afd('XaDxPWAjjQ==')), L(_afd('RbrJEXEmmOICTZbHaJxa/KclmM8wbg==')))
@@ -17958,6 +17966,10 @@ class MainWindow(QMainWindow):
         return action
 
     def closeEvent(self, event):
+        shell=getattr(self,"fusion",None)
+        if shell is not None and not shell.verify_editor():
+            event.ignore()
+            return
         
 
 

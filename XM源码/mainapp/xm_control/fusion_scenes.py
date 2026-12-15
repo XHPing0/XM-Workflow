@@ -100,7 +100,7 @@ class ScenesPage(Draft):
                 obj=integer(right,val,lo,hi," ms" if k=="hold_ms" else "")
                 obj.valueChanged.connect(self.update_row)
             self.fields[k]=self.area(obj,308,389+i*50,190,38,18)
-        self.action(right," 高级设置",self.settings_dialog,24,598,193,52,"chevron-down","plain")
+        self.action(right," 卡片属性",self.advanced,24,598,193,52,"chevron-down","plain")
         self.action(right,"管理场景库",self.library,313,598,182,52,"layers","plain",17)
         self.divider(right,30,682,470)
         self.bound=self.action(right,"",lambda:shell.open("window"),18,689,255,47,"monitor","plain",17)
@@ -346,7 +346,6 @@ class ScenesPage(Draft):
     def options(self):
         menu=QMenu(self)
         menu.addAction("管理本图场景库",self.library)
-        menu.addAction("完整识别设置",self.advanced)
         if self.selected_index>=0 and not self.tabs.index():
             i=self.selected_index
             menu.addAction("上移",lambda:self.move(i,i-1))
@@ -362,26 +361,6 @@ class ScenesPage(Draft):
 
     def branch(self,k):
         self.info(f"{k}　"+("已连接" if k in outgoing(self.node) else "可在画布连接此分支"))
-
-    def settings_dialog(self):
-        dialog=QDialog(self)
-        dialog.setWindowTitle("场景高级设置")
-        layout=QFormLayout(dialog)
-        values={}
-        for k,label in (("poll_ms","轮询间隔"),("timeout_ms","超时"),("cooldown_ms","再触发间隔")):
-            lo,hi,v=scenes.LIMITS[k]
-            values[k]=integer(dialog,self.params.get(k,v),lo,hi," ms")
-            layout.addRow(label,values[k])
-        miss=select(dialog,[("等待匹配","wait"),("走未知画面","unknown")],self.params.get("on_no_match","wait"))
-        layout.addRow("没有匹配",miss)
-        ok=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel)
-        ok.accepted.connect(dialog.accept)
-        ok.rejected.connect(dialog.reject)
-        layout.addRow(ok)
-        if dialog.exec():
-            self.params.update({k:w.value() for k,w in values.items()})
-            self.params["on_no_match"]=miss.currentData()
-            self.changes()
 
     def draft(self):
         if self.settings!=self.host.scene.workflow_settings:

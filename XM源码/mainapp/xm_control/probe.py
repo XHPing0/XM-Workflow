@@ -95,6 +95,10 @@ def _images(root, frame, params, region, cache):
             cache[path] = _load_image(path)
         templates.append({**cache[path], "name": base, "threshold": threshold / 100.0})
     result = image_test._match_templates(frame.crop(region), templates, index=None)
+    return _describe_matches(result,region)
+
+
+def _describe_matches(result,region):
     if result.get("error"):
         raise ValueError("图片识别错误 " + str(result["error"]))
 
@@ -117,7 +121,9 @@ def _images(root, frame, params, region, cache):
 
 
 class Probe:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, local_model_dir=None):
+        # Model resolution is opt-in only on the local inspector, never via external requests.
+        self.local_model_dir=local_model_dir
         self.root = root
         self.ocr = None
 
@@ -153,7 +159,11 @@ class Probe:
         elif kind not in ("图片", "OCR") or not region:
             raise ValueError("仅支持颜色、模板图片或 OCR。图片与 OCR 需要识别范围。")
         elif kind == "图片":
-            data = _images(self.root, frame, params, region, cache if cache is not None else {})
+            if self.local_model_dir is not None and native._xa112(params)=="YOLO模型":
+                env=native.RuntimeEnvironment("图片测试",str(self.local_model_dir))
+                data=_describe_matches(native._yolo_match_region(params,env,frame.crop(region)),region)
+            else:
+                data = _images(self.root, frame, params, region, cache if cache is not None else {})
         else:
             data = self._text(frame, params, region)
         matched = bool(data["raw_match"]) != bool(params.get("反向判断", False))

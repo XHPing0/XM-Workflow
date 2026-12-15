@@ -1,17 +1,15 @@
-"""Live property panel. The document remains authoritative, including for MCP."""
+"""Compact live property forms over the real canvas and its native undo stack."""
 from copy import deepcopy
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPainter, QPainterPath, QPixmap, QUndoCommand
-from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QSlider
+from PySide6.QtCore import Qt,QEvent,QTimer
+from PySide6.QtWidgets import (QFrame,QWidget,QScrollArea,QSizePolicy,QAbstractSpinBox)
+from .fusion_capture import Job
+from .fusion_fields import Form,action,fixed
+from .fusion_kit import (ACCENT,STYLE,MUTED,Spin,ellipsis,text,rule,row_layout,font,icon,shadow)
+from .fusion_motion import reveal
 
-from mainapp.zujian.canvas_undo import history, refresh
-from .frames import safe_template
-from .fusion_style import ACCENT, MUTED, binding, button, font, icon, mcp_text, shadow
 
-
-# Order is intentional. The side panel shows common fields, including false and zero.
-# Native editors own advanced, conditional and nested values.
+# Short summaries are also used on the upstream/downstream diagram.
 FIELDS={
     "启停":"启停控制 启停模式 启停热键 启停按键",
     "中转":"传入参数类型 数据处理方式 范围重塑方式 处理值 时间规则 计算算式 文本前缀 文本后缀",
@@ -79,323 +77,348 @@ def overview(node):
     return tuple(items)
 
 
-class PropertyChange(QUndoCommand):
-    """Modify one native field. Refuse to overwrite edits made in another editor."""
-    def __init__(self, scene, node, field, value):
-        super().__init__("调整" + field)
-        self.scene, self.node, self.field = scene, node, field
-        self.before = (field in node.params, deepcopy(node.params.get(field)))
-        self.after = (True, value)
-        self.card_ids = set()
+class PanelGrip(QWidget):
+    def __init__(self,panel):
+        super().__init__(panel)
+        self.panel=panel
+        self.setCursor(Qt.SizeHorCursor)
+        self.setToolTip("拖动调节属性宽度，双击恢复")
+        self.setAccessibleName("调整属性面板宽度")
+        self.origin=None
 
-    def matches(self, expected):
-        return (not self.scene.engine_locked and self.scene.nodes.get(self.node.node_id) is self.node
-                and (self.field in self.node.params, self.node.params.get(self.field)) == expected)
+    def mousePressEvent(self,event):
+        if event.button()==Qt.LeftButton:
+            self.origin=event.globalPosition().x(),self.panel.width()
 
-    def prepare(self):
-        if not self.matches(self.after):
-            raise ValueError("卡片已被其他操作修改，无法覆盖当前内容。")
+    def mouseMoveEvent(self,event):
+        if self.origin and event.buttons()&Qt.LeftButton:
+            x,width=self.origin
+            self.panel.editor.panel_width=max(310,min(510,round(width+x-event.globalPosition().x())))
+            self.panel.editor.arrange()
 
-    def can_redo(self):
-        return self.matches(self.before)
+    def mouseReleaseEvent(self,event):
+        if self.origin:
+            self.origin=None
+            self.panel.shell.index.remember("panel_width",self.panel.editor.panel_width)
 
-    def apply(self, state):
-        if state[0]:
-            self.node.params[self.field] = deepcopy(state[1])
-        else:
-            self.node.params.pop(self.field, None)
-        self.node._refresh_info_rows()
-        refresh(self.scene)
-
-    def undo(self):
-        self.apply(self.before)
-
-    def redo(self):
-        self.apply(self.after)
-
-
-class TemplateButton(QPushButton):
-    def __init__(self, parent):
-        super().__init__(parent)
-        self.picture = QPixmap()
-        self.setToolTip("编辑图片素材")
-        self.setAccessibleName("编辑图片素材")
-        self.setCursor(Qt.PointingHandCursor)
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
-        path = QPainterPath()
-        path.addRoundedRect(self.rect(), 11, 11)
-        p.setClipPath(path)
-        p.fillRect(self.rect(), "#f1f3f8")
-        if not self.picture.isNull():
-            pix = self.picture.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            p.drawPixmap((self.width()-pix.width())//2, (self.height()-pix.height())//2, pix)
-        else:
-            p.setPen(MUTED)
-            p.setFont(font(17))
-            p.drawText(self.rect(), Qt.AlignCenter, "选择图片素材")
-        p.end()
+    def mouseDoubleClickEvent(self,event):
+        self.origin=None
+        self.panel.editor.panel_width=0
+        self.panel.shell.index.remember("panel_width",0)
+        self.panel.editor.arrange()
 
 
 class Inspector(QFrame):
-    def __init__(self, editor):
+    """One editor per selection with conflict-aware, undoable field changes."""
+    def __init__(self,editor):
         super().__init__(editor)
-        self.editor, self.host = editor, editor.host
-        self.node, self.key = None, None
+        self.editor,self.host=editor,editor.host
+        self.shell=self.host.fusion
+        self.node=self.key=self.member=None
+        self.expected={}
+        self.opened={}
+        self.controls={}
+        self.visual=None
+        self.pending={}
+        self.sections={}
+        self.template_index=0
+        self.locked=self.rendering=self.committing=False
+        self.serial=0
+        self.work=Job(self)
+        self.frame=self.source=self.result=None
         self.setObjectName("xmInspector")
-        self.setStyleSheet("""
-          #xmInspector {background:white;border:1px solid #e0e3eb;border-radius:18px;}
-          #xmInspector QLabel {background:transparent;border:0;color:#141722;padding:0;}
-          #xmInspector QPushButton {background:transparent; color:#151723; border:0;
-              border-radius:10px; padding:0; margin:0;}
-          #xmInspector QPushButton[kind="field"] {background:#f5f6f9;border:1px solid #d3d8e4;
-              text-align:left;padding-left:16px;padding-right:35px;}
-          #xmInspector QPushButton[kind="advanced"] {text-align:left;}
-          #xmInspector QPushButton[kind="test"] {border:1px solid #d1d6e2;}
-          #xmInspector QPushButton:hover {background:#ebeeff;}
-          #xmInspector QLabel[tag="true"] {background:#f3f4f8;color:#555a6b;border-radius:8px;}
-          #xmInspector QLabel[key="true"] {color:#687288;}
-          #xmInspector QLabel[field="true"] {background:#f5f7fb;border-radius:8px;padding:0 9px;}
-          #xmInspector QPushButton#breakpoint:checked {background:#ffebee;color:#bf3445;}
-          #xmInspector QLabel#line {background:#e3e6ef;}
-          #xmInspector QSlider {background:transparent;}
-          #xmInspector QSlider::groove:horizontal {height:7px;background:#e9ebf0;border-radius:3px;}
-          #xmInspector QSlider::sub-page:horizontal {background:#5665ff;border-radius:3px;}
-          #xmInspector QSlider::handle:horizontal {width:24px;background:white;border:1px solid #d1d4de;
-              border-radius:12px;margin:-9px 0;}
-          #xmInspector QPushButton#reverse {background:#d5d7de;border-radius:14px;}
-          #xmInspector QPushButton#reverse:checked {background:#5263ff;}
+        self.setStyleSheet(STYLE.replace("#fusionPage","#xmInspector")+"""
+           #xmInspector {background:white;border:1px solid #dfe4ed;border-radius:15px;}
+           #xmInspector QScrollArea,#xmInspector QWidget#inlineBody {background:white;border:0;}
+           #xmInspector QPushButton {border-radius:8px;padding:0 4px;}
+           #xmInspector QComboBox,#xmInspector QLineEdit,#xmInspector QSpinBox,
+           #xmInspector QPlainTextEdit,#xmInspector QDoubleSpinBox {border-radius:7px;padding:2px 7px;}
+           #xmInspector QPushButton#breakpoint:checked {background:#fff0f1;color:#ba3043;}
+           #xmInspector QSlider::handle:horizontal {width:16px;margin:-6px 0;border-radius:8px;}
         """)
-        shadow(self)
-        self.items = []
-
-        def put(widget, x, y, width, height, size=19, bold=False):
-            widget.setParent(self)
-            self.items.append((widget, x, y, width, height, size, bold))
-            return widget
-
-        def label(text, *args):
-            return put(QLabel(text), *args)
-
-        def action(text, fn, kind, *args, glyph=""):
-            return put(button(text, fn, glyph, kind=kind), *args)
-
-        label("卡片属性", 22, 12, 215, 39, 22, True)
-        self.expand = action("", self.detail, "plain", 310, 9, 44, 42, glyph="arrow-up-right")
-        self.expand.setToolTip("展开卡片与上下游连线")
-        self.expand.setAccessibleName("展开卡片")
-        self.badge = label("", 22, 64, 44, 44)
-        self.badge.setAlignment(Qt.AlignCenter)
-        self.badge.setStyleSheet("QLabel{background:#e4e8ff;border-radius:10px;}")
-        self.title = label("", 80, 59, 273, 35, 21, True)
-        self.kind = label("", 80, 98, 98, 30, 17)
-        self.number = label("", 187, 98, 58, 30, 17)
-        for badge in (self.kind, self.number):
-            badge.setProperty("tag", True)
-            badge.setAlignment(Qt.AlignCenter)
-        offset = len(self.items)
-        self.preview = put(TemplateButton(self), 22, 146, 335, 127)
-        self.preview.clicked.connect(self.edit)
-        label("识别引擎", 22, 289, 168, 32)
-        self.engine = action("", self.edit, "field", 22, 324, 335, 41)
-        label("识别范围", 22, 377, 168, 32)
-        self.region = action("", self.edit, "field", 22, 411, 335, 41, glyph="crop")
-        for y in (334, 421):
-            arrow = label("", 323, y, 22, 22)
-            arrow.setPixmap(icon("chevron-down", MUTED, 19).pixmap(19))
-            arrow.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.caption = label("相似度", 22, 468, 222, 36)
-        self.percent = label("", 265, 468, 92, 36)
-        self.percent.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        self.slider = put(QSlider(Qt.Horizontal), 22, 507, 335, 34)
-        self.slider.setRange(0, 100)
-        self.slider_node = None
-        self.slider.setTracking(False)
-        self.slider.setAccessibleName("首张模板相似度")
-        self.slider.sliderMoved.connect(lambda v: self.percent.setText(f"{v}%"))
-        self.slider.valueChanged.connect(self.adjust)
-        label("反向判断", 22, 553, 160, 35)
-        self.reverse = action("", self.toggle, "plain", 304, 556, 53, 29)
-        self.reverse.setObjectName("reverse")
-        self.reverse.setAccessibleName("反向判断")
-        self.reverse.setCheckable(True)
-        self.knob = QLabel(self.reverse)
-
-        self.knob.setAttribute(Qt.WA_TransparentForMouseEvents)
-        for y in (604, 659):
-            label("", 22, y, 335, 1).setObjectName("line")
-        self.advanced = action(" 高级设置", self.native, "advanced", 22, 610, 335, 44, glyph="chevron-down")
-        self.test = action("  单卡测试", self.single, "test", 22, 678, 335, 44, glyph="crosshair")
-        self.image_controls = [row[0] for row in self.items[offset:]]
-        self.facts = []
-        offset=len(self.items)
-        label("",22,148,335,1).setObjectName("line")
-        for i in range(5):
-            caption=label("",22,168+i*72,121,48,17)
-            caption.setProperty("key",True)
-            field=label("",146,168+i*72,211,48,18)
-            field.setProperty("field",True)
-            field.setTextFormat(Qt.PlainText)
-            self.facts.append((caption,field))
-        self.other = action(" 编辑卡片属性", self.edit, "test", 22, 540, 335, 49, glyph="settings")
-        label("",22,610,335,1).setObjectName("line")
-        self.annotation = action(" 编辑批注",self.editor.note,"advanced",22,624,335,45,glyph="note")
-        self.debug = action(" 设置断点",self.toggle_breakpoint,"advanced",22,679,335,45,glyph="bug")
+        shadow(self,13,3)
+        outer=row_layout(self,0,vertical=True)
+        outer.setContentsMargins(2,3,2,5)
+        top=QWidget(self)
+        head=row_layout(top,4)
+        head.setContentsMargins(12,5,7,3)
+        self.heading=text(top,"卡片属性",16,True)
+        head.addWidget(self.heading)
+        self.number=text(top,"",13,False,MUTED)
+        head.addWidget(self.number)
+        head.addStretch()
+        self.expand=action(top,"",self.detail,"arrow-up-right","plain","查看上下游连线")
+        fixed(self.expand,32)
+        self.close_button=action(top,"",self.unselect,"close","plain","关闭属性面板")
+        fixed(self.close_button,32)
+        head.addWidget(self.expand)
+        head.addWidget(self.close_button)
+        outer.addWidget(top)
+        line=QWidget(self)
+        names=row_layout(line,6)
+        names.setContentsMargins(13,3,13,7)
+        self.badge=text(line)
+        names.addWidget(self.badge)
+        self.title=text(line,"",15,True)
+        self.title.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+        names.addWidget(self.title,1)
+        self.kind=text(line,"",13,False,MUTED)
+        names.addWidget(self.kind)
+        outer.addWidget(line)
+        for i in range(2):
+            divider=rule(self)
+            divider.setFixedHeight(1)
+            outer.addWidget(divider)
+            if not i:
+                self.scroll=QScrollArea(self)
+                self.scroll.setWidgetResizable(True)
+                self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+                outer.addWidget(self.scroll,1)
+        bottom=QWidget(self)
+        actions=row_layout(bottom,6)
+        actions.setContentsMargins(9,6,10,2)
+        self.debug=action(bottom,"断点",self.toggle_breakpoint,"bug","plain","卡片断点在启用编排断点后生效")
         self.debug.setObjectName("breakpoint")
         self.debug.setCheckable(True)
-        self.debug.setToolTip("卡片断点在启用编排断点后生效")
-        self.standard_controls=[row[0] for row in self.items[offset:]]
-        label("", 22, 755, 335, 1).setObjectName("line")
-        self.bound = action("", lambda: self.host.fusion.open("window"), "status", 15, 766, 111, 46, 17)
-        self.mcp = action("", lambda: editor.navigate("mcp"), "status", 132, 766, 188, 46, 17)
-        self.title.setTextFormat(Qt.PlainText)
-        self.hide()
-
-    def resizeEvent(self, event):
-        sx, sy = self.width()/377, min(1.25, self.height()/835)
-        for w, x, y, width, height, px, bold in self.items:
-            w.setGeometry(round(x*sx), round(y*sy), round(width*sx), max(1, round(height*sy)))
-            w.setFont(font(max(14, px*min(sx, sy+.10)), bold))
-        self.position_knob()
-        self.key = None
-
-    def position_knob(self):
-        size = min(24, self.reverse.height()-4)
-        self.reverse.setStyleSheet(f"QPushButton#reverse{{border-radius:{self.reverse.height()//2}px;}}")
-        self.knob.setStyleSheet(f"QLabel{{background:white;border-radius:{size//2}px;}}")
-        self.knob.setGeometry(self.reverse.width()-size-3 if self.reverse.isChecked() else 3,
-                              (self.reverse.height()-size)//2, size, size)
-
-    def current(self):
-        n = self.node
-        return (n is not None and not self.host.scene.engine_locked and n.isSelected()
-                and self.host.scene.nodes.get(n.node_id) is n)
-
-    def change(self, field, value):
-        if self.current() and value != self.node.params.get(field):
-            scene = self.host.scene
-            history(scene).stack().push(PropertyChange(scene, self.node, field, value))
-        self.key = None
-        self.editor.refresh()
-
-    def toggle_breakpoint(self):
-        self.change("调试断点",self.debug.isChecked())
-        if self.debug.isChecked() and self.current():
-            self.editor.controls.manager.fusion_breakpoints=True
-            self.host.fusion.message("已启用编排断点，下一次从编排页运行时生效")
-
-    def toggle(self):
-        self.change("反向判断", self.reverse.isChecked())
+        fixed(self.debug,68)
+        actions.addWidget(self.debug)
+        self.more=action(bottom,"测试工作台",self.workspace,"","outline","打开识别测试，可更换样本、选择历史画面、连续测试")
+        actions.addWidget(self.more,1)
+        self.test=action(bottom,"测试一次",self.single,"play","primary","获取最新画面测试一次，不点击、不执行后续动作")
+        actions.addWidget(self.test,1)
+        self.status=text(bottom,"修改自动应用",13,False,MUTED,Qt.AlignRight|Qt.AlignVCenter)
+        actions.addWidget(self.status,1)
+        outer.addWidget(bottom)
+        self.grip=PanelGrip(self)
+        self.grip.raise_()
 
     @staticmethod
     def parts(template):
-        name = str(template.get("name") or template.get("file_base") or "图片")
-        base, sep, suffix = name.rpartition("-")
-        if sep and suffix.strip().isdecimal() and len(suffix.strip()) <= 4:
-            return base, min(100, int(suffix))
-        return name, 100
+        name=str(template.get("name") or template.get("file_base") or "图片")
+        base,sep,suffix=name.rpartition("-")
+        if sep and suffix.strip().isdecimal() and len(suffix.strip())<=4:
+            return base,min(100,int(suffix))
+        return name,100
 
-    def adjust(self, value):
-        if not self.current() or self.node is not self.slider_node:
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        self.grip.setGeometry(0,42,7,max(12,self.height()-85))
+        if self.node:
+            ellipsis(self.title,self.full_title,max(54,self.width()-self.kind.sizeHint().width()-74))
+        for control in self.findChildren(Spin):
+            control.fit_value()
+
+    def eventFilter(self,watched,event):
+        if event.type()==QEvent.FocusOut and watched in self.pending:
+            self.flush(watched)
+        return super().eventFilter(watched,event)
+
+    def flush(self,field):
+        if self.rendering or self.committing or field not in self.pending:
+            return True
+        return self.pending[field]()
+
+    def finish(self):
+        if self.rendering or self.committing or not self.node:
+            return True
+        for field in tuple(self.pending):
+            if not self.flush(field):
+                return False
+        for control in self.controls.values():
+            if isinstance(control,QAbstractSpinBox) and control.hasFocus():
+                control.interpretText()
+        return True
+
+    def current(self):
+        n=self.node
+        return (n is not None and not self.host.scene.engine_locked and self.host.scene.nodes.get(n.node_id) is n
+                and self.host.active_script==self.workflow and self.expected==n.params)
+
+    def message(self,value):
+        self.shell.message(value)
+
+    def clear(self):
+        if self.node is None:
             return
-        items = deepcopy(self.node.params.get("图片列表") or [])
-        if items and isinstance(items[0], dict):
-            items[0]["name"] = f"{self.parts(items[0])[0]}-{value}"
-            self.change("图片列表", items)
+        self.finish()
+        self.serial+=1
+        self.node=self.key=self.member=None
+        self.pending={}
+        self.controls={}
+        self.expected={}
+        self.frame=self.source=self.result=None
 
-    def native(self):
-        if self.current():
-            self.host.fusion.native_edit(self.node)
-            self.key = None
-            self.editor.refresh()
+    def change(self,values,*,remove=(),rebuild=False,settings=None,member_order=None):
+        if self.rendering or self.committing:
+            return False
+        if not self.current():
+            self.key=None
+            self.message("卡片已更改或正在运行，请重新选择")
+            return False
+        p=deepcopy(self.expected)
+        target=p if self.member is None else p["成员设置"][self.member]
+        target.update(deepcopy(values))
+        for key in remove:
+            target.pop(key,None)
+        if p==self.expected and settings is None:
+            return True
+        self.committing=True
+        try:
+            from .fusion_node import update_node
+            update_node(self.shell,self.node,p,self.expected,settings=settings,member_order=member_order)
+            self.expected=deepcopy(self.node.params)
+        except (KeyError,ValueError,RuntimeError,TypeError) as exc:
+            self.message(str(exc))
+            self.key=None
+            return False
+        finally:
+            self.committing=False
+        self.serial+=1
+        self.result=None
+        if rebuild:
+            self.render()
+        elif self.recognition:
+            self.visual.invalidate()
+        self.shell.bar.refresh()
+        return True
+
+    def toggle_breakpoint(self):
+        if self.member is not None:
+            return
+        if self.change({"调试断点":self.debug.isChecked()}) and self.debug.isChecked():
+            self.editor.controls.manager.fusion_breakpoints=True
+            self.message("已启用编排断点，下一次从编排页运行时生效")
+
+    def unselect(self):
+        if self.finish():
+            self.host.scene.clearSelection()
 
     def detail(self):
-        if self.current():
-            self.host.fusion.open("detail", node=self.node)
-
-    def edit(self):
-        if self.current():
-            self.host.fusion.edit_card(self.node)
-            self.key = None
-            self.editor.refresh()
+        if self.current() and self.finish():
+            self.shell.open("detail",node=self.node)
 
     def single(self):
-        from .fusion_tools import open_recognition
-        if self.current():
-            open_recognition(self.editor.controls, self.node)
-            self.key = None
-            self.editor.refresh()
+        if self.current() and self.finish() and self.recognition:
+            self.visual.request("test")
 
-    @staticmethod
-    def status(widget, text, ready):
-        if text != widget.text():
-            widget.setText(text)
-            color = "#169954" if ready else "#858da2"
-            widget.setStyleSheet(f'QPushButton{{color:{color};}}')
+    def workspace(self):
+        if self.current() and self.finish() and self.member is None:
+            self.shell.open("recognition",node=self.node)
 
-    def display(self, node, title, glyph):
-        self.status(self.bound, "●  已绑定" if binding(self.host) else "●  未绑定", bool(binding(self.host)))
-        state = mcp_text(self.editor.controls)
-        self.status(self.mcp, "●  "+state, "已连接" in state)
-        p = node.params
-        templates = p.get("图片列表") or []
-        template = templates[0] if isinstance(templates, list) and templates and isinstance(templates[0], dict) else {}
-        image = node.spec.name == "图片"
-        locked = bool(self.host.scene.engine_locked)
-        key = (id(node), node._display_name, locked, bool(p.get("调试断点")), str(template.get("saved_path")), str(template.get("name")),
-               len(templates), str(p.get("识别范围")), p.get("识别引擎"), p.get("反向判断"),
-               None if image else overview(node))
-        if self.key == key:
+    def show_member(self,index):
+        if not self.current() or not self.finish():
             return
-        self.key, self.node = key, node
-        self.expand.setVisible(True)
-        self.badge.setPixmap(icon(glyph, ACCENT, 27).pixmap(27))
-        name = node._display_name or title
-        self.title.setToolTip(name)
-        self.title.setText(self.title.fontMetrics().elidedText(name, Qt.ElideRight, max(160, self.title.width())))
-        self.kind.setToolTip(title)
-        self.kind.setText(self.kind.fontMetrics().elidedText(title,Qt.ElideRight,max(44,self.kind.width()-4)))
-        self.number.setText(f"#{node.node_id:02d}")
-        for control in self.image_controls:
-            control.setVisible(image)
-            control.setEnabled(not locked)
-        for control in self.standard_controls:
-            control.setVisible(not image)
-            control.setEnabled(not locked)
-        if not image:
-            for i,(caption,field) in enumerate(self.facts):
-                present=i<len(key[-1])
-                caption.setVisible(present)
-                field.setVisible(present)
-                if present:
-                    k,v=key[-1][i]
-                    for widget,raw,pad in ((caption,k,0),(field,v,19)):
-                        widget.setToolTip(raw)
-                        widget.setText(widget.fontMetrics().elidedText(raw,Qt.ElideRight,max(15,widget.width()-pad)))
-            stop=bool(p.get("调试断点"))
-            self.debug.setChecked(stop)
-            self.debug.setText(" 取消断点" if stop else " 设置断点")
+        if index is not None:
+            items=self.expected.get("成员",[])
+            if not 0<=index<len(items):
+                return
+            values=deepcopy(self.expected.get("成员设置") or [])
+            while len(values)<len(items):
+                values.append({})
+            if not isinstance(values[index],dict):
+                return self.message("当前成员的设置无效")
+            if values!=self.expected.get("成员设置"):
+                self.change({"成员设置":values})
+        self.serial+=1
+        self.member=index
+        self.frame=self.source=self.result=None
+        self.template_index=0
+        self.render(reset=True)
+
+    def display(self,node,title,glyph):
+        if self.committing or self.rendering:
             return
+        locked=bool(self.host.scene.engine_locked or self.editor.controls.manager.active_scripts())
+        conf=self.host.scene.workflow_settings.get("capture_default")
+        key=(id(node),self.host.active_script,node._display_name,locked,conf)
+        if self.key==key and self.expected==node.params:
+            return
+        reset=self.node is not node
+        if reset:
+            self.finish()
+        if reset or not self.key or self.key[-1]!=conf or self.expected!=node.params:
+            self.serial+=1
+            self.frame=self.source=self.result=None
+        if reset:
+            self.template_index=0
+            self.member=None
+            self.opened={}
+        self.key,self.node,self.locked=key,node,locked
+        self.workflow=self.host.active_script
+        self.expected=deepcopy(node.params)
+        self.kind_title,self.glyph=title,glyph
+        self.render(reset)
+
+    def render(self,reset=False):
+        if self.rendering or not self.node:
+            return
+        self.rendering=True
         try:
-            path = safe_template(self.editor.controls.root, str(template.get("saved_path") or ""))
-            self.preview.picture = QPixmap(str(path))
-        except (OSError, ValueError):
-            self.preview.picture = QPixmap()
-        self.preview.update()
-        self.engine.setText(str(p.get("识别引擎") or "模板匹配"))
-        area = str(p.get("识别范围") or "")
-        self.region.setToolTip(area or "在识别设置中指定范围")
-        self.region.setText("  " + self.region.fontMetrics().elidedText(area or "未设置", Qt.ElideRight,
-                                                                        max(130, self.region.width()-82)))
-        self.caption.setText("相似度" if len(templates) <= 1 else f"相似度  ·  1 / {len(templates)}")
-        value = self.parts(template)[1]
-        self.slider_node = node
-        self.slider.blockSignals(True)
-        self.slider.setValue(value)
-        self.slider.blockSignals(False)
-        self.slider.setEnabled(bool(template) and not locked and self.engine.text() == "模板匹配")
-        self.percent.setText(f"{value}%" if template else "—")
-        self.reverse.setChecked(bool(p.get("反向判断")))
-        self.position_knob()
+            self._render(reset)
+        finally:
+            self.rendering=False
+
+    def shutdown(self):
+        self.rendering=True
+        self.work.close()
+
+    def _render(self,reset):
+        previous=0 if reset else self.scroll.verticalScrollBar().value()
+        if self.member is not None and not (0<=self.member<len(self.expected.get("成员",()))
+                and self.member<len(self.expected.get("成员设置",()))):
+            self.member=None
+        if self.member is None:
+            self.card_type=self.node.spec.name
+            self.full_title=self.node._display_name or self.kind_title
+            self.kind.setText(self.kind_title if self.full_title!=self.kind_title else "")
+            glyph=self.glyph
+        else:
+            self.card_type=self.expected["成员"][self.member]
+            title,glyph=self.editor.library.labels.get(self.card_type,(self.card_type,"box"))
+            self.full_title=f"{self.member+1} · {title}"
+            self.kind.setText(self.kind_title)
+        self.number.setText(f"#{self.node.node_id:02d}")
+        self.badge.setPixmap(icon(glyph,ACCENT,20).pixmap(20))
+        ellipsis(self.title,self.full_title,max(54,self.width()-self.kind.sizeHint().width()-74))
+        self.recognition=self.card_type in ("图片","OCR","颜色")
+        self.debug.setVisible(self.member is None)
+        self.debug.setChecked(bool(self.expected.get("调试断点")))
+        self.debug.setEnabled(not self.locked)
+        self.status.setVisible(not self.recognition or self.locked)
+        self.status.setText("运行中 · 只读" if self.locked else "修改自动应用")
+        self.test.setVisible(self.recognition and not self.locked)
+        self.test.setEnabled(not self.work.future)
+        self.test.setText("测试一次")
+        self.more.setVisible(self.recognition and not self.locked and self.member is None)
+        self.controls={}
+        self.sections={}
+        self.pending={}
+        body=QWidget()
+        body.setObjectName("inlineBody")
+        params=self.expected if self.member is None else self.expected["成员设置"][self.member]
+        form=Form(self,body,params,self.change)
+        if self.member is not None:
+            form.add(action(body,"返回"+self.kind_title,lambda:self.show_member(None),"left","plain"))
+        if self.recognition:
+            from .fusion_vision_fields import Visual
+            self.visual=Visual(form)
+        else:
+            self.visual=None
+            from .fusion_card_fields import build
+            build(form,self.card_type)
+        if "高级设置" in self.sections:
+            self.advanced=self.sections["高级设置"].button
+        body.setEnabled(not self.locked)
+        old=self.scroll.takeWidget()
+        if old:
+            old.hide()
+            old.deleteLater()
+        self.scroll.setWidget(body)
+        body.show()
+        self.scroll.verticalScrollBar().setValue(previous)
+        if reset and self.isVisible():
+            reveal(body,130,.26)
+        self.grip.raise_()
+
+    def params(self):
+        return self.expected if self.member is None else self.expected["成员设置"][self.member]

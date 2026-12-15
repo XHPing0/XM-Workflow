@@ -109,6 +109,15 @@ def resolve(kind, params, settings):
     Unversioned workflows without a capture default retain classic behavior. Input
     devices only opt in explicitly so an existing screen action is never retargeted.
     """
+    if kind in ("组合","顺序"):
+        kinds,rows=params.get("成员"),params.get("成员设置")
+        if not isinstance(kinds,list) or not isinstance(rows,list) or len(kinds)!=len(rows):
+            return params
+        effective=[resolve(k,row,settings) if k in (*VISION,"鼠标","键盘") and isinstance(row,Mapping) else row
+                   for k,row in zip(kinds,rows)]
+        if any(a is not b for a,b in zip(effective,rows)):
+            return {**params,"成员设置":effective}
+        return params
     if kind not in VISION and not (kind in ("鼠标","键盘") and "窗口来源" in params):
         return params
     entry=target(params,settings)

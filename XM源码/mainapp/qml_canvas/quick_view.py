@@ -4553,6 +4553,9 @@ class QuickGraphView(QQuickWidget):
             node.setSelected(True)
         except Exception:
             pass
+        workspace=getattr(self.window(),"fusion",None)
+        if self._fusion and workspace is not None:
+            return workspace.edit_card(node,member=int(memberIndex))
         try:
             from mainapp.ui import open_member_settings_editor
             ok = bool(open_member_settings_editor(node, int(memberIndex), self))
