@@ -482,6 +482,13 @@ def _xf2c8(
         if not NodeType.contains(ntype):
             return
         _x1903(node, ntype, cleaned_members, issues)
+        if ntype == NodeType.COMPOSITE and cleaned_members:
+            from .combination import validate
+            try:
+                validate(params, len(cleaned_members))
+            except ValueError as exc:
+                issues.append(make_issue("invalid_combination", f"节点 {node.node_id} 组合参数 {exc}",
+                                         node_id=node.node_id))
         allowed_out = NODE_SPECS[ntype].dynamic_output_semantics
         for idx, title in enumerate(cleaned_members, start=1):
             if not NodeType.contains(title):

@@ -4,7 +4,11 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.6.0**　保存并退出旧编辑器，完整解压 [v2.6.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.6.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.6.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.6.0/XM-Workflow-MCP-v2.6.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v2.7.0**　保存并退出旧编辑器，完整解压 [v2.7.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.7.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.7.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.7.0/XM-Workflow-MCP-v2.7.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+
+**同轮判断**　`xm_card("组合")` 可查 operator、min_hits、negate、confirm_frames、hold_ms、sequence_window_ms、interval_ms、timeout_ms。模拟例如 `{"2#1":[{"matched":true,"frame_id":7,"t_ms":0},{"matched":true,"frame_id":8,"t_ms":100}]}`，逐轮提供同帧成员，查看 report.combinations。无效采样传 valid=false，缩放后提供新 stream_id。
+
+**同帧复测**　`xm_capture_window` 省略 frame_id 取新帧，指定已授权的 frame_id 只回读原图。frame_number 为流内递增序号，引用仍用 frame_id。查看 stream_id、generation、原始尺寸、DPI、age_ms 与 cache_hit。目标变化或过期帧会报错，重新绑定取样。
 
 **性能查询**　`xm_performance_status(session_id, window_ms)` 查询最近 10 秒、60 秒或本次（0）统计。用 `xm_performance_report` 指定节点、时间窗、排序和分页，`truncated` 表示窗口内有样本被淘汰。用 `xm_run_logs` 查看对应执行编号和帧引用。
 
@@ -131,7 +135,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_record_demo` | 请求录制示范、查询、结束或丢弃 |
 | `xm_demo_to_workflow` | 将示范转换为可编辑流程，预览或新建 |
 
-新增的 46 个工具依赖便携版 v2.3.0 或更高版本。在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
+窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.7.0。请在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
 
 自然语言由连接 MCP 的智能体理解。服务与智能体通过本地标准输入输出通信，不需要单独的模型密钥，也不开放网络端口。智能体仍按其自身的模型与数据设置处理对话和工具结果。
 

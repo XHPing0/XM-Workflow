@@ -10117,6 +10117,15 @@ class CompositeNodeSettingsDialog(QDialog):
         self._dirty = False
         self._load_from_node()
         self._order = list(range(len(self._titles)))
+        self._negate = [False] * len(self._titles)
+        self.logic = None
+        if self._node_kind() == "组合":
+            from mainapp.zujian.combination import CombinationPanel
+            params = getattr(self._node_item, "params", {})
+            self.logic = CombinationPanel(params, lambda *_: setattr(self, "_dirty", True), self)
+            root.insertWidget(0, self.logic)
+            self._negate = (list(params.get("negate", [])) + self._negate)[:len(self._titles)]
+            self.listw.itemChanged.connect(self._negated)
         self._refresh_list()
 
         self.btn_add.clicked.connect(self._on_add)
@@ -10224,6 +10233,12 @@ class CompositeNodeSettingsDialog(QDialog):
         except Exception:
             return -1
 
+    def _negated(self, item):
+        index = self.listw.row(item)
+        if 0 <= index < len(self._negate):
+            self._negate[index] = item.checkState() == Qt.Checked
+            self._dirty = True
+
     def _refresh_list(self):
         try:
             self.listw.clear()
@@ -10231,6 +10246,9 @@ class CompositeNodeSettingsDialog(QDialog):
             return
         for i, t in enumerate(list(self._titles or []), start=1):
             item = QListWidgetItem(f"#{i} {lspec(t)}")
+            if self.logic is not None:
+                item.setCheckState(Qt.Checked if self._negate[i-1] else Qt.Unchecked)
+                item.setToolTip("勾选以反转该成员的有效识别结果")
             self.listw.addItem(item)
         try:
             if self.listw.count() > 0 and self._selected_index() < 0:
@@ -10246,7 +10264,9 @@ class CompositeNodeSettingsDialog(QDialog):
             except Exception:
                 choice = _afd('U7L4AXEm')
             if choice == _afd('UaPmDm0='):
-                self._on_apply()
+                if self._on_apply() is False:
+                    event.ignore()
+                    return
                 _trigger_global_save(self)
                 event.accept()
             elif choice == _afd('VLrlAXU4mQ=='):
@@ -10266,7 +10286,8 @@ class CompositeNodeSettingsDialog(QDialog):
             except Exception:
                 choice = _afd('U7L4AXEm')
             if choice == _afd('UaPmDm0='):
-                self._on_apply()
+                if self._on_apply() is False:
+                    return
                 _trigger_global_save(self)
                 self.close()
             elif choice == _afd('VLrlAXU4mQ=='):
@@ -10294,6 +10315,7 @@ class CompositeNodeSettingsDialog(QDialog):
             return
         self._titles.append(t)
         self._order.append(None)
+        self._negate.append(False)
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
         try:
@@ -10332,7 +10354,7 @@ class CompositeNodeSettingsDialog(QDialog):
             if linked:
                 QMessageBox.warning(self, "成员仍有连线", "请先处理这些端口的连线：" + "、".join(linked))
                 return
-        for items in (self._order, self._titles, self._settings, self._displays):
+        for items in (self._order, self._titles, self._settings, self._displays, self._negate):
             items.pop(idx)
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
@@ -10367,6 +10389,7 @@ class CompositeNodeSettingsDialog(QDialog):
             pass
 
         self._order[idx], self._order[j] = self._order[j], self._order[idx]
+        self._negate[idx], self._negate[j] = self._negate[j], self._negate[idx]
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
         self._refresh_list()
@@ -10479,8 +10502,14 @@ class CompositeNodeSettingsDialog(QDialog):
         n = self._node_item
         if n is None:
             return
+        try:
+            options = self.logic.values(self._negate, n.params) if self.logic is not None else {}
+        except ValueError as exc:
+            QMessageBox.warning(self, "组合参数无效", str(exc))
+            return False
         if not self._commit_order():
-            return
+            return False
+        n.params.update(options)
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
         try:

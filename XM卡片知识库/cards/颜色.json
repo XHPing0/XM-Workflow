@@ -37,8 +37,8 @@
   "sources": [
     "XM源码/mainapp/ui.py:596",
     "XM源码/mainapp/script_engine/models.py:77",
-    "XM源码/mainapp/script_engine/services/recognition.py:830",
-    "XM源码/mainapp/script_engine/services/recognition.py:2619"
+    "XM源码/mainapp/script_engine/services/recognition.py:839",
+    "XM源码/mainapp/script_engine/services/recognition.py:2672"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -95,7 +95,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:833",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:842",
             "fallback": "前台模式"
           }
         ]
@@ -125,7 +125,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:836",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:845",
             "fallback": "单点取色"
           }
         ]
@@ -155,7 +155,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:839",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:848",
             "fallback": false
           }
         ]
@@ -180,7 +180,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:846",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:855",
             "expression": "params.get('识别坐标', '')"
           }
         ]
@@ -299,7 +299,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:865",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:874",
             "fallback": ""
           }
         ]
@@ -325,7 +325,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:847",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:856",
             "expression": "params.get('色值', '')"
           }
         ]
@@ -352,7 +352,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:841",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:850",
             "fallback": 0
           }
         ],
@@ -381,7 +381,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:842",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:851",
             "fallback": 0
           }
         ],
@@ -410,7 +410,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:843",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:852",
             "fallback": 0
           }
         ],
@@ -578,7 +578,7 @@
     "识别坐标": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:846",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:855",
           "fallback": ""
         }
       ]
@@ -586,7 +586,7 @@
     "色值": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:847",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:856",
           "fallback": ""
         }
       ]

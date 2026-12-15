@@ -9,20 +9,30 @@ import time
 
 from PySide6.QtCore import QTimer
 
+from mainapp.script_engine.framehub import FrameHub
+from mainapp.script_engine.services.shared import window_source
 from . import frames, targets
 from .demonstration import Demonstration
 from .probe import Probe
 
 
-def _capture(item, size, dpi, rect):
-    region = frames.box(rect, [0, 0, *size])
-    image, source = targets.grab(item, size, dpi)
-    if rect is not None:
-        image = image.copy(*region)
-    frame = frames.Frame(image, region, source)
-    result = {**frames.preview(image, region), "frame_id": frame.frame_id, "source": source,
-              "client_size": size, "dpi": dpi, "timestamp_ms": frame.timestamp_ms,
-              "expires_in_s": frames.LIFETIME}
+def _capture(hub, item, size, dpi, rect, previous=None):
+    if previous is not None:
+        region = frames.box(rect, previous.rect)
+        if region != previous.rect:
+            raise ValueError("指定旧帧时请使用该帧原始范围。")
+        frame = previous
+        info = {**frame.metadata(), "cache_hit": True}
+    else:
+        region = frames.box(rect, [0, 0, *size])
+        source = window_source(item, expected_size=size, expected_dpi=dpi)
+        snap, hit = hub.get(source)
+        info = snap.info(hit)
+        info["frame_number"] = info.pop("frame_id")
+        frame = frames.Frame(snap.crop(region), region, snap.source, info=info)
+    result = {**frames.preview(frame.image, region), **info, "frame_id": frame.frame_id,
+              "source": frame.source, "client_size": size, "dpi": dpi, "timestamp_ms": frame.timestamp_ms,
+              "expires_in_s": max(0, int(frames.LIFETIME - (time.monotonic()-frame.created)))}
     return frame, result
 
 
@@ -32,6 +42,7 @@ class Vision:
         self.root = controls.root
         self.targets = targets.Targets()
         self.frames = frames.FrameCache()
+        self.hub = FrameHub()
         self.probe = Probe(self.root)
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="xm-vision")
         self.job = None
@@ -43,6 +54,7 @@ class Vision:
     def status(self):
         return {"available": self.controls.execution, "enabled": self.allowed,
                 "bound": bool(self.targets.item), "busy": bool(self.job),
+                "frame_sharing": True, "capture": self.hub.status(),
                 "demo": self.demo.state if self.demo else None}
 
     @property
@@ -77,6 +89,8 @@ class Vision:
         self._forget_demo()
         self._cancel_job()
         self.targets = targets.Targets()
+        self.hub.close()
+        self.hub = FrameHub()
         self.frames = frames.FrameCache()
         self.probe = Probe(self.root)
 
@@ -106,6 +120,8 @@ class Vision:
                 raise ValueError("请等待当前观察操作完成或释放原目标。")
             result = self.targets.bind(**args)
             self._forget_demo()
+            self.hub.close()
+            self.hub = FrameHub()
             self.frames = frames.FrameCache()
             self.controls._refresh()
             return result
@@ -120,6 +136,7 @@ class Vision:
             if self.job and self.job["id"] == args["job_id"]:
                 self._cancel_job()
             return {"cancelled": True}
+        self.targets.check(target_id)
         if operation == "sample":
             return frames.sample(self.frames.get(args["frame_id"]), args["points"])
         if operation == "demo":
@@ -139,8 +156,9 @@ class Vision:
 
     def _prepare(self, operation, target_id, *, cancel, **args):
         if operation == "capture":
-            self.targets.check(target_id)
-            return partial(_capture, self.targets.item, self.targets.size, self.targets.dpi, args.get("rect")), False
+            previous = self.frames.get(args["frame_id"]) if args.get("frame_id") is not None else None
+            return partial(_capture, self.hub, self.targets.item, self.targets.size, self.targets.dpi,
+                           args.get("rect"), previous), False
         if operation == "compare":
             return partial(frames.compare, self.frames.get(args["before_id"]), self.frames.get(args["after_id"]),
                            args.get("rect"), args["tolerance"]), False
@@ -169,13 +187,15 @@ class Vision:
         job = self.job
         if not job or job["id"] != job_id:
             raise ValueError("观察任务已过期或取消。")
+        self.targets.check(self.targets.target_id)
         if not job["future"].done():
             return {"pending": True}
         self.job = None
         output = job["future"].result()
         if job["operation"] == "capture":
             frame, result = output
-            self.frames.add(frame)
+            if not result["cache_hit"]:
+                self.frames.add(frame)
             return result
         if job["operation"] == "crop":
             result, raw = output

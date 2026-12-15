@@ -172,6 +172,8 @@ def runtime(t):
         yield from reads(PATCH/'time_parameters.py',bounds=(125,178))
     if t in ('组合','顺序'):
         yield from reads(folder/'executors/default.py',['_members'])
+        if t=='组合':
+            yield from reads(folder/'combination.py')
 
 def scan(t):
     p=panel(PANELS[t])
@@ -191,6 +193,8 @@ def scan(t):
             add(k,'uiRead',o)
     else:
         save(p,{'成员','成员设置','成员ID','成员显示','成员批注'})
+        if t=='组合':
+            save(panel('combination'))
     if t=='录制':
         save(panel('pathfinding_recording'))
     if t in ('延迟','中转'):

@@ -59,8 +59,8 @@
   "sources": [
     "XM源码/mainapp/ui.py:604",
     "XM源码/mainapp/script_engine/models.py:85",
-    "XM源码/mainapp/script_engine/executors/default.py:319",
-    "XM源码/mainapp/script_engine/executors/default.py:396",
+    "XM源码/mainapp/script_engine/executors/default.py:367",
+    "XM源码/mainapp/script_engine/executors/default.py:444",
     "XM源码/mainapp/script_engine/compiler.py:408"
   ],
   "status": "已验证",
@@ -108,9 +108,9 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:10660",
+          "XM源码/mainapp/ui.py:10689",
           "XM源码/mainapp/ui.py:3319",
-          "XM源码/mainapp/ui.py:10508",
+          "XM源码/mainapp/ui.py:10537",
           "XM源码/mainapp/ui.py:1409",
           "XM源码/mainapp/ui.py:1538",
           "XM源码/mainapp/ui.py:1572",
@@ -123,7 +123,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:398",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:446",
             "fallback": []
           }
         ]
@@ -144,14 +144,14 @@
           "XM源码/mainapp/ui.py:3323",
           "XM源码/mainapp/ui.py:6209",
           "XM源码/mainapp/ui.py:6355",
-          "XM源码/mainapp/ui.py:10507",
+          "XM源码/mainapp/ui.py:10536",
           "XM源码/mainapp/ui.py:1681",
           "XM源码/mainapp/ui.py:6117",
           "XM源码/mainapp/ui.py:6279"
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:397",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:445",
             "fallback": []
           }
         ]
@@ -182,7 +182,7 @@
           "XM源码/mainapp/ui.py:1799",
           "XM源码/mainapp/ui.py:6119",
           "XM源码/mainapp/ui.py:6281",
-          "XM源码/mainapp/ui.py:10523",
+          "XM源码/mainapp/ui.py:10552",
           "XM源码/mainapp/ui.py:1512"
         ]
       },

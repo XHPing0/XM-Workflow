@@ -2933,6 +2933,54 @@
         "ok": true
       },
       {
+        "name": "组合方式 any",
+        "ok": true,
+        "changes": {
+          "成员": [
+            "颜色"
+          ],
+          "成员设置": [
+            {}
+          ],
+          "operator": "any",
+          "negate": [
+            true
+          ]
+        }
+      },
+      {
+        "name": "组合方式 at_least",
+        "ok": true,
+        "changes": {
+          "成员": [
+            "颜色"
+          ],
+          "成员设置": [
+            {}
+          ],
+          "operator": "at_least",
+          "negate": [
+            true
+          ]
+        }
+      },
+      {
+        "name": "组合方式 sequence",
+        "ok": true,
+        "changes": {
+          "成员": [
+            "颜色"
+          ],
+          "成员设置": [
+            {}
+          ],
+          "operator": "sequence",
+          "negate": [
+            true
+          ]
+        }
+      },
+      {
         "name": "成员=颜色",
         "ok": true,
         "changes": {

@@ -164,6 +164,12 @@ def _members(kind, params, loc, errors, warnings):
     if not limit["min"] <= len(members) <= limit["max"]:
         errors.append(f"{loc} 成员数量必须在 {limit['min']} 至 {limit['max']} 之间")
         return
+    if kind == "组合":
+        from mainapp.script_engine.combination import validate
+        try:
+            validate(params, len(members))
+        except ValueError as exc:
+            errors.append(f"{loc}.{exc}")
     settings = params.get("成员设置", [])
     for key in rule["aligned_arrays"]:
         if (key == "成员设置" or key in params) and len(params.get(key, [])) != len(members):

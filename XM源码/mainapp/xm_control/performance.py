@@ -69,7 +69,9 @@ class Performance:
         sample = None
         if event.kind not in ("state", "node_started"):
             sample = {k: d[k] for k in (*STAGES, "duration_ms", "matched", "skipped", "cancelled", "frame_id",
-                                       "stream_id", "role", "node_type", "call_path", "dropped") if k in d}
+                                       "stream_id", "role", "node_type", "call_path", "dropped", "generation",
+                                       "cache_hit", "inference_hit", "captured_ms", "width", "height", "dpi",
+                                       "age_ms", "source", "coord_space") if k in d}
             sample.update(node_id=str(event.node_id), invocation_id=event.invocation_id, at=stamp,
                           frame_only=event.kind == "frame", error=bool(event.kind == "node_failed" or
                           d.get("error") or d.get("status") in ("error", "unavailable")))
@@ -125,7 +127,14 @@ class Performance:
             percent = self.cpu
         frames = {(s.get("stream_id"), s["frame_id"]) for s in rows if s.get("frame_id") is not None}
         completed = sum(1 for s in rows if not s["frame_only"] and s.get("recognition_ms") is not None)
+        samples = [s for s in rows if s["frame_only"]]
+        last = samples[-1] if samples else {}
         return {**meta, "unique_frames": len(frames), "fps": round(len(frames)/seconds, 2) if frames and seconds else None,
+                "latest_frame": {k: last[k] for k in ("stream_id", "frame_id", "generation", "source",
+                    "captured_ms", "width", "height", "dpi", "cache_hit", "coord_space") if k in last} or None,
+                "latest_frame_age_ms": (round((now-last["at"])*1000 + last["age_ms"], 3)
+                                        if "age_ms" in last else None),
+                "frame_reuses": sum(bool(s.get("cache_hit")) for s in samples),
                 "recognition_hz": round(completed/seconds, 2) if seconds else None,
                 "process_cpu_pct": percent, "rss_bytes": process_rss(), "gpu_pct": None,
                 "gpu_note": "未启用 GPU 计数器", "retained": len(rows),

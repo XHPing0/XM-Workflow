@@ -98,6 +98,7 @@ def _apply_node(node, edit: NodeEdit, ids):
     if set(edit.unset_params) & edit.params.keys():
         raise ValueError("同一个参数不能同时修改和删除。")
     original = list(p.get("成员", []))
+    previous_negate = dict(zip(p.get("成员ID", []), p.get("negate", [])))
     for key in edit.unset_params:
         if key not in p:
             raise ValueError(f"节点 {edit.id} 没有参数「{key}」。")
@@ -115,6 +116,8 @@ def _apply_node(node, edit: NodeEdit, ids):
             if field not in edit.params:
                 values = p.setdefault(field, [])
                 values.extend(fresh_id(ids) if field == "成员ID" else "" for _ in range(len(members) - len(values)))
+    if node["type"] == "组合" and "negate" in p and "negate" not in edit.params and previous_negate:
+        p["negate"] = [previous_negate.get(item, False) for item in p.get("成员ID", [])]
     if (edit.x is None) != (edit.y is None):
         raise ValueError("移动节点时请同时指定 x 和 y。")
     for key in ("display_name", "annotation", "x", "y"):

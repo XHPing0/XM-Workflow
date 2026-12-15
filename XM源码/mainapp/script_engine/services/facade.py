@@ -16,7 +16,8 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
 from mainapp.script_engine.cancellation import CancelledError, CancellationToken
-from mainapp.script_engine.telemetry import timed
+from mainapp.script_engine.telemetry import active, timed
+from . import shared
 from mainapp.script_engine.errors import ScriptEngineError
 from mainapp.script_engine.values import ParameterPacket
 
@@ -83,9 +84,13 @@ class DefaultRuntimeServices(RuntimeServices):
                   input_packet: Optional[ParameterPacket] = None,
                   *, node_id: str = "") -> RecognitionOutcome:
         try:
-            return self._recognition.recognize(
+            scope = active.get()
+            if scope is not None:
+                scope.token = token
+            outcome = self._recognition.recognize(
                 node_type, params, env, token, input_packet, node_id=node_id,
             )
+            return shared.evidence(outcome)
         except (ScriptEngineError, CancelledError):
             raise
         except Exception as exc:
@@ -98,7 +103,10 @@ class DefaultRuntimeServices(RuntimeServices):
         try:
             if env.input_ledger is not self._input_ledger:
                 env = replace(env, input_ledger=self._input_ledger)
-            return self._input_actions.execute_action(node_type, params, env, token, input_packet)
+            shared.validate(input_packet, env.with_target_window(params))
+            result = self._input_actions.execute_action(node_type, params, env, token, input_packet)
+            shared.sent(input_packet)
+            return result
         except (ScriptEngineError, CancelledError):
             raise
         except Exception as exc:
@@ -109,7 +117,9 @@ class DefaultRuntimeServices(RuntimeServices):
                        env: RuntimeEnvironment,
                        token: Optional[CancellationToken]) -> ActionOutcome:
         try:
-            return self._recording.play_recording(params, env, token)
+            outcome = self._recording.play_recording(params, env, token)
+            shared.sent()
+            return outcome
         except (ScriptEngineError, CancelledError):
             raise
         except Exception as exc:
@@ -120,7 +130,9 @@ class DefaultRuntimeServices(RuntimeServices):
                        env: RuntimeEnvironment,
                        token: Optional[CancellationToken]) -> ActionOutcome:
         try:
-            return self._system.execute_system(params, env, token)
+            outcome = self._system.execute_system(params, env, token)
+            shared.sent()
+            return outcome
         except (ScriptEngineError, CancelledError):
             raise
         except Exception as exc:

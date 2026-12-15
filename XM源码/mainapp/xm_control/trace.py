@@ -13,7 +13,9 @@ _FIELDS = frozenset("""
     absorbed_loop simulated action_kind action_count index iteration status
     role node_type queue_ms duration_ms recognition_ms capture_ms crop_ms inference_ms
     action_ms wait_ms stream_id frame_id captured_ms frame_age_ms method result stage
-    direction dx dy displacement_px confirmed score threshold
+    direction dx dy displacement_px confirmed score threshold age_ms cache_hit inference_hit
+    source generation width height dpi coord_space dip_to_px operator hits progress reason
+    effective negated output_port held_ms
 """.split())
 
 

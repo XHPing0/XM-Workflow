@@ -27,6 +27,7 @@ class Observation(Input):
     frame_id: int | str | None = Field(None, description="源帧号，同一帧不重复计数。")
     t_ms: int | None = Field(None, ge=0, description="从样本起点开始的毫秒。")
     valid: bool = Field(True, description="无效帧不会触发反向命中。")
+    stream_id: str | None = Field(None, max_length=128, description="重绑或缩放时换用新流编号。")
     visible: bool | None = Field(None, description="方向目标丢失请传 false。")
 
 
@@ -44,18 +45,39 @@ class SimulatedServices:
         self.lock = Lock()
         self.missing = set()
         self.evidence = deque(maxlen=200)
+        self.combinations = deque(maxlen=200)
+
+    def combo_frame(self, node_id, kinds, number, interval):
+        with self.lock:
+            samples = []
+            more = False
+            for i in range(len(kinds)):
+                key = f"{node_id}#{i+1}"
+                series = self.samples.get(key, [])
+                index = self.calls[key] - 1
+                if 0 <= index < len(series):
+                    samples.append(series[index])
+                    more |= index + 1 < len(series)
+            times = {s.t_ms for s in samples if s.t_ms is not None}
+            frames = {s.frame_id for s in samples if s.frame_id is not None}
+            if len(times) > 1 or len(frames) > 1:
+                raise ValueError(f"节点 {node_id} 同轮样本的时间和帧号应一致")
+            return next(iter(frames), number), next(iter(times), (number - 1) * interval), more
 
     def _direction(self, params, node_id, series, index, token):
         state = detection.detector()
         track = state.direction
         first_time = series[min(index, len(series) - 1)].t_ms or 0
+        grouped = detection.as_member() is not None
+        if grouped:
+            first_time = series[0].t_ms or 0
         matched = False
         for i in range(index, len(series)):
             token.throw_if_cancelled()
             sample = series[i]
             if sample.valid and not sample.point and sample.visible is not False:
                 self.missing.add(node_id)
-                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True})
+                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True, "status": "unavailable"})
             elapsed = ((sample.t_ms - first_time) if sample.t_ms is not None else
                        (i-index) * params.get("轮询间隔ms", 200))
             if elapsed < 0:
@@ -64,17 +86,28 @@ class SimulatedServices:
                 break
             if i > index:
                 self.calls[node_id] += 1
+            if not sample.valid and grouped:
+                state.direction = detection.Direction()
+                return RecognitionOutcome(False, ParameterPacket.empty(),
+                                          {"simulated": True, "status": "unavailable"})
+            if getattr(state, "stream", sample.stream_id) != sample.stream_id:
+                state.direction = track = detection.Direction()
+            state.stream = sample.stream_id
             point = sample.point if sample.valid and sample.visible is not False else None
             matched = track.step(point, params.get("判定方向", "向右"), params.get("最小位移px", 4),
                                  params.get("确认帧数", 3), sample.frame_id if sample.frame_id is not None else i+1)
+            if grouped:
+                state.pending = not matched and i + 1 < len(series)
+                break
             if matched:
                 break
         else:
             if index >= len(series):
                 self.missing.add(node_id)
-                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True})
+                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True, "status": "unavailable"})
         packet, info = track.result(params, matched, "screen", elapsed_ms=elapsed)
         info["simulated"] = True
+        info["stream_id"] = series[min(index, len(series)-1)].stream_id
         self.evidence.append({"node_id": node_id, **info})
         return RecognitionOutcome(matched, packet, info)
 
@@ -88,14 +121,17 @@ class SimulatedServices:
                 # Composite workers poll concurrently. Surface missing data in the
                 # final report even when a condition or a negative branch is valid.
                 self.missing.add(node_id)
-                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True})
+                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True, "status": "unavailable"})
             sample = series[min(index, len(series) - 1)]
             if kind == "变化" and params.get("侦测模式") == "方向侦测" and (
                     params.get("输出中心坐标") or sample.point or sample.matched is None):
                 return self._direction(params, node_id, series, index, token)
         if not sample.valid:
+            if detection.as_member() is not None:
+                return RecognitionOutcome(False, ParameterPacket.empty(),
+                                          {"simulated": True, "status": "unavailable", "stream_id": sample.stream_id})
             raise ValueError(f"节点 {node_id} 识别帧不可用")
-        fields, details = {}, {"simulated": True}
+        fields, details = {}, {"simulated": True, "stream_id": sample.stream_id, "frame_id": sample.frame_id}
         matched = sample.matched
         area = None
         if kind in ("OCR", "图片"):
@@ -191,7 +227,7 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
     report.update(mode="simulate", timed_out=timed_out, external_actions_executed=False,
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
                   actions=list(service.actions), action_count=service.action_count,
-                  evidence=list(service.evidence))
+                  evidence=list(service.evidence), combinations=list(service.combinations))
     return report
 
 
@@ -201,6 +237,7 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
 
     samples 按节点编号设置，如 {"2":[{"text":"等待"},{"text":"就绪"}],"4#1":[{"matched":true}]}。
     布尔样本用完后重复末项。方向侦测输出坐标需连续传 point，可附 frame_id、t_ms，消失传 visible=false。
+    组合成员每轮同步取样，支持 valid、stream_id 和虚拟时间。combinations 列出成员结果、确认进度与出口。
     图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)

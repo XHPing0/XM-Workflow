@@ -72,7 +72,7 @@ profile('录制','操作','回放 键鼠录制 寻路 3D寻路录制','根据现
 profile('系统','操作','系统操作 计时器 播报','选择计时器、音频播报、程序管理或电源操作。',
  '六种操作互斥。计时时长用秒计，提前连出会缩短等待。程序、进程、电源操作具有外部副作用，必须明确用户意图，测试不执行。','支持条件口和流程入口，无参数输入。','程序、音频必须可访问，进程目标来自当前设备。',TIMER,dict(**TIMER,计时方式='倒计时',提示音播报=False,到时连出=True,连出秒=2),
  dict(操作类型='语音播报',音频文件=''),'缺少音频文件。',[('script_engine/services/system',41),('zujian/system_actions',1218)])
-profile('组合','容器','全部满足 并行识别 多条件','合并多个识别条件，全部命中时进入正则分支。',
+profile('组合','容器','并行识别 多条件 全部 任一 至少N项 取反 时序 连续命中','同一轮判断多项条件，默认全部满足，支持任一、计数、持续和时序。',
  '组合支持图片、颜色、OCR、变化。变化成员按轮采样，建议设置限时。','动态输入输出按成员从 1 编号。参数端口依成员实际能力产生。','继承每个成员的图片、模型或识别区域需求。',
  dict(成员=['OCR','颜色'],成员设置=[TEXT,{'颜色':'#FFFFFF','坐标':'1,2'}]),dict(成员=['OCR','图片'],成员设置=[TEXT,{'图片列表':[SAMPLE],'识别范围':RECT}],成员ID=['A001','A002']),
  dict(成员=['OCR','键盘'],成员设置=[TEXT,{'按键':'A'}]),'组合只接受识别条件。',[(EX,'_composite'),(EX,'_output_packet'),('script_engine/compiler',408)])
@@ -287,6 +287,20 @@ def annotate(t,fields,probe):
         need('成员 成员设置','容器必须有成员，两个数组长度一致')
         note('成员设置','每项为同下标成员类型的 params 字典。')
         note('成员显示','显示别名列表，复制卡片时会移除。')
+        if t=='组合':
+            enum('operator',['all','any','at_least','sequence'])
+            note('operator','默认 all。any 任一，at_least 至少 N 项，sequence 限时按顺序。')
+            put('negate',type='array',meaning='与成员对齐的布尔数组。true 先取反。无效帧不参与取反。')
+            number('min_hits',1,32,'项')
+            when('min_hits','operator=at_least，不能超过成员数')
+            number('confirm_frames',1,1000,'帧')
+            number('hold_ms',0,3600000,'ms')
+            when('confirm_frames hold_ms','非时序模式同时满足连续新帧数与经过时间')
+            number('sequence_window_ms',1,3600000,'ms')
+            when('sequence_window_ms','operator=sequence。每个新帧至多推进一步，超窗清零。')
+            number('interval_ms',10,60000,'ms')
+            number('timeout_ms',1,86400000,'ms')
+            note('timeout_ms','时序和持续模式默认 5000ms。普通组合仍按成员轮询，显式指定总超时可截断轮询。')
     if '图片存储子文件夹' in fields:
         put('图片存储子文件夹',role='派生',meaning='由卡片名称和 ID 生成，不能将样例 P001 作为固定值。')
 

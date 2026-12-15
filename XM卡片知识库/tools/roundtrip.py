@@ -98,6 +98,7 @@ def check_member_links(ui):
                  "目标条件": {"色值": "#FF0000"}, "判定方向": "向右", "最小位移px": 0,
                  "确认帧数": 1, "输出中心坐标": True, "超时模式": "限时", "超时秒数": 1}
     group = ("组合", {"成员": ["变化", "颜色"], "成员ID": ["D001", "C210"],
+                     "operator": "at_least", "min_hits": 2, "negate": [False, True], "confirm_frames": 3,
                      "成员批注": ["目标", "颜色"], "成员设置": [direction, {"坐标": "1,2", "颜色": "#FF0000"}]})
     name = "组合重排"
     source = graph(name, [group, ("鼠标", {"使用传入参数": True})],
@@ -117,6 +118,8 @@ def check_member_links(ui):
     saved = scene.serialize()
     ensure(scene.nodes[2].params["成员ID"][1] == "D001", "重排后成员编号丢失")
     ensure(scene.nodes[2].params["成员批注"][1] == "目标", "重排后批注丢失")
+    ensure(scene.nodes[2].params["negate"] == [True, False], "取反未随成员移动")
+    ensure(scene.nodes[2].params["confirm_frames"] == 3, "确认帧数丢失")
     ensure(any(e["from"]["port"] == "#2 参数" for e in saved["edges"]), "组合参数线未随成员移动")
     ensure(not compile_workflow(saved, name, "").warnings, "重排后编译异常")
     dialog.close()

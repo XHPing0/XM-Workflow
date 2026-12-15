@@ -59,12 +59,13 @@ def xm_release_window(target_id: str) -> dict[str, Any]:
     return _call("release", target_id=target_id)
 
 
-def xm_capture_window(target_id: str, rect: list[int] | None = None) -> CallToolResult:
+def xm_capture_window(target_id: str, rect: list[int] | None = None, frame_id: str | None = None) -> CallToolResult:
     """仅截取已绑定窗口的客户区或指定 [x,y,宽,高]。返回 PNG 和临时 frame_id。
     rect 是原始客户区物理像素，预览坐标须按 client_px_per_preview_px 换算后加上 rect 原点。
+    省略 frame_id 强制新采集，指定时只返回对应旧帧，过期或绑定变化报错。frame_number 是同一流的帧序。
     不保存、不激活、不回退桌面。临时画面最长保留 10 分钟，最多 12 张、192 MiB。
     """
-    return _media(_job("capture", target_id, rect=rect))
+    return _media(_job("capture", target_id, rect=rect, frame_id=frame_id))
 
 
 def xm_sample_colors(target_id: str, frame_id: str, points: list[list[int]]) -> dict[str, Any]:

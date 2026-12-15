@@ -35,7 +35,9 @@ class KnowledgeTests(unittest.TestCase):
                 self.assertNotIn("XM源码/", encoded)
                 self.assertNotIn("snippetCompilation", encoded)
                 count += len(data["fields"])
-        self.assertEqual(count, 211)
+        self.assertEqual(count, 219)
+        self.assertEqual(knowledge.card("组合")["fields"]["operator"]["enum"],
+                         ["all", "any", "at_least", "sequence"])
 
     def test_port_and_field_constraints(self):
         change = knowledge.card("侦测")

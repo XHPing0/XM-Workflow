@@ -19,6 +19,7 @@ from dataclasses import replace
 from typing import Any, Dict, Optional
 
 from . import telemetry
+from .framehub import FrameHub
 from .cancellation import CancelledError, CancellationToken
 from .events import EngineEvent, EventEmitter, SessionState, is_terminal
 from .executors import ExecutionRequest, NodeExecutionResult, NodeExecutor
@@ -77,6 +78,7 @@ class ScriptSession:
         self.emitter = emitter or EventEmitter()
         self.session_id = uuid.uuid4().hex
         self.clock = telemetry.RunClock()
+        self.framehub = FrameHub(self.clock.start)
         self._workers = max(1, int(workers))
         self._lock = threading.RLock()
         self._state = SessionState.IDLE
@@ -1348,6 +1350,7 @@ class ScriptSession:
         threading.Thread(target=self._finalize, daemon=True).start()
 
     def _finalize(self) -> None:
+        self.framehub.close()
         pool = self._pool
         if pool is not None:
             try:

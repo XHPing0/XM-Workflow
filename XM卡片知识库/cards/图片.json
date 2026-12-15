@@ -48,9 +48,9 @@
     "XM源码/mainapp/ui.py:594",
     "XM源码/mainapp/script_engine/models.py:75",
     "XM源码/mainapp/script_engine/services/recognition.py:170",
-    "XM源码/mainapp/script_engine/services/recognition.py:1085",
+    "XM源码/mainapp/script_engine/services/recognition.py:1094",
     "XM源码/mainapp/zujian/image_recognition.py:4095",
-    "XM源码/mainapp/script_engine/executors/default.py:177"
+    "XM源码/mainapp/script_engine/executors/default.py:180"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -110,7 +110,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1097",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1106",
             "fallback": ""
           }
         ]
@@ -156,7 +156,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:150",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:151",
             "expression": "params.get('识别模式', '前台模式')"
           }
         ]
@@ -241,7 +241,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1093",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1102",
             "fallback": false
           }
         ]
@@ -266,7 +266,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1092",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1101",
             "fallback": false
           }
         ]
@@ -291,7 +291,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1094",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1103",
             "fallback": false
           }
         ]
@@ -316,7 +316,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1095",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1104",
             "fallback": false
           }
         ]
@@ -341,7 +341,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1096",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1105",
             "fallback": false
           }
         ]
@@ -366,7 +366,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:188",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:191",
             "fallback": false
           }
         ]
@@ -392,7 +392,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:201",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:204",
             "fallback": "前台模式"
           }
         ]
@@ -422,7 +422,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:204",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:207",
             "fallback": "普通键鼠"
           }
         ]
@@ -455,7 +455,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3093",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3149",
             "fallback": []
           }
         ]
@@ -502,7 +502,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3102",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3158",
             "fallback": ""
           }
         ]
@@ -593,7 +593,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:172",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:173",
             "fallback": ""
           }
         ]
@@ -623,7 +623,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:181",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:182",
             "fallback": ""
           }
         ]
@@ -656,7 +656,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:225",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:226",
             "fallback": ""
           }
         ]
@@ -686,7 +686,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:245",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:246",
             "fallback": []
           }
         ]
@@ -716,7 +716,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:238",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:239",
             "fallback": null
           }
         ],
@@ -937,7 +937,7 @@
     "识别模式": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:150",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:151",
           "fallback": "前台模式"
         }
       ]

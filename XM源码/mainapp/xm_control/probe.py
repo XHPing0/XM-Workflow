@@ -157,7 +157,7 @@ class Probe:
         else:
             data = self._text(frame, params, region)
         matched = bool(data["raw_match"]) != bool(params.get("反向判断", False))
-        result = {"frame_id": frame.frame_id, "card_type": kind, "matched": matched,
+        result = {**frame.metadata(), "frame_id": frame.frame_id, "card_type": kind, "matched": matched,
                   "region": region, "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                   "external_actions_executed": False, **data}
         if annotate:

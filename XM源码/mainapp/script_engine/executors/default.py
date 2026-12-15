@@ -19,6 +19,9 @@ from typing import Any, Mapping, Optional
 
 from ..cancellation import CancelledError, CancellationToken
 from .. import telemetry
+from ..combination import Combination
+from ..framehub import Round, Unavailable
+from ..services.base import RecognitionOutcome
 from ..detection import DetectorState, one_step
 from ..models import NodePlan, NodeType
 from ..services import DefaultRuntimeServices, NodeExecutionError, RuntimeServices
@@ -223,7 +226,7 @@ class DefaultNodeExecutor:
             '注入模型': inject_mode,
             '移动方式': '闪现',
         })
-        click_packet = ParameterPacket(fields={'识别结果中心': center})
+        click_packet = ParameterPacket(fields={'识别结果中心': center}, metadata=outcome.packet.metadata)
         self._services.execute_action(
             NodeType.MOUSE, click_params, env, request.token, click_packet,
         )
@@ -267,6 +270,9 @@ class DefaultNodeExecutor:
         started = time.monotonic()
 
         parent = telemetry.active.get()
+        group = Combination(request.node.params, len(members))
+        virtual = getattr(self._services, "combo_frame", None)
+        number = 0
 
         def evaluate(i):
             token.throw_if_cancelled()
@@ -277,8 +283,13 @@ class DefaultNodeExecutor:
                                                     inputs[i], node_id=member_id)
                 member = replace(request.node, node_id=member_id, node_type=members[i], params=settings[i])
                 with telemetry.invocation(parent.session, member, role="member") as scope:
-                    outcome = self._services.recognize(members[i], settings[i], request.env, token,
-                                                       inputs[i], node_id=member_id)
+                    scope.round = current
+                    try:
+                        outcome = self._services.recognize(members[i], settings[i], request.env, token,
+                                                           inputs[i], node_id=member_id)
+                    except Unavailable as exc:
+                        outcome = RecognitionOutcome(False, ParameterPacket.empty(),
+                                                     {"status": "unavailable", "error": str(exc)})
                     scope.emit("condition_evaluated", matched=outcome.matched, parent_id=parent.id,
                                status="error" if outcome.details.get("error") else "ok", **scope.evidence())
                     return outcome
@@ -290,31 +301,68 @@ class DefaultNodeExecutor:
         try:
             while True:
                 token.throw_if_cancelled()
+                number += 1
+                current = Round()
                 snapshot = tuple(pool.map(evaluate, indices))
+                token.throw_if_cancelled()
                 pending = [i for i in indices if states[i].pending]
-                if not pending:
+                sources = tuple(o.details.get("stream_id") for o in snapshot)
+                if virtual:
+                    stamp, elapsed, more = virtual(request.node.node_id, members, number, group.interval)
+                else:
+                    stamp = tuple(o.details.get("frame_id") for o in snapshot)
+                    if not any(stamp):
+                        stamp = number
+                    elapsed, more = (time.monotonic() - started) * 1000, True
+                if number == 1:
+                    origin = elapsed if virtual else 0
+                values = [None if o.details.get("error") or o.details.get("status") in ("unavailable", "error")
+                          else bool(o.matched) for o in snapshot]
+                result = group.step(values, stamp, elapsed, sources)
+                members_log = tuple({**o.details, "matched": values[i], "effective": result["effective"][i],
+                                     "negated": group.negate[i], "index": i+1} for i, o in enumerate(snapshot))
+                if parent is not None and sources[0]:
+                    parent.frame = {k: snapshot[0].details[k] for k in ("frame_id", "stream_id", "captured_ms")
+                                    if k in snapshot[0].details}
+                remaining = min((float(settings[i].get("超时秒数", 0))*1000 - (elapsed-origin)
+                                 for i in pending if settings[i].get("超时模式") == "限时"), default=None)
+                if group.temporal or "timeout_ms" in request.node.params:
+                    limit = group.timeout - (elapsed-origin)
+                    remaining = min(remaining, limit) if remaining is not None else limit
+                timed_out = remaining is not None and remaining <= 0
+                if timed_out and result["matched"] is not None:
+                    result.update(matched=False, reason="timeout", output_port="负则")
+                if virtual:
+                    self._services.combinations.append(dict(node_id=str(request.node.node_id), frame_id=stamp,
+                        t_ms=elapsed, raw=values, **result))
+                if parent is not None:
+                    parent.emit("combination.sample", members=members_log, **result)
+                if result["matched"] is None:
+                    raise Unavailable("组合需要的画面或识别结果不可用，已阻止按未命中执行。")
+                if result["matched"] or timed_out or not more or not (pending or group.temporal):
                     break
-                elapsed = time.monotonic() - started
-                remaining = min((float(settings[i].get("超时秒数", 0)) - elapsed for i in pending
-                                 if settings[i].get("超时模式") == "限时"), default=None)
-                if remaining is not None and remaining <= 0:
-                    break
-                interval = max(10, max(int(settings[i].get("轮询间隔ms", 200)) for i in pending))
-                token.wait(min(interval / 1000, remaining) if remaining is not None else interval / 1000)
+                if not virtual:
+                    interval = max([group.interval if group.temporal else 10] +
+                                   [int(settings[i].get("轮询间隔ms", 200)) for i in pending])
+                    token.wait((min(interval, remaining) if remaining is not None else interval) / 1000)
         finally:
             token.cancel("组合判定结束")
             pool.shutdown(wait=False, cancel_futures=True)
         request.token.throw_if_cancelled()
-        matched = all(outcome.matched for outcome in snapshot)
+        matched = result["matched"]
         packets = {}
         for i, outcome in enumerate(snapshot):
             port = f"#{i+1} 参数"
             if port in request.node.outputs:
-                packets[port] = self._output_packet(members[i], outcome, request.node.node_id, port)
+                packets[port] = (self._output_packet(members[i], outcome, request.node.node_id, port)
+                                 if values[i] is not None and not group.negate[i] and
+                                 (values[i] or group.op == "all") else ParameterPacket.negative_parameter_source())
         if "参数" in request.node.outputs:
-            packets["参数"] = self._output_packet(members[0], snapshot[0], request.node.node_id, "参数")
+            packets["参数"] = (self._output_packet(members[0], snapshot[0], request.node.node_id, "参数")
+                               if values[0] is not None and not group.negate[0] and
+                               (values[0] or group.op == "all") else ParameterPacket.negative_parameter_source())
         return NodeExecutionResult(("正则" if matched else "负则",), packets, matched=matched,
-                                   details={"members": tuple(outcome.details for outcome in snapshot)})
+                                   details={**result, "members": members_log})
 
     def _sequence(self, request: ExecutionRequest) -> NodeExecutionResult:
         members, settings = self._members(request.node)

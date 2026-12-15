@@ -55,6 +55,13 @@ class Frame:
     frame_id: str = field(default_factory=lambda: token_urlsafe(16))
     created: float = field(default_factory=time.monotonic)
     timestamp_ms: int = field(default_factory=lambda: time.time_ns() // 1_000_000)
+    info: dict = field(default_factory=dict)
+
+    def metadata(self):
+        data = dict(self.info)
+        if data:
+            data["age_ms"] = round(data["age_ms"] + (time.monotonic() - self.created) * 1000, 3)
+        return data
 
     def crop(self, rect):
         x, y, w, h = box(rect, self.rect)
@@ -137,6 +144,7 @@ def compare(before, after, rect=None, tolerance=12):
     marked[mask] = [66, 76, 255, 255]
     image = QImage(marked.data, region[2], region[3], marked.strides[0], QImage.Format_RGB32)
     return {**preview(image, region), "before_id": before.frame_id, "after_id": after.frame_id,
+            "before": before.metadata(), "after": after.metadata(),
             "tolerance": tolerance, "changed_pixels": count, "changed_ratio": count / mask.size,
             "change_box": bounds, "max_delta": int(delta.max()), "changed": bool(count)}
 

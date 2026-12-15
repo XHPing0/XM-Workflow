@@ -62,6 +62,17 @@ class DetectorState:
     pending: bool = False
     start: float = field(default_factory=time.monotonic)
 
+    def observe_stream(self):
+        from .telemetry import active
+        frame = getattr(active.get(), "snapshot", None)
+        if frame is not None:
+            if getattr(self, "stream", frame.stream_id) != frame.stream_id:
+                self.candidate = self.confirmed = None
+                self.count = 0
+                self.direction = Direction()
+            self.stream = frame.stream_id
+        return frame
+
     def transition(self, value, vanish, required):
         self.count = self.count + 1 if self.candidate == value else 1
         self.candidate = value
@@ -86,6 +97,10 @@ def one_step(state):
         _member.reset(token)
 
 
+def as_member():
+    return _member.get()
+
+
 def detector():
     return _member.get() or DetectorState()
 
@@ -106,4 +121,8 @@ def wait_poll(token, interval_ms, deadline):
         else:
             token.wait(delay)
             token.throw_if_cancelled()
+    from .telemetry import active
+    scope = active.get()
+    if scope is not None:
+        scope.round = None
     return deadline is None or time.monotonic() < deadline

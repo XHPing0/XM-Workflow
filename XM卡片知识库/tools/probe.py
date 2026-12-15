@@ -373,6 +373,10 @@ def probe_modes(spec, cls, result):
             actual = save(dlg, node)["侦测类型"]
             checks.append({"name": "方向侦测选文字时切回图片", "ok": actual == "图片", "observed": actual})
     elif kind in ("顺序", "组合"):
+        if kind == "组合":
+            for mode in ("any", "at_least", "sequence"):
+                check(f"组合方式 {mode}", {}, {"operator": mode, "negate": [True]},
+                      initial={"成员": ["颜色"], "成员设置": [{}], "operator": mode, "negate": [True]})
         for member in enums["成员"]:
             params = {"成员": [member], "成员设置": [{}]}
             check(f"成员={member}", {}, {"成员": [member]}, initial=params)

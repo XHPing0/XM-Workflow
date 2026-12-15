@@ -177,9 +177,16 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(before["client_size"], windows[0]["client_rect"][2:])
                 print("capture", before["source"], before["client_size"], before["dpi"], flush=True)
                 frame = {**target, "frame_id": before["frame_id"]}
+                self.assertEqual(before["frame_number"], 1)
+                fetched = await call("capture_window", **frame, images=1)
+                self.assertEqual(fetched["frame_id"], before["frame_id"])
+                self.assertTrue(fetched["cache_hit"])
+                await call("capture_window", **target, frame_id="missing", error="过期")
                 sample = await call("sample_colors", **frame, points=[[116, 76], [42, 20]])
                 self.assertEqual(sample["colors"], ["#2345BE", "#F4F5F6"])
                 multi = await call("test_card", **frame, card_type="颜色", params=sample["params"], images=1)
+                self.assertEqual(multi["stream_id"], before["stream_id"])
+                self.assertEqual(multi["frame_number"], before["frame_number"])
                 self.assertTrue(multi["matched"])
                 await call("sample_colors", **frame, points=[[9999, 8]], error="矩形")
                 await call("crop_template", **frame, rect=[10, 10, 8, 9], name="纯色", error="纯色")
@@ -237,6 +244,8 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 second = await call("capture_window", **target, images=1)
                 different = {"before_id": before["frame_id"], "after_id": second["frame_id"]}
                 comparison = await call("compare_frames", **target, **different, images=1)
+                self.assertEqual(comparison["before"]["stream_id"], comparison["after"]["stream_id"])
+                self.assertLess(comparison["before"]["frame_number"], comparison["after"]["frame_number"])
                 self.assertEqual(comparison["change_box"], [110, 70, 140, 60])
                 self.assertGreater(comparison["changed_pixels"], 6500)
                 self.assertFalse((await call("test_card", **target, frame_id=second["frame_id"],

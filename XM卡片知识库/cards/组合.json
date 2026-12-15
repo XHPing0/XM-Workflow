@@ -3,11 +3,16 @@
   "label": "组合",
   "category": "容器",
   "aliases": [
-    "全部满足",
     "并行识别",
-    "多条件"
+    "多条件",
+    "全部",
+    "任一",
+    "至少N项",
+    "取反",
+    "时序",
+    "连续命中"
   ],
-  "purpose": "合并多个识别条件，全部命中时进入正则分支。",
+  "purpose": "同一轮判断多项条件，默认全部满足，支持任一、计数、持续和时序。",
   "behavior": "组合支持图片、颜色、OCR、变化。变化成员按轮采样，建议设置限时。",
   "transfer": "动态输入输出按成员从 1 编号。参数端口依成员实际能力产生。",
   "resources": "继承每个成员的图片、模型或识别区域需求。",
@@ -77,8 +82,8 @@
   "sources": [
     "XM源码/mainapp/ui.py:603",
     "XM源码/mainapp/script_engine/models.py:84",
-    "XM源码/mainapp/script_engine/executors/default.py:246",
-    "XM源码/mainapp/script_engine/executors/default.py:140",
+    "XM源码/mainapp/script_engine/executors/default.py:249",
+    "XM源码/mainapp/script_engine/executors/default.py:143",
     "XM源码/mainapp/script_engine/compiler.py:408"
   ],
   "status": "已验证",
@@ -132,9 +137,9 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:10660",
+          "XM源码/mainapp/ui.py:10689",
           "XM源码/mainapp/ui.py:3319",
-          "XM源码/mainapp/ui.py:10508",
+          "XM源码/mainapp/ui.py:10537",
           "XM源码/mainapp/ui.py:1409",
           "XM源码/mainapp/ui.py:1538",
           "XM源码/mainapp/ui.py:1572",
@@ -147,13 +152,13 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:398",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:446",
             "fallback": []
           }
         ]
       },
       "uiDefault": [],
-      "observedIn": "成员=颜色",
+      "observedIn": "组合方式 any",
       "engineDefault": [],
       "meaning": "每项为同下标成员类型的 params 字典。",
       "requiredWhen": "容器必须有成员，两个数组长度一致"
@@ -168,20 +173,20 @@
           "XM源码/mainapp/ui.py:3323",
           "XM源码/mainapp/ui.py:6209",
           "XM源码/mainapp/ui.py:6355",
-          "XM源码/mainapp/ui.py:10507",
+          "XM源码/mainapp/ui.py:10536",
           "XM源码/mainapp/ui.py:1681",
           "XM源码/mainapp/ui.py:6117",
           "XM源码/mainapp/ui.py:6279"
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:397",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:445",
             "fallback": []
           }
         ]
       },
       "uiDefault": [],
-      "observedIn": "成员=颜色",
+      "observedIn": "组合方式 any",
       "engineDefault": [],
       "meaning": "按成员位置对齐。端口从 #1 开始编号。",
       "itemEnum": [
@@ -206,7 +211,7 @@
           "XM源码/mainapp/ui.py:1799",
           "XM源码/mainapp/ui.py:6119",
           "XM源码/mainapp/ui.py:6281",
-          "XM源码/mainapp/ui.py:10523",
+          "XM源码/mainapp/ui.py:10552",
           "XM源码/mainapp/ui.py:1512"
         ]
       },
@@ -244,6 +249,207 @@
         ]
       },
       "meaning": "按成员位置对齐。端口从 #1 开始编号。"
+    },
+    "operator": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:13",
+            "fallback": "all"
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:32",
+            "fallback": "all"
+          }
+        ]
+      },
+      "observedIn": "组合方式 any",
+      "engineDefault": "all",
+      "enum": [
+        "all",
+        "any",
+        "at_least",
+        "sequence"
+      ],
+      "meaning": "默认 all。any 任一，at_least 至少 N 项，sequence 限时按顺序。"
+    },
+    "negate": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:22",
+            "expression": "[False] * count"
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:34",
+            "expression": "[False] * count"
+          }
+        ]
+      },
+      "observedIn": "组合方式 any",
+      "meaning": "与成员对齐的布尔数组。true 先取反。无效帧不参与取反。",
+      "engineFallback": "[False] * count"
+    },
+    "min_hits": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:20",
+            "fallback": 1
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:33",
+            "fallback": 1
+          }
+        ]
+      },
+      "engineDefault": 1,
+      "uiRange": [
+        1,
+        32
+      ],
+      "unit": "项",
+      "when": "operator=at_least，不能超过成员数"
+    },
+    "confirm_frames": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:35",
+            "fallback": 1
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:25",
+            "fallback": 1
+          }
+        ]
+      },
+      "engineDefault": 1,
+      "uiRange": [
+        1,
+        1000
+      ],
+      "unit": "帧",
+      "when": "非时序模式同时满足连续新帧数与经过时间"
+    },
+    "hold_ms": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:25",
+            "fallback": 0
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:35",
+            "fallback": 0
+          }
+        ]
+      },
+      "engineDefault": 0,
+      "uiRange": [
+        0,
+        3600000
+      ],
+      "unit": "ms",
+      "when": "非时序模式同时满足连续新帧数与经过时间"
+    },
+    "sequence_window_ms": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:36",
+            "fallback": 5000
+          }
+        ]
+      },
+      "engineDefault": 5000,
+      "uiRange": [
+        1,
+        3600000
+      ],
+      "unit": "ms",
+      "when": "operator=sequence。每个新帧至多推进一步，超窗清零。"
+    },
+    "interval_ms": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:37",
+            "fallback": 100
+          }
+        ]
+      },
+      "engineDefault": 100,
+      "uiRange": [
+        10,
+        60000
+      ],
+      "unit": "ms"
+    },
+    "timeout_ms": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/combination.py:43"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/combination.py:37",
+            "fallback": 5000
+          }
+        ]
+      },
+      "engineDefault": 5000,
+      "uiRange": [
+        1,
+        86400000
+      ],
+      "unit": "ms",
+      "meaning": "时序和持续模式默认 5000ms。普通组合仍按成员轮询，显式指定总超时可截断轮询。"
     },
     "调试断点": {
       "status": "仅源码确认",
@@ -367,7 +573,7 @@
   "limitations": [
     "只检查成员列表、参数结构和端口，未加载图片资源。"
   ],
-  "panelChecks": 5,
+  "panelChecks": 8,
   "panelReport": "reports/panels.json",
   "snippetCompilation": {
     "minimal": {
