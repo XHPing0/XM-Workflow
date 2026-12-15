@@ -35,7 +35,7 @@ def main(folder):
     app = QApplication([])
     app.setApplicationName("XM 临时测试")
     storage = folder / "isolated"
-    storage.mkdir()
+    storage.mkdir(exist_ok=True)
     with isolated_window(app, Window, storage=storage) as (window, root):
         bridge = Controls(window)
         assert bridge.root.is_relative_to(root)
@@ -45,6 +45,102 @@ def main(folder):
             raise RuntimeError("隔离测试禁止发送输入")
         for method in ("execute_action","execute_system","play_recording"):
             setattr(bridge.manager._services,method,no_input)
+
+        def recording_only():
+            from mainapp.script_engine.services import shared
+            from mainapp.script_engine.services.base import ActionOutcome
+            from mainapp.script_engine import telemetry
+
+
+            def inert(kind,params,env,token,packet=None):
+                token.throw_if_cancelled()
+                caller = telemetry.active.get()
+                path = caller.session.path+caller.node.node_id
+                with (folder/"action_requests").open("a",encoding="utf-8") as output:
+                    output.write(path+"\n")
+                shared.sent(packet,{},kind)
+                return ActionOutcome(None,{"simulated":True})
+            bridge.manager._services.execute_action = inert
+
+        def run_local_daily():
+            from mainapp.xm_control import documents
+            from mainapp.script_engine.compiler import compile_workflow
+            doc = documents.read(bridge.root,"每日流程")
+            plan = compile_workflow(doc.graph,doc.name,str(doc.path.parent),_revision=doc.revision)
+            bridge.recordings.local(bridge.vision.targets,"next",mode="ring",fps=10,ring_seconds=30,keep_evidence=True)
+            session = bridge.manager.run_script(doc.graph,doc.name,str(doc.path.parent),prepared=plan,
+                                                target=bridge.vision.targets.item,hard_ms=30000)
+            bridge.runs[session.session_id] = {"revision":doc.revision}
+
+        def verify_policy():
+            from mainapp.script_engine import watchdog_rules
+            from mainapp.xm_control.watchdog_panel import Policy,PolicyRule
+            graph = bridge.window.scene.serialize()
+            old = graph["settings"]["watchdog"]
+            dialog = Policy(bridge,graph)
+            new = dialog.read()["watchdog"]
+            assert watchdog_rules.effective(old)==watchdog_rules.effective(new)
+            assert old["recovery"]["handler"]["workflow_id"]==new["recovery"]["handler"]["workflow_id"]
+            assert old["recovery"]["checkpoint_id"]==new["recovery"]["checkpoint_id"]
+            rule = PolicyRule(dialog,dict(rule_id="performance",window=4))
+            assert rule.read()["min_samples"]==4
+            rule.perf["window"].setValue(3)
+            assert rule.read()["min_samples"]==3
+            other = PolicyRule(dialog,old["rules"][0])
+            assert other.read()["workflow_ids"]==["sort"]
+            assert other.read()["target"]=="整理按钮"
+            assert bridge.window.scene.serialize()==graph
+            dialog.deleteLater()
+
+        def incidents():
+            from mainapp.xm_control.watchdog_panel import open_incidents
+            open_incidents(bridge)
+            browser = bridge.incident_panel
+            assert browser.play.isEnabled()
+            browser.jump()
+
+        def pause_metrics():
+            from mainapp.xm_control.performance_panel import PerformancePanel
+            panel = bridge._test_performance = PerformancePanel(window,bridge.performance)
+            sid = bridge.performance.available()[0][0]
+            panel.render(panel.read(sid,0))
+            assert "GPU" in panel.summary.text() and panel.payload["status"]["gpu_pct"] is None
+            assert len(panel.payload["report"]["items"])==1
+            panel.pause.setChecked(True)
+
+        def export_metrics():
+            from unittest.mock import patch
+            from PySide6.QtWidgets import QFileDialog
+            panel = bridge._test_performance
+            panel.refresh()
+            assert len(panel.payload["report"]["items"])==1
+            panel.pause.setChecked(False)
+            panel.refresh()
+            panel.pending.result(timeout=3)
+            panel.refresh()
+            assert len(panel.payload["report"]["items"])==2
+            path = str(folder/"统计.json")
+            with patch.object(QFileDialog,"getSaveFileName",return_value=(path,"JSON")):
+                panel.export()
+            panel.shutdown()
+            panel.deleteLater()
+
+        def check_incident():
+            row = bridge.incident_panel.current()
+            played = bridge.recordings.panel.history.players[row["recording_id"]]
+            assert played.picture is not None
+            assert played.selection["incident_id"]==row["incident_id"]
+            assert played.selection["seq"]==row["event_seq"]
+            assert played.table.currentRow()>=0
+            assert played.filtered[played.offset+played.table.currentRow()]["seq"]==row["event_seq"]
+            assert played.table.item(played.table.currentRow(),1).text()=="监护异常"
+            played.node.setText("missing")
+            played.details_tabs.setCurrentIndex(1)
+            played.seek_incident(row)
+            assert played.details_tabs.currentIndex()==0 and not played.node.text()
+            assert played.filtered[played.offset+played.table.currentRow()]["seq"]==row["event_seq"]
+            assert played.info["source_revision"]==row["source_revision"]
+            assert "/" in row["node_id"] and any(str(n["id"])==row["node_id"] for n in played.snapshot["nodes"])
 
         def mark_on_run():
             (folder / "watch_run").touch()
@@ -102,6 +198,13 @@ def main(folder):
                 (folder / "WAIT").touch()
             for name, action in (("pause", lambda: bridge.enabled.setChecked(False)),
                                  ("resume", lambda: bridge.enabled.setChecked(True)),
+                                 ("inert_actions",recording_only),
+                                 ("daily_local",run_local_daily),
+                                 ("verify_policy",verify_policy),
+                                 ("incident_browser",incidents),
+                                 ("incident_check",check_incident),
+                                 ("pause_metrics",pause_metrics),
+                                 ("export_metrics",export_metrics),
                                  ("observe", lambda: bridge.visual.setChecked(True)),
                                  ("allow_record", lambda: bridge.recordings.grant.setChecked(True)),
                                  ("deny_record", lambda: bridge.recordings.grant.setChecked(False)),

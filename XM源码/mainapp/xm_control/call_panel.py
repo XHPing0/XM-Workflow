@@ -232,6 +232,10 @@ def install(controls):
     menu.addAction("卡片变量映射").triggered.connect(bindings)
     from .trigger_panel import edit_rules
     menu.addAction("全局触发器…").triggered.connect(lambda:edit_rules(controls))
+    from .watchdog_panel import edit,open_incidents
+    menu.addAction("运行监护器…").triggered.connect(lambda:edit(controls))
+    controls.incident_action = menu.addAction("异常记录与回放…")
+    controls.incident_action.triggered.connect(lambda:open_incidents(controls))
     window.status.addPermanentWidget(tool)
     controls.task_button = tool
     controls.task_menu = menu

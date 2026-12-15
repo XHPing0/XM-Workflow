@@ -4,37 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.13.0**　保存并退出旧编辑器，完整解压 [v2.13.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.13.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.13.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.13.0/XM-Workflow-MCP-v2.13.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
-
-**全局触发器**　`xm_scenario("19")` 返回关闭的示例规则与演练用 trigger_events。在模拟副本将 triggers[0].enabled 改为 true，向 `xm_simulate_workflow` 传 graph 和 trigger_events。使用 before_node、visit、t_ms、frame_id、scenes 注入同帧条件，verify 给出新帧编号、时间、触发场景消失和目的场景成立的结果。模拟器不会连到目标窗口。
-
-用 `xm_update_workflow` 或 `xm_edit_canvas` 的 patch.settings.triggers 整表预览。检查 changes.triggers、其他调用图和版本后按需提交。修改用于下次运行。`xm_list_triggers` 可传 name、session_id、enabled_only、cursor、limit。运行前核对处理器用途、输入和权限，传本次 target_id 及 enabled_triggers 中的全部启用编号。使用 `xm_run_status` 查看 pause_reason、last_unverified、input_owner 和 checkpoint_id，时间线以 trigger 轨展示处理和落选原因。
-
-**调用与调试**　先用 `xm_list_subworkflows` 检查可调用性、ID、版本、接口和依赖。`xm_scenario("16")` 包含独立示例，17、18 分别展示返回和进度。工作流设置补丁可显式更新 contract、timeout_ms 或 modules。`xm_run_workflow` 支持 inputs。`xm_simulate_workflow` 可传 `call_stubs={"2":[{"status":"completed","result":"完成","outputs":{"count":3}}]}`，报告标注 stubbed。`xm_run_status`、日志和时间线保留调用路径，单步操作使用当前 session_id 与 invocation_id。
-
-**场景库**　`xm_scenario("15")` 展示网络弹窗与奖励同帧时的分支。用 `xm_list_scenes` 传 name、query、cursor、limit 检查来源、版本、资源和引用。用 `xm_test_scene` 传已授权的 target_id、frame_id、name、scene_id、revision 或直接传 definition 草稿。传 candidates 可测试冲突。长任务用 action=start，随后持 job_id 和 target_id 查询 status 或 cancel。单帧待确认会返回 needs_more_frames。过期帧返回 FRAME_UNAVAILABLE，不自动截图。
-
-用 `xm_update_workflow` 或 `xm_edit_canvas` 的 scene_changes 按 scene_id、expected_revision、value 修改。新增从 0 到 1，替换时版本加一，显式 null 删除。先检查 changes.affected。工作流版本和场景版本均须匹配。跨图候选使用 source_id。不填 revision 时在运行开始时读取保存版本并冻结。模拟按节点给出一轮帧，例如 `{"2":[{"frame_id":1,"t_ms":0,"scenes":{"b_net":true,"b_reward":true}}]}`。
-
-**稳定和讲解**　`xm_card("稳定")` 查看区域、遮罩、完成条件和阈值。鼠标、键盘的 `post_wait` 默认关闭。模拟可传 `{"frame_id":2,"t_ms":100,"change_ratio":0.3,"valid":true,"target_visible":true}`，按虚拟时间判定。对已授权的历史用 `xm_get_transcript` 读字幕，用 `xm_get_action_context` 传 recording_id 和 event_seq 查看前后各 2 秒，用 `xm_extract_key_frames` 分页定位关键事件。结合字幕时请确认操作意图，不能将未出现的场景当作已验证结果。MCP 不可开启麦克风、读取原始音频或导出音轨。
-
-**历史回放**　`xm_get_timeline` 例如 `{"recording_id":"<编号>","start_ms":0,"end_ms":3000,"tracks":["recognition"],"limit":50}`，用 next_cursor 翻页。默认摘要，详细操作需本机授权。用 `xm_get_recording_frame` 的 event_seq、stream_id 与 frame_id 组合、或 t_ms 三选一。source=evidence 只查真实证据，source=playback 的邻帧请核对 exact 和 delta_ms。FRAME_UNAVAILABLE 不得改用实机截图。
-
-`xm_export_clip` 传记录编号、start_ms 和 end_ms，需要单独导出授权。返回 job_id，传同一编号和 action=status 或 cancel。生成受保护的本地离线片段，返回 export_id 与 SHA-256。不会上传或向游戏发送输入。示范同步需本机勾选保存时间线，画面读取仍需授权。
-
-**录制**　选择运行会话和绑定窗口后，用户在编辑器 MCP 菜单单独允许录制。调用 `xm_recording_start` 如 `{"session_id":"<运行会话>","target_id":"<当前绑定>","mode":"incident","fps":10,"ring_seconds":30,"pre_seconds":20,"post_seconds":5,"redactions":[[0,0,80,40]]}`。返回 recording_id、status 和 effective_settings。只有同一请求幂等，授权只对当前绑定有效。断开后最多等待 15 秒停止采集。
-
-`xm_recording_stop` 传 session_id、recording_id。默认按模式封存，save_tail=false 会放弃未标记部分。用 `xm_editor_status` 查看进度，`xm_list_recordings` 按会话、状态或 has_incident 筛选脱敏摘要，cursor 从 0 开始，limit 默认 50 最大 200。客户端不能开启授权和清理。PERMISSION_DENIED 请由用户检查授权，SESSION_MISMATCH 请核对当前会话，RESOURCE_LIMIT 请在本机管理配额。
-
-**同轮判断**　`xm_card("组合")` 可查 operator、min_hits、negate、confirm_frames、hold_ms、sequence_window_ms、interval_ms、timeout_ms。模拟例如 `{"2#1":[{"matched":true,"frame_id":7,"t_ms":0},{"matched":true,"frame_id":8,"t_ms":100}]}`，逐轮提供同帧成员，查看 report.combinations。无效采样传 valid=false，缩放后提供新 stream_id。
-
-**同帧复测**　`xm_capture_window` 省略 frame_id 取新帧，指定已授权的 frame_id 只回读原图。frame_number 为流内递增序号，引用仍用 frame_id。查看 stream_id、generation、原始尺寸、DPI、age_ms 与 cache_hit。目标变化或过期帧会报错，重新绑定取样。
-
-**性能查询**　`xm_performance_status(session_id, window_ms)` 查询最近 10 秒、60 秒或本次（0）统计。用 `xm_performance_report` 指定节点、时间窗、排序和分页，`truncated` 表示窗口内有样本被淘汰。用 `xm_run_logs` 查看对应执行编号和帧引用。
-
-**单卡基准**　已授权观察、绑定窗口并取帧后，调用 `xm_node_benchmark`。例如 `{"name":"颜色测试","revision":"<实际版本>","node_id":2,"target_id":"<当前绑定>","sample_refs":["<实际帧号>"],"warmup":5,"iterations":50,"overrides":{"R容差":5}}`。只接受颜色、模板或 OCR，循环使用已授权画面，不触发点击、不写图。可按帧顺序给出布尔标签 expected，无标签时准确率为空。过期帧需要重新获取。
-
-**侦测中心点**　`xm_simulate_workflow` 的方向侦测可使用 `{"2":[{"point":[100,80],"frame_id":1},{"point":[112,80],"frame_id":2}]}`。此例需设向右、确认 1 次、输出中心坐标，查看 `report.evidence`。目标丢失传 `{"visible":false}`。组合仍用 `2#1` 等成员编号。重排成员时提交对齐的 ID、设置、显示名与批注，已有编号端口随成员移动。
+**升级到 MCP v2.14.0**　保存并退出旧编辑器，完整解压 [v2.14.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.14.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.14.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.14.0/XM-Workflow-MCP-v2.14.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
@@ -48,16 +18,16 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 py -3.11 .\install_mcp.py
 ```
 
-脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。59 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
+脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。61 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
 
 > [!TIP]
 > **也可以把这段话直接发给 AI 智能体**
 >
-> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 59 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
+> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 61 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
 
 ### 验证与排查
 
-看到“59 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
+看到“61 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
 
 | 遇到的情况 | 处理方法 |
 | --- | --- |
@@ -68,6 +38,54 @@ py -3.11 .\install_mcp.py
 | Codex 显示已注册但服务无法启动 | 运行 `codex mcp get xm-workflow`，检查 Python 和 `xm_mcp\server.py` 的绝对路径。若原目录已清空，在新源码目录重新运行安装脚本。 |
 
 请长期保留源码及其虚拟环境。首次安装命令将它们放在 `$HOME\XM-Workflow`，方便单独更新便携编辑器。
+
+## 工作流工具使用示例
+
+[新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [联调和版本验收](../docs/v2-acceptance.md) · [工具列表](#能力和边界)
+
+### 运行监护与触发器
+
+**运行监护**　`xm_scenario("20")` 包含默认关闭的示例。只在模拟副本启用 `graph.settings.watchdog.enabled`，将 graph 和 watchdog_events 传给 `xm_simulate_workflow`。示例注入主页、背包往返三轮，告警一次，业务计数不增加。也可在 `xm_debug_workflow` 模拟模式传入带 before_node、visit、t_ms 的离线事件。实机模式拒绝这些事件。
+
+通过 `xm_update_workflow` 或 `xm_edit_canvas` 预览 `patch.settings.watchdog`。该字段整项替换，提交时保留需要的规则、阈值和恢复策略。核对 changes.watchdog、依赖与权限后才提交。按工作流、场景和节点路径限定范围，恢复流程在 recovery.handler.workflow_id 指定。窗口监护或恢复需要本次授权的 target_id。规则在新会话生效。
+
+`xm_watchdog_status(session_id)` 提供计数、进度来源、剩余预算和当前异常。用 `xm_list_incidents` 按 recording_id、session_id、rule_id、status、created_from 或 created_to 筛选。向 `xm_diagnose_workflow` 传 name 和 incident_id 查看事实、推断与证据缺口。用 event_seq 对照历史事件，区分回放近邻帧和精确识别证据。读取图像仍需用户选择记录并授权，不自动录制或代替用户确认。
+
+**全局触发器**　`xm_scenario("19")` 返回关闭的示例规则与演练用 trigger_events。在模拟副本将 triggers[0].enabled 改为 true，向 `xm_simulate_workflow` 传 graph 和 trigger_events。使用 before_node、visit、t_ms、frame_id、scenes 注入同帧条件，verify 给出新帧编号、时间、触发场景消失和目的场景成立的结果。模拟器不会连到目标窗口。
+
+用 `xm_update_workflow` 或 `xm_edit_canvas` 的 patch.settings.triggers 整表预览。检查 changes.triggers、其他调用图和版本后按需提交。修改用于下次运行。`xm_list_triggers` 可传 name、session_id、enabled_only、cursor、limit。运行前核对处理器用途、输入和权限，传本次 target_id 及 enabled_triggers 中的全部启用编号。使用 `xm_run_status` 查看 pause_reason、last_unverified、input_owner 和 checkpoint_id，时间线以 trigger 轨展示处理和落选原因。
+
+### 调用和场景
+
+**调用与调试**　先用 `xm_list_subworkflows` 检查可调用性、ID、版本、接口和依赖。`xm_scenario("16")` 包含独立示例，17、18 分别展示返回和进度。工作流设置补丁可显式更新 contract、timeout_ms 或 modules。`xm_run_workflow` 支持 inputs。`xm_simulate_workflow` 可传 `call_stubs={"2":[{"status":"completed","result":"完成","outputs":{"count":3}}]}`，报告标注 stubbed。`xm_run_status`、日志和时间线保留调用路径，单步操作使用当前 session_id 与 invocation_id。
+
+**场景库**　`xm_scenario("15")` 展示网络弹窗与奖励同帧时的分支。用 `xm_list_scenes` 传 name、query、cursor、limit 检查来源、版本、资源和引用。用 `xm_test_scene` 传已授权的 target_id、frame_id、name、scene_id、revision 或直接传 definition 草稿。传 candidates 可测试冲突。长任务用 action=start，随后持 job_id 和 target_id 查询 status 或 cancel。单帧待确认会返回 needs_more_frames。过期帧返回 FRAME_UNAVAILABLE，不自动截图。
+
+用 `xm_update_workflow` 或 `xm_edit_canvas` 的 scene_changes 按 scene_id、expected_revision、value 修改。新增从 0 到 1，替换时版本加一，显式 null 删除。先检查 changes.affected。工作流版本和场景版本均须匹配。跨图候选使用 source_id。不填 revision 时在运行开始时读取保存版本并冻结。模拟按节点给出一轮帧，例如 `{"2":[{"frame_id":1,"t_ms":0,"scenes":{"b_net":true,"b_reward":true}}]}`。
+
+### 等待、讲解和回放
+
+**稳定和讲解**　`xm_card("稳定")` 查看区域、遮罩、完成条件和阈值。鼠标、键盘的 `post_wait` 默认关闭。模拟可传 `{"frame_id":2,"t_ms":100,"change_ratio":0.3,"valid":true,"target_visible":true}`，按虚拟时间判定。对已授权的历史用 `xm_get_transcript` 读字幕，用 `xm_get_action_context` 传 recording_id 和 event_seq 查看前后各 2 秒，用 `xm_extract_key_frames` 分页定位关键事件。结合字幕时请确认操作意图，不能将未出现的场景当作已验证结果。MCP 不可开启麦克风、读取原始音频或导出音轨。
+
+**历史回放**　`xm_get_timeline` 例如 `{"recording_id":"<编号>","start_ms":0,"end_ms":3000,"tracks":["recognition"],"limit":50}`，用 next_cursor 翻页。默认摘要，详细操作需本机授权。用 `xm_get_recording_frame` 的 event_seq、stream_id 与 frame_id 组合、或 t_ms 三选一。source=evidence 只查真实证据，source=playback 的邻帧请核对 exact 和 delta_ms。FRAME_UNAVAILABLE 不得改用实机截图。
+
+`xm_export_clip` 传记录编号、start_ms 和 end_ms，需要单独导出授权。返回 job_id，传同一编号和 action=status 或 cancel。生成受保护的本地离线片段，返回 export_id 与 SHA-256。不会上传或向游戏发送输入。示范同步需本机勾选保存时间线，画面读取仍需授权。
+
+**录制**　选择运行会话和绑定窗口后，用户在编辑器 MCP 菜单单独允许录制。调用 `xm_recording_start` 如 `{"session_id":"<运行会话>","target_id":"<当前绑定>","mode":"incident","fps":10,"ring_seconds":30,"pre_seconds":20,"post_seconds":5,"redactions":[[0,0,80,40]]}`。返回 recording_id、status 和 effective_settings。只有同一请求幂等，授权只对当前绑定有效。断开后最多等待 15 秒停止采集。
+
+`xm_recording_stop` 传 session_id、recording_id。默认按模式封存，save_tail=false 会放弃未标记部分。用 `xm_editor_status` 查看进度，`xm_list_recordings` 按会话、状态或 has_incident 筛选脱敏摘要，cursor 从 0 开始，limit 默认 50 最大 200。客户端不能开启授权和清理。PERMISSION_DENIED 请由用户检查授权，SESSION_MISMATCH 请核对当前会话，RESOURCE_LIMIT 请在本机管理配额。
+
+### 采集、性能和侦测
+
+**同轮判断**　`xm_card("组合")` 可查 operator、min_hits、negate、confirm_frames、hold_ms、sequence_window_ms、interval_ms、timeout_ms。模拟例如 `{"2#1":[{"matched":true,"frame_id":7,"t_ms":0},{"matched":true,"frame_id":8,"t_ms":100}]}`，逐轮提供同帧成员，查看 report.combinations。无效采样传 valid=false，缩放后提供新 stream_id。
+
+**同帧复测**　`xm_capture_window` 省略 frame_id 取新帧，指定已授权的 frame_id 只回读原图。frame_number 为流内递增序号，引用仍用 frame_id。查看 stream_id、generation、原始尺寸、DPI、age_ms 与 cache_hit。目标变化或过期帧会报错，重新绑定取样。
+
+**性能查询**　`xm_performance_status(session_id, window_ms)` 查询最近 10 秒、60 秒或本次（0）统计。用 `xm_performance_report` 指定节点、时间窗、排序和分页，`truncated` 表示窗口内有样本被淘汰。用 `xm_run_logs` 查看对应执行编号和帧引用。
+
+**单卡基准**　已授权观察、绑定窗口并取帧后，调用 `xm_node_benchmark`。例如 `{"name":"颜色测试","revision":"<实际版本>","node_id":2,"target_id":"<当前绑定>","sample_refs":["<实际帧号>"],"warmup":5,"iterations":50,"overrides":{"R容差":5}}`。只接受颜色、模板或 OCR，循环使用已授权画面，不触发点击、不写图。可按帧顺序给出布尔标签 expected，无标签时准确率为空。过期帧需要重新获取。
+
+**侦测中心点**　`xm_simulate_workflow` 的方向侦测可使用 `{"2":[{"point":[100,80],"frame_id":1},{"point":[112,80],"frame_id":2}]}`。此例需设向右、确认 1 次、输出中心坐标，查看 `report.evidence`。目标丢失传 `{"visible":false}`。组合仍用 `2#1` 等成员编号。重排成员时提交对齐的 ID、设置、显示名与批注，已有编号端口随成员移动。
 
 ## 可以直接发给智能体的需求
 
@@ -111,7 +129,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 | 工具 | 用途 |
 | --- | --- |
-| `xm_catalog` | 可按用途、别名和字段检索 18 类卡片、8 份知识库规则、1 份白盒规则和 19 个场景 |
+| `xm_catalog` | 可按用途、别名和字段检索 18 类卡片、8 份知识库规则、1 份白盒规则和 20 个场景 |
 | `xm_ask_capability` | 说明当前缺口、原生替代和局限，先问用户是否为 XM 加入一项原生功能 |
 | `xm_card` | 查指定卡片的内部类型、参数、端口、示例和已知冲突 |
 | `xm_rule` | 查连线、条件、参数、循环、容器、资源、端口或工作流格式 |
@@ -136,6 +154,8 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_stop_workflow` | 停止指定会话或取消热键等待 |
 | `xm_run_logs` | 按工作流、会话、事件类型、节点或游标查询内存日志 |
 | `xm_list_triggers` | 查询保存的全局触发器或指定运行会话的授权、次数和冷却状态 |
+| `xm_watchdog_status` | 按根会话查询监护策略、有效时长、当前进度、超时预算和事故 ID |
+| `xm_list_incidents` | 按会话、录制、规则、日期或状态查询本地事故、证据及恢复结果 |
 | `xm_list_subworkflows` | 读取可调用的已保存工作流、输入输出、依赖、版本与不可用原因 |
 | `xm_debug_control` | 暂停、单步进入、跨过、跳出、继续或替换当前会话的断点 |
 | `xm_simulate_workflow` | 对新图运行原生调度和模拟识别，不落盘 |
@@ -222,7 +242,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 - 单次运行可在 `xm_run_workflow` 传 `breakpoints=[2,4]`，指定实际可执行的流程卡片。设置 `run_timeout_ms` 可让编辑器到时请求停止，0 为不限，最长 600000 毫秒。该参数和只控制查询等待的 `wait_ms` 独立。
 - 查看 `xm_run_status` 的 `debug.waiting`。向 `xm_debug_control` 传入同一名称、`session_id` 和 `action`。用 `breakpoints` 和 `node_ids` 替换断点，子图位置如 `2/3`。暂停后使用当前 `debug.entries` 等待项的 `invocation_id` 执行 `step_into`、`step_over` 或 `step_out`，跨过仍尊重内部断点。另可选 `pause`、`step` 和 `resume`。已经开始的并行卡片仍可能执行。容器内部、参数中转和单独的条件求值不单步。单次停留超过 120 秒会取消会话。
 - 日志在编辑器内存中保留最近 4096 条事件。传入 `name` 和 `session_id`，用 `after=next_cursor` 分页。保留卡片 ID、错误信息、分支、延迟和耗时等摘要，不记录原始截图、输入内容或整份参数。错误消息可能含文件路径。若 `truncated` 为真，记录可能不完整，不能据此推断总执行次数。
-- `xm_diagnose_workflow` 不传会话时只检查文件。指定 `session_id` 或 `latest` 查看运行结果。只有同一版本且有可核实记录的会话才能据此自动修改文件。手动运行的日志可用于分析。
+- `xm_diagnose_workflow` 未传会话和异常编号时只检查文件。指定 `session_id` 或 `latest` 查看运行结果。只有同一版本且有可核实记录的会话才能据此自动修改文件。手动运行的日志可用于分析。传 `incident_id` 时只读诊断，异常摘要不可直接作为补丁应用。
 
 ### 自动修复
 

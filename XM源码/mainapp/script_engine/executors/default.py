@@ -46,7 +46,7 @@ def _x602f() -> NodeExecutionResult:
 
 
 from ..action_lane import send
-from ..supervision import local_time, wait_boundary
+from ..supervision import local_time, wait_boundary, wait_delay
 
 
 class DefaultNodeExecutor:
@@ -128,6 +128,12 @@ class DefaultNodeExecutor:
                 raise NodeExecutionError(f"missing required parameter at {request.node.node_id!r}:{port!r}")
             return packet
 
+    @property
+    def supervised_delay(self):
+        scope = telemetry.active.get()
+        session = getattr(scope, "session", None)
+        return wait_delay if getattr(session, "control", None) is not None else None
+
     def _delay(self, request: ExecutionRequest) -> NodeExecutionResult:
         params = request.node.params
         mode = str(params.get(_afd('Ph95Gzj+/uuC0E31'), _afd('Pj91Fin7/fiV3U7l')) or _afd('Pj91Fin7/fiV3U7l'))
@@ -138,15 +144,7 @@ class DefaultNodeExecutor:
             milliseconds = request.env.random.randint(lo, hi)
         else:
             milliseconds = self._int(params.get(_afd('PTN5GhLe'), 0), _afd('PTN5GhLe'))
-        seconds = max(0, milliseconds) / 1000.0
-        deadline = local_time() + seconds
-        while True:
-            request.token.throw_if_cancelled()
-            wait_boundary(request.token)
-            remaining = deadline - local_time()
-            if remaining <= 0:
-                break
-            time.sleep(min(0.02, remaining))
+        wait_delay(request.token, milliseconds)
         return NodeExecutionResult((_afd('PiN1FgjC'),), details={_afd('ts2jn+4SfSBMW5UJ'): milliseconds})
 
     @staticmethod

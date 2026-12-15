@@ -1,0 +1,200 @@
+"""Compare actual stdio tool schemas with the pinned local Git baseline. No external operations."""
+import asyncio
+from copy import deepcopy
+import json
+from io import BytesIO
+from pathlib import Path
+import subprocess
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from xm_mcp.test_stdio import session,example
+from xm_mcp.toolset import VERSION,TOOL_NAMES
+
+BASELINE = "b472bfdf4126296b2ac4175a2b4aa947ba28d289"
+
+
+def connect(tree,library):
+    code = ("import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]);"
+            "from xm_mcp import workflow,server;"
+            "workflow.library=lambda:Path(sys.argv[2]);server.server.run()")
+    return session(["-c",code,str(tree),str(library)])
+
+
+async def call(client,tool,**args):
+    result = await client.call_tool(tool,args)
+    if result.isError:
+        raise RuntimeError(tool+" "+str(result.content)[:750])
+    return result.structuredContent
+
+
+async def schemas(client):
+    return {t.name:t.inputSchema for t in (await client.list_tools()).tools}
+
+
+def verify_fields(old,new):
+    assert old.keys()<=new.keys(),old.keys()-new.keys()
+    count = 0
+    for tool,schema in old.items():
+        after = new[tool]
+        common = schema.get("$defs",{}).keys()&after.get("$defs",{}).keys()
+        for name in ("",*sorted(common)):
+            a,b = (schema["$defs"][name],after["$defs"][name]) if name else (schema,after)
+            missing = a.get("properties",{}).keys()-b.get("properties",{}).keys()
+            required = set(b.get("required",()))-set(a.get("required",()))
+            assert not (required or missing),(tool,name,required,missing)
+            count += 1
+    return count
+
+
+async def verify(folder):
+    snapshot = folder/"旧版源码"
+    library = folder/"临时工作流"
+    library.mkdir()
+    data = subprocess.check_output(["git","archive","--format=zip",BASELINE,"xm_mcp","XM源码","XM卡片知识库"],cwd=ROOT)
+    with ZipFile(BytesIO(data)) as archive:
+        for member in archive.infolist():
+            if not (snapshot/member.filename).resolve().is_relative_to(snapshot):
+                raise ValueError("Unexpected archive path")
+        archive.extractall(snapshot)
+    request = example()
+    name = request["name"]
+    async with connect(snapshot,library) as old:
+        previous = await schemas(old)
+        original = await call(old,"xm_create_workflow",**request)
+        original_path = Path(original["file"])
+        assert original_path.resolve().is_relative_to(library)
+        raw = original_path.read_bytes()
+        before = await call(old,"xm_read_workflow",name=name)
+        print("baseline",BASELINE,len(previous),len(raw),flush=True)
+    variants = {}
+    for mode in ("出现","目标出现","方向侦测"):
+        title = "旧侦测"+mode
+        graph = deepcopy(before["graph"])
+        graph.update(nodes=graph["nodes"][:2],edges=graph["edges"][:1],
+                     extension={"preserve":True})
+        for node in graph["nodes"]:
+            node["workflow"] = title
+        params = {"侦测模式":"变化侦测","侦测类型":"颜色","识别范围":"90,60","目标条件":{"色值":"#FF0000"},
+                  "目标状态":mode,"确认帧数":1,"超时模式":"限时","超时秒数":1}
+        if mode=="方向侦测":
+            params.pop("目标状态")
+            params.update(侦测模式=mode,识别范围="10,20,200,100",判定方向="向右",最小位移px=0)
+        graph["nodes"][1].update(type="变化",annotation="旧批注",params=params)
+        variants[title] = graph
+    # Retain the old template parameter edge, member IDs and legacy recording action port.
+    picture, group = "旧图片传参", "旧组合和录制"
+    for prefix,title in (("03",picture),("10",group)):
+        path = next((snapshot/"XM卡片知识库"/"examples").glob(prefix+"-*.json"))
+        graph = json.loads(path.read_text(encoding="utf-8"))["graph"]
+        graph["extension"] = {"preserve":True,"old":prefix}
+        graph["nodes"][1]["annotation"] = "旧批注"
+        if title==picture:
+            graph["nodes"][1]["params"]["图片列表"][0]["saved_path"] = str(library/title/"确认.png")
+        else:
+            graph["nodes"].append(dict(id=4,type="录制",card_id="C004",x=1140,y=0,
+                                       params={"录制数据名":"旧片段"},annotation="旧录制"))
+            graph["edges"].append({"from":dict(node=3,port="出口"),"to":dict(node=4,port="入口"),"params":{}})
+        for node in graph["nodes"]:
+            node["workflow"] = title
+        variants[title] = graph
+    # The old GUI could write both spellings, even when old MCP would reject one of them.
+    encoder = """import json,sys
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+from xm_mcp.workflow import MainWindow
+from mainapp.zujian.draft_jslz import encode_jslz
+from PySide6.QtGui import QImage
+for name,graph in json.load(sys.stdin).items():
+    output=Path(sys.argv[2])/name
+    output.mkdir()
+    if graph["nodes"][1]["type"]=="图片":
+        image=QImage(18,14,QImage.Format_RGB32)
+        image.fill(0xff2345be)
+        assert image.save(str(output/"确认.png"))
+    if graph["nodes"][-1]["type"]=="录制":
+        folder=output/"录制存储"
+        folder.mkdir()
+        (folder/"旧片段.jslz").write_bytes(encode_jslz({"title":"旧片段"},{"scope":"离线测试"},[]))
+    (output/(name+'.af')).write_bytes(MainWindow.encode_workflow(graph,encrypt=True))
+"""
+    subprocess.run([sys.executable,"-I","-B","-X","utf8","-c",encoder,str(snapshot),str(library)],
+                   input=json.dumps(variants).encode("ascii"),check=True,timeout=45)
+    async with connect(ROOT,library) as current:
+        updated = await schemas(current)
+        assert len(previous)==43 and set(updated)==TOOL_NAMES
+        schemas_checked = verify_fields(previous,updated)
+        print("current",VERSION,len(updated),"schemas compared",schemas_checked,flush=True)
+        loaded = await call(current,"xm_read_workflow",name=name)
+        assert loaded["graph"]==before["graph"] and loaded["revision"]==before["revision"]
+        assert (await call(current,"xm_debug_workflow",name=name,revision=loaded["revision"]))["passed"]
+        patch = {"update_nodes":[{"id":2,"params":{"时长":246}}]}
+        draft = await call(current,"xm_update_workflow",name=name,revision=loaded["revision"],patch=patch)
+        assert not draft["saved"] and draft["graph"]["nodes"][1]["params"]["时长"]==246
+        assert original_path.read_bytes()==raw
+        copy = original_path.parent.with_name(name+"副本")
+        copy.mkdir()
+        # The editor uses the file's stem as its workflow name.
+        clone = copy/(copy.name+original_path.suffix)
+        clone.write_bytes(raw)
+        duplicate = await call(current,"xm_read_workflow",name=copy.name)
+        saved = await call(current,"xm_update_workflow",name=copy.name,revision=duplicate["revision"],
+                           patch=patch,apply=True)
+        reread = await call(current,"xm_read_workflow",name=copy.name)
+        assert saved["verified"] and reread["revision"]==saved["revision"]
+        assert reread["graph"]["nodes"][1]["params"]["时长"]==246
+        assert original_path.read_bytes()==raw
+        resources = [library/picture/"确认.png",library/group/"录制存储"/"旧片段.jslz"]
+        originals = {path:path.read_bytes() for path in resources}
+        from mainapp.zujian.draft_jslz import decode_jslz
+        from mainapp.script_engine.services.recording import _resolve_jslz_path
+        for title,graph in variants.items():
+            src = library/title/(title+".af")
+            old_bytes = src.read_bytes()
+            report = await call(current,"xm_read_workflow",name=title)
+            assert report["analysis"]["valid"],report["analysis"]
+            if title==picture:
+                samples = {"2":[dict(matched=True,point=[214,132])]}
+                expected = ["鼠标"]
+            elif title==group:
+                samples = {"2#1":[dict(text="就绪")],"2#2":[dict(matched=True)]}
+                expected = ["鼠标","录制"]
+            else:
+                samples = {"2":[dict(point=[100,80],frame_id=1),dict(point=[112,80],frame_id=2)]
+                           if title.endswith("方向侦测") else [dict(matched=True)]}
+                expected = []
+            test = await call(current,"xm_debug_workflow",name=title,revision=report["revision"],
+                              mode="simulate",samples=samples)
+            assert test["passed"] and test["simulated"] and not test["executed"],test
+            result = test["attempts"][-1]["report"]
+            assert result["actions"]==expected and not result["external_actions_executed"],result["actions"]
+            saved = library/(title+"副本")
+            shutil.copytree(src.parent,saved)
+            (saved/src.name).rename(saved/(saved.name+".af"))
+            copied = await call(current,"xm_read_workflow",name=saved.name)
+            await call(current,"xm_update_workflow",name=saved.name,revision=copied["revision"],apply=True,
+                       patch={"update_nodes":[dict(id=2,display_name="调试副本")]})
+            updated = (await call(current,"xm_read_workflow",name=saved.name))["graph"]
+            assert updated["nodes"][1]["params"]==graph["nodes"][1]["params"]
+            assert updated["nodes"][1]["annotation"]=="旧批注" and updated["extension"]==graph["extension"]
+            assert updated["edges"]==report["graph"]["edges"]
+            if title==group:
+                params = updated["nodes"][-1]["params"]
+                assert params==graph["nodes"][-1]["params"]
+                path = Path(_resolve_jslz_path(str(saved),saved.name,params,params["录制数据名"]))
+                assert path==saved/"录制存储"/"旧片段.jslz" and path.read_bytes()==originals[resources[1]]
+                assert decode_jslz(path.read_bytes())==dict(meta={"title":"旧片段"},config={"scope":"离线测试"},events=[])
+            if title==picture:
+                assert (saved/"确认.png").read_bytes()==originals[resources[0]]
+            assert old_bytes==src.read_bytes()
+        assert all(path.read_bytes()==data for path,data in originals.items())
+        print(len(variants)+1,"old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.")
+
+
+if __name__=="__main__":
+    with TemporaryDirectory(prefix="xm-compat-") as scratch:
+        asyncio.run(verify(Path(scratch).resolve()))

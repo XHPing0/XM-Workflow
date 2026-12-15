@@ -1,14 +1,17 @@
 """Run an actual MCP session against a temporary library. Never run a workflow."""
 from contextlib import asynccontextmanager
+import json
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
-
-from xm_mcp.toolset import TOOL_NAMES, VERSION
+from jsonschema import Draft202012Validator
+from mcp import ClientSession, StdioServerParameters, types
+from xm_mcp.toolset import BASE_240, TOOL_NAMES, VERSION
 from xm_mcp.workflow import MainWindow
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +59,31 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
     async def test_server_entrypoint(self):
         # Use the registered entry point for discovery. Writes stay in test_mcp's sandbox.
         async with session([str(ROOT / "xm_mcp/server.py")]) as client:
-            self.assertEqual({t.name for t in (await client.list_tools()).tools}, TOOL_NAMES)
+            schemas = {t.name: t.inputSchema for t in (await client.list_tools()).tools}
+            self.assertEqual(set(schemas), TOOL_NAMES)
+            # Validate documentation as data only. Never issue a request from an example.
+            docs = ROOT / "docs"
+            saved = json.loads((docs / "mcp-inputs-v2.14.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(saved), TOOL_NAMES - BASE_240)
+            for name, schema in saved.items():
+                with self.subTest(tool=name):
+                    Draft202012Validator.check_schema(schema)
+                    self.assertEqual(set(schema["properties"]), set(schemas[name]["properties"]))
+                    self.assertEqual(set(schema.get("required", ())), set(schemas[name].get("required", ())))
+            covered = set()
+            for file in ("mcp-v2.md", "monitoring.md"):
+                contents = (docs / file).read_text(encoding="utf-8")
+                for block in re.findall(r"```jsonl\n(.*?)\n```", contents, flags=re.S):
+                    for row in block.splitlines():
+                        data = json.loads(row)
+                        name, args = data["name"], data["arguments"]
+                        with self.subTest(file=file, tool=name):
+                            self.assertTrue(set(args) <= schemas[name]["properties"].keys())
+                            Draft202012Validator(schemas[name]).validate(args)
+                            if name in saved:
+                                Draft202012Validator(saved[name]).validate(args)
+                                covered.add(name)
+            self.assertEqual(covered, set(saved))
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
             self.assertIn("启停", catalog.structuredContent["cards"])

@@ -1,6 +1,7 @@
 """Real stdio client -> server -> same-user channel -> real QML window and delay engine."""
 import asyncio
 from contextlib import contextmanager
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -20,9 +21,15 @@ from mainapp.xm_control.editor import external_actions
 
 
 @contextmanager
-def window():
-    with tempfile.TemporaryDirectory(prefix="xm-control-test-") as temp:
+def window(reuse=None):
+    from contextlib import nullcontext
+    owner = tempfile.TemporaryDirectory(prefix="xm-control-test-") if reuse is None else nullcontext(reuse)
+    with owner as temp:
         folder = Path(temp)
+        if reuse is not None:
+            assert folder.name.startswith("xm-control-test-") and folder.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+            for leaf in ("ready","quit"):
+                (folder/leaf).unlink(missing_ok=True)
         exe = os.environ.get("XM_TEST_RUNTIME") or sys.executable
         with (folder / "window.log").open("wb") as stream:
             process = subprocess.Popen([exe, "-I", "-B", "-X", "utf8", str(ROOT / "xm_mcp/window_fixture.py"),
@@ -85,7 +92,7 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_live_debug_and_recovery(self):
         name = "调试验收"
-        with window() as (_, root):
+        with window() as (folder, root):
             async with library_session(root) as client:
                 async def call(tool, **args):
                     response = await client.call_tool("xm_" + tool, {"name": name, **args})
@@ -110,6 +117,7 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(state["debug"]["waiting"], ["3"])
                 partial = await call("run_logs", session_id=sid, kind="node_finished")
                 self.assertEqual([e["node_id"] for e in partial["events"]], ["2"])
+                await flag(folder,"pause_metrics")
                 await call("debug_control", session_id=sid, action="resume")
                 for _ in range(50):
                     state = await call("run_status")
@@ -124,11 +132,21 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(page.structuredContent["has_more"])
                 self.assertEqual(page.structuredContent["items"][0]["samples"], 1)
                 self.assertIsNotNone(page.structuredContent["items"][0]["slowest_invocation_id"])
+                await flag(folder,"export_metrics")
+                saved = json.loads((folder/"统计.json").read_text("utf-8"))
+                report = await client.call_tool("xm_performance_report",{"session_id":sid,"limit":200})
+                self.assertFalse(report.isError,report.content)
+                self.assertEqual(saved["report"],report.structuredContent)
                 perf = await client.call_tool("xm_performance_status", {"session_id":sid})
                 self.assertEqual(perf.structuredContent["state"], "COMPLETED")
                 self.assertEqual(perf.structuredContent["active_invocations"], 0)
                 bad = await client.call_tool("xm_performance_status", {"session_id":"stale"})
                 self.assertTrue(bad.isError)
+                self.assertEqual(bad.structuredContent["code"],"NOT_FOUND")
+                self.assertFalse(bad.structuredContent["retryable"])
+                malformed = await client.call_tool("xm_performance_report",{"session_id":sid,"limit":201})
+                self.assertTrue(malformed.isError)
+                self.assertEqual(malformed.structuredContent["code"],"INVALID_ARGUMENT")
                 self.assertIsNotNone(partial["events"][0]["t_ms"])
                 self.assertIsNotNone(partial["events"][0]["invocation_id"])
                 checks = [{"node_id": 2, "milliseconds": 18}, {"node_id": 3, "visits": 1}]

@@ -1,0 +1,83 @@
+[
+  {
+    "build": "before_capture_change",
+    "portable_sha256": "26d165f56a65de44ffe70531bd7674aad58ff701d51f6baf10d5a85f3ad0ff3e",
+    "elapsed_s": 60.023,
+    "fps": 10,
+    "resolution": [
+      430,
+      240
+    ],
+    "dpi": 144,
+    "methods": {
+      "PrintWindow": 597
+    },
+    "frames": 597,
+    "planned": 600,
+    "dropped": 3,
+    "loss_rate": 0.005,
+    "first_ms": 428.245,
+    "p95_ms": 160.748,
+    "gaps": [
+      {
+        "t_ms": 204.231,
+        "count": 3,
+        "reason": "source_slow"
+      }
+    ]
+  },
+  {
+    "build": "first_fix",
+    "portable_sha256": "edc761007f04d98d270f05c14e0b8b35ed69a40b556b3c4c349877a7a7a76304",
+    "elapsed_s": 60.012,
+    "fps": 10,
+    "resolution": [
+      430,
+      240
+    ],
+    "dpi": 144,
+    "methods": {
+      "PrintWindow": 597
+    },
+    "frames": 597,
+    "planned": 600,
+    "dropped": 3,
+    "loss_rate": 0.005,
+    "first_ms": 412.306,
+    "p95_ms": 1.603,
+    "gaps": [
+      {
+        "t_ms": 202.39100000000002,
+        "count": 3,
+        "reason": "source_slow"
+      }
+    ]
+  },
+  {
+    "build": "v2.14.0",
+    "portable_sha256": "1ef1c4bb1e8da9ca1cd16ee7b46df615ebd0065754b4de48d3872794669b1019",
+    "elapsed_s": 60.018,
+    "fps": 10,
+    "resolution": [
+      430,
+      240
+    ],
+    "dpi": 144,
+    "methods": {
+      "PrintWindow": 597
+    },
+    "frames": 597,
+    "planned": 600,
+    "dropped": 3,
+    "loss_rate": 0.005,
+    "first_ms": 416.44,
+    "p95_ms": 1.686,
+    "gaps": [
+      {
+        "t_ms": 225.966,
+        "count": 3,
+        "reason": "source_slow"
+      }
+    ]
+  }
+]

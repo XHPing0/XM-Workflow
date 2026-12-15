@@ -98,6 +98,10 @@ class TriggerTests(unittest.TestCase):
         rule.update(confirm_frames=2)
         samples = [event(i=1),event(i=1,t=100),event(i=2,t=200,age_ms=900),event(i=3,t=300)]
         self.assertEqual(reply(example(rules=[rule]),trigger_events=samples)["trigger_count"],0)
+        samples = [event(i=6),event(i=2,t=100)]
+        self.assertEqual(reply(example(rules=[rule]),trigger_events=samples)["trigger_count"],0)
+        samples.append(event(i=7,t=200))
+        self.assertEqual(reply(example(rules=[rule]),trigger_events=samples)["trigger_count"],1)
         rule.update(confirm_frames=1,repeat="continuous")
         self.assertEqual(reply(example(rules=[rule]),trigger_events=[event(),event(i=2,t=11000)])["trigger_count"],2)
 
@@ -116,6 +120,7 @@ class TriggerTests(unittest.TestCase):
 
     def test_fail_closed_and_preflight(self):
         for e in (event("2"),event(verify=None),event(verify=dict(frame_id=1,t_ms=300,scenes={"home":True})),
+                  event(i=6,verify=dict(frame_id=4,t_ms=300,scenes={"home":True,"network":False})),
                   event(verify=dict(frame_id=2,t_ms=300,scenes={"home":True,"network":True})),
                   event(verify=dict(frame_id=2,t_ms=50000,scenes={"home":True,"network":False}))):
             result = reply(example(),trigger_events=[e])

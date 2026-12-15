@@ -96,6 +96,8 @@ def send(request,callback,kind,params,env,packet=None):
             if acquired and valid():
                 token.throw_if_cancelled()
                 if session.deadline is not None and monotonic()>=session.deadline:
+                    from .call_state import expire_if_due
+                    expire_if_due(session.root)
                     raise CancelledError("动作等待时已到达运行期限")
                 if session.root.authorized and not session.root.authorized(True):
                     raise CancelledError("已撤回本次运行授权")

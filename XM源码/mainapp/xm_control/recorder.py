@@ -25,17 +25,21 @@ def workflow_snapshot(session):
     """Retain structure, identifiers, numerical thresholds and hashes. Omit text inputs and paths."""
     if not session.plan:
         return {"nodes": [], "edges": []}
-    nodes = []
-    for node in session.plan.nodes.values():
-        params = json.dumps(dict(node.params), ensure_ascii=False, sort_keys=True, default=str).encode()
-        visible = {k: v for k, v in node.params.items()
-                   if (type(v) in (int, float, bool) and k not in ("按键", "文本", "键码")) or
-                   k in ("识别模式", "识图模式", "识别范围", "判定方向", "侦测类型", "operator") and
-                   isinstance(v, str) and len(v) <= 128}
-        nodes.append(dict(id=node.node_id, type=node.node_type, card_id=node.card_id, params=visible,
-                          params_sha256=sha256(params).hexdigest()))
-    return dict(nodes=nodes, edges=[dict(start=node, port=port, end=to, target=name)
-                for (node, port), destinations in session.plan.control_out.items() for to, name in destinations])
+    from mainapp.script_engine.dependencies import traverse
+    nodes,edges,revisions = [],[],{}
+    for path,plan in [("",session.plan),*((p+"/",sub) for p,sub in traverse(session.plan))]:
+        revisions[path] = getattr(plan,"revision","")
+        for node in plan.nodes.values():
+            params = json.dumps(dict(node.params),ensure_ascii=False,sort_keys=True,default=str).encode()
+            visible = {k:v for k,v in node.params.items()
+                       if (type(v) in (int,float,bool) and k not in ("按键","文本","键码")) or
+                       k in ("识别模式","识图模式","识别范围","判定方向","侦测类型","operator") and
+                       isinstance(v,str) and len(v)<=128}
+            nodes.append(dict(id=path+str(node.node_id),type=node.node_type,card_id=node.card_id,params=visible,
+                              params_sha256=sha256(params).hexdigest()))
+        edges.extend(dict(start=path+str(node),port=port,end=path+str(to),target=name)
+                     for (node,port),destinations in plan.control_out.items() for to,name in destinations)
+    return dict(nodes=nodes,edges=edges,revisions=revisions)
 
 
 def encode(image, roi, settings, evidence=False):
@@ -78,7 +82,8 @@ def describe(event):
              ("frame", "recognition.end", "condition_evaluated", "combination.sample")
              else "action" if kind.startswith("action.") else "trigger" if kind.startswith("trigger.")
              else "performance" if kind == "node_timing" else "workflow")
-    return dict(kind=kind, track=track, node_id=event.node_id, seq=event.seq, t_ms=event.t_ms,
+    return dict(kind=kind,track=track,node_id=event.node_id or event.details.get("node_id"),seq=event.seq,t_ms=event.t_ms,
+                **({"incident_id":details["incident_id"]} if details.get("incident_id") else {}),
                 invocation_id=event.invocation_id, stream_id=details.get("stream_id"),
                 frame_id=details.get("frame_id"), details=details)
 
@@ -91,7 +96,7 @@ class Recorder:
         self.epoch = session.clock.start
         self.start_ms = self.now()
         self.snapshot = workflow_snapshot(session)
-        revision = revision or sha256(json.dumps(self.snapshot, sort_keys=True).encode()).hexdigest()
+        revision = revision or getattr(session.plan,"revision","") or sha256(json.dumps(self.snapshot, sort_keys=True).encode()).hexdigest()
         self.info = dict(recording_id=self.key, session_id=session.session_id, schema_version=1,
                          created_at=time.time(), source_revision=revision, settings=settings,
                          mode=settings["mode"], start_ms=self.start_ms, end_ms=self.start_ms,

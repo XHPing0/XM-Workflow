@@ -108,6 +108,32 @@ class TimelineTests(unittest.TestCase):
         rect = annotation_rect([20,40,20,40], [10,20,100,200], 150,300)
         self.assertEqual((rect.x(),rect.y(),rect.width(),rect.height()), (15,30,30,60))
 
+    def test_context_frame_is_not_node_evidence(self):
+        with self.library.open(self.key,write=True) as (db,_):
+            row = dict(t_ms=40,seq=1005,track="workflow",kind="watchdog.incident",frame_id=1,stream_id="a",
+                       invocation_id="2-1",details={"frame_origin":"context"})
+            db.execute("insert into events(t,seq,track,kind,data) values(?,?,?,?,?)",
+                       (40,1005,"workflow",row["kind"],json.dumps(row)))
+        with self.assertRaisesRegex(HistoryError,"no_node_evidence"):
+            recording_frame(self.library,self.key,source="evidence",event_seq=1005)
+        self.assertFalse(recording_frame(self.library,self.key,event_seq=1005)[0].isNull())
+
+    def test_watchdog_pin_after_index_limit_retains_exact_event(self):
+        with self.library.open(self.key,write=True) as (db,_):
+            db.executemany("insert into events(t,seq,track,kind,data) values(?,?,?,?,?)",
+                ((8000,i,"workflow","node_started",
+                  json.dumps(dict(t_ms=8000,seq=i,track="workflow",kind="node_started")))
+                 for i in range(2000,53000)))
+            for seq,track in ((53001,"workflow"),(53002,"incident")):
+                row = dict(seq=seq,track=track,incident_id="late",t_ms=9500,kind="watchdog.incident")
+                db.execute("insert into events(t,seq,track,kind,data) values(?,?,?,?,?)",
+                           (9500,seq,track,row["kind"],json.dumps(row)))
+        _,_,events,_,truncated = track_index(self.library,self.key)
+        self.assertTrue(truncated)
+        self.assertEqual([r["seq"] for r in events if r.get("incident_id")=="late"],[53001,53002])
+        self.assertEqual(len({r["row_id"] for r in events}),len(events))
+        self.assertLessEqual(len(events),50512)
+
     def test_clip_bounds_cancel_integrity(self):
         with self.library.path(self.key).open("rb") as f:
             before = file_digest(f,"sha256").hexdigest()
@@ -158,6 +184,11 @@ class StdioHistoryTests(unittest.IsolatedAsyncioTestCase):
                     if error:
                         self.assertTrue(result.isError)
                         self.assertIn(error, result.content[0].text)
+                        if tool=="get_recording_frame":
+                            self.assertEqual(result.structuredContent["recording_id"],params["recording_id"])
+                            if "event_seq" in params:
+                                self.assertEqual(result.structuredContent["event_seq"],params["event_seq"])
+                            self.assertIn("next_action",result.structuredContent)
                         return
                     self.assertFalse(result.isError, result.content[0].text[:300])
                     if tool == "get_recording_frame":

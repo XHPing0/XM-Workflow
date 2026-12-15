@@ -189,6 +189,16 @@
       "cases": 2,
       "nodes": 4,
       "edges": 3
+    },
+    {
+      "file": "examples/20-运行监护与页面往返.json",
+      "title": "运行监护与页面往返",
+      "ok": true,
+      "status": "已验证",
+      "compiled": true,
+      "cases": 2,
+      "nodes": 3,
+      "edges": 2
     }
   ],
   "checks": [
@@ -568,5 +578,5 @@
   ],
   "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
   "engine": "XM源码/mainapp/script_engine/",
-  "simulations": 33
+  "simulations": 35
 }

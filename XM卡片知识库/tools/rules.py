@@ -101,7 +101,7 @@ def ports():
         "端口名称与双端声明",
         "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
         refs((UI, 591, 3022, 6023, 9736), (MODEL, "class NodeType:", "_x4860:", "class PortKind:", "def strip_member_prefix(", "def resolve_node_ports("),
-             (MODEL, "(NodeType.CHANGE,", "(NodeType.STABILITY,"), (TIME, 237, 291),
+             (MODEL, "(NodeType.CHANGE,", "(NodeType.STABILITY,"), (TIME, "models.NODE_SPECS['延迟']", "ui.NODE_SPECS['延迟']"),
              (EXT + "test_time_parameters.py", 78), (EXECUTOR, 157), (COMPILER, 669)),
         [
             section("按方向选择端口",
@@ -207,7 +207,7 @@ def connections():
         "连接约束和编译诊断",
         f"流程、参数、条件各自连线。收录编译器和延迟扩展声明的 {counts['error']} 种错误、{counts['warning']} 种警告及修复建议。",
         refs((UI, 6023, 8174), (MODEL, "class PortKind:", "def resolve_node_ports("), (COMPILER, 85, 109, 595, 623, 667, 728, 823, 1095),
-             (ALT + "script_engine/compiler.py", 520), (TIME, 229), (CLIP, 209, 222), (SESSION, 653)),
+             (ALT + "script_engine/compiler.py", 520), (TIME, "issues.append(models.make_issue('invalid_delay_mode'"), (CLIP, 209, 222), (SESSION, 653)),
         [
             section("连接顺序",
                     "完整工作流恰有一个启停，启动至少接一个入口。复制的局部卡片可以不含启停，需放入完整画布后再检查。",
@@ -234,7 +234,7 @@ def parameters():
              (SESSION, 39, 818, 851), (EXECUTOR, 138, 220, 382),
              (ENGINE + "values.py", 155, 280), (ENGINE + "parameters.py", 103, 115, 136, 189),
              (RECOGNITION, 1109, 1468, 1511, 1586, 1613), (INPUT, 485, 832),
-             (SERVICES + "base.py", 414), (NUMBER, 10, 29, 67, 105), (TIME, 15, 46, 128, 196, 215),
+             (SERVICES + "base.py", 414), (NUMBER, 10, 29, 67, 105), (TIME, 15, 46, "def execute_time_delay(", "def validate(params)", "def compile_params("),
              (EXT + "test_time_parameters.py", 136), (EXT + "test_editor_extensions.py", 457)),
         [
             section("接线与取值",
@@ -436,6 +436,11 @@ def workflow_format():
                     "enabled 默认关闭。mode 为 observe、handle、pause 或 stop。按 priority 从高到低，再按列表顺序仲裁。interval_ms 控制采样，confirm_frames 只统计不同有效帧。repeat 支持 once、edge、continuous，重复需显式设置 max_runs 和合适的 cooldown_ms。",
                     "handle 引用 handler.workflow_id、inputs 和成功业务结果 result。处理器及其子流程沿用现有输入授权。resume 支持 manual、same_scene、checkpoint。自动恢复必须验证新帧中原条件消失且 resume_scene_id 成立，checkpoint_id 需在本轮已经到达。",
                     "使用 xm_list_triggers 查询状态。实机运行前核对 target_id 和 enabled_triggers。xm_scenario(19) 含关闭的示例以及可用于模拟的 trigger_events。"),
+            section("运行监护",
+                    "settings.watchdog 默认关闭，只在根会话启用。rules 整表预览，条目使用 rule_id、threshold 和 response。可按 workflow_ids、node_ids 或 scene_ids 限定范围。填写 node_ids 时使用 5/2 等完整调用路径。重复动作可用 target 指定同一业务目标。",
+                    "repeated_action、repeated_node、scene_cycle、recognition_failed、window_invalid 按次数或往返轮数。recognition_failed 需指定必需节点。scene_stay、no_progress、capture_unavailable、node_timeout、call_timeout、workflow_timeout 和 performance 的阈值为毫秒。performance 另有 window、min_samples、consecutive。",
+                    "响应为 log、pause、stop 或 recover。监看窗口需 watch_window 和本次运行观察授权。恢复需 recovery.handler.workflow_id、scene_id、resume_scene_id、resume 和可选 checkpoint_id。attempts、max_runs、timeout_ms 与 cooldown_ms 限制尝试。仅在新帧验证后恢复。结果未确认或目标失效时保留事故，交由用户处理。",
+                    "通过 xm_watchdog_status 查询计数和预算，xm_list_incidents 查询事故，xm_diagnose_workflow 按 incident_id 只读诊断。xm_scenario(20) 返回默认关闭的示例，模拟副本可启用并传入 watchdog_events。"),
             section("卡片局部复制",
                     "卡片剪贴板用 af_card_clipboard=1 和 cards。复制时第一张卡为相对原点，dx、dy 是其余卡片的偏移。粘贴需要活动工作流，优先读取专用 MIME，缺少该格式时可读取普通文本。",
                     "扩展只复制两端都在选区内的边。edges 的 node 为 cards 数组的零基整数下标，source_node_id 保存源节点标识供终止引用重映射。",

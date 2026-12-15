@@ -177,7 +177,7 @@ def runtime(t):
         yield from reads(PATCH/'time_parameters.py',['validate','relay'])
     if t=='延迟':
         yield from reads(folder/'executors/default.py',['_delay'])
-        yield from reads(PATCH/'time_parameters.py',bounds=(125,178))
+        yield from reads(PATCH/'time_parameters.py',['execute_time_delay'])
     if t in ('组合','顺序'):
         yield from reads(folder/'executors/default.py',['_members'])
         if t=='组合':

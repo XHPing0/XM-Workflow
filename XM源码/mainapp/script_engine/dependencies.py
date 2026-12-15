@@ -127,7 +127,7 @@ def _load(item,project,chain):
     return plan
 
 
-def resolve(snapshot,nodes,edges,settings,project,chain,directory=''):
+def resolve(snapshot,nodes,edges,settings,project,chain,directory='',scene_refs=None):
     signature = spec.contract(settings)
     locals_ = {k:v["type"] for k,v in spec.schema(signature,"inputs").items()}
     checkpoints,children,outputs = {},{},{}
@@ -173,8 +173,11 @@ def resolve(snapshot,nodes,edges,settings,project,chain,directory=''):
 
     if (signature.get("outputs") or signature.get("results")) and not returns:
         raise ValueError("入口声明了输出或业务结果，请在结束位置添加返回卡")
-    from . import trigger_rules
+    from . import trigger_rules,watchdog_rules
     definitions = trigger_rules.validate(settings,checkpoints)
+    if "watchdog" in settings:
+        definitions.update(watchdog_rules.validate(settings,checkpoints))
+        watchdog_rules.validate_scope(settings,nodes,children,chain[-1][0],scene_refs or {})
     monitor_refs = {k:(deepcopy(v),str(directory or "")) for k,v in definitions.items()}
     if monitor_refs:
         from mainapp.xm_control.scene_probe import resources
@@ -184,7 +187,7 @@ def resolve(snapshot,nodes,edges,settings,project,chain,directory=''):
     ids = {chain[-1][0]}
     for child in children.values():
         ids.add(child.workflow_id)
-        ids.update(p.workflow_id for key,p in traverse(child) if not any(s.startswith("tg_") for s in key.split("/")))
+        ids.update(p.workflow_id for key,p in traverse(child) if not any(s.startswith("tg_") or s==watchdog_rules.HANDLER for s in key.split("/")))
     for row in settings.get("triggers",[]):
         missing = set(row.get("workflow_ids",()))-ids
         if missing:
@@ -205,6 +208,8 @@ def resolve(snapshot,nodes,edges,settings,project,chain,directory=''):
                 raise ValueError("请指定处理器约定的成功业务结果")
             if key in children:
                 raise ValueError("处理器编号重复")
+            if key==watchdog_rules.HANDLER and handler.writes and settings["watchdog"]["recovery"].get("attempts",1)>1:
+                raise ValueError("包含外部动作的恢复流程不能自动重试")
             children[key] = handler
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
             raise ValueError(f"处理器 {key} {exc}") from exc

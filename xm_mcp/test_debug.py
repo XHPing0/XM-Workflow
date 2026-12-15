@@ -10,7 +10,7 @@ from xm_mcp import debug_tools, knowledge, workflow
 from xm_mcp.debug_tools import xm_debug_workflow, xm_diagnose_workflow, xm_repair_workflow
 from xm_mcp.editing import Patch
 from xm_mcp.repair import Expectation
-from xm_mcp.simulation import Observation,TriggerEvent,xm_simulate_workflow
+from xm_mcp.simulation import Observation,TriggerEvent,WatchdogEvent,xm_simulate_workflow
 from xm_mcp.test_editing import delay_graph
 from mainapp.script_engine import CancellationToken, CancelledError, EngineEvent
 from mainapp.xm_control import documents
@@ -190,12 +190,18 @@ class DebugTests(unittest.TestCase):
                     events = [TriggerEvent.model_validate(e) for e in case.get("trigger_events",[])]
                     if events:
                         trial["settings"]["triggers"][0]["enabled"] = True
-                    result = xm_simulate_workflow("模拟",workflow.Graph.model_validate(trial),samples,trigger_events=events)
+                    watch = [WatchdogEvent.model_validate(e) for e in case.get("watchdog_events",[])]
+                    if watch:
+                        trial["settings"]["watchdog"]["enabled"] = True
+                    result = xm_simulate_workflow("模拟",workflow.Graph.model_validate(trial),samples,
+                                                  trigger_events=events,watchdog_events=watch)
                     self.assertTrue(result["passed"], result)
                     report = result["report"]
                     for field in ("progress","outputs","trigger_count"):
                         if field in case:
                             self.assertEqual(report[field],case[field])
+                    if "incident_count" in case:
+                        self.assertEqual(len(report.get("incidents",[])),case["incident_count"])
                     self.assertEqual(report["action_count"], len(case["expected_actions"]))
                     self.assertFalse(report["external_actions_executed"])
                     if "fallback" in case:
@@ -203,4 +209,4 @@ class DebugTests(unittest.TestCase):
                     count += 1
         totals = json.loads((cases.parent/"reports/scenarios.json").read_text("utf-8"))
         self.assertEqual(count,totals["simulations"])
-        self.assertGreaterEqual(count,33)
+        self.assertGreaterEqual(count,35)

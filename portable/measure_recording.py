@@ -1,4 +1,4 @@
-"""1080p/10 Hz paired replay benchmark. Use any matching portable Python and this repo's source."""
+"""1080p/10 Hz paired benchmark. Prefer the portable runtime's own XM modules."""
 import argparse
 import json
 from pathlib import Path
@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 import time
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "XM源码"))
+if not (Path(sys.executable).parent/"xm_app.py").is_file():
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"XM源码"))
 from PySide6.QtGui import QImage, QColor
 from PySide6 import __version__ as qt_version
 from mainapp.script_engine.telemetry import RunClock
@@ -40,6 +41,7 @@ def main(args, path):
         raise TimeoutError("encoder unavailable")
     meta = dict(version=APP_VERSION, python=sys.version, qt=qt_version, os=platform.platform(),
                 cpu=platform.processor(), capture="1920x1080 RGB32, 96dpi, 10Hz, CPU color, JPEG 85",
+                dpi=96,hz=10,nodes=1,model="single color, CPU",gpu_measurement=None,
                 method="paired capture to inert request with telemetry. Ring 30s. No desktop or input.",
                 warmup=args.warmup, seconds=args.seconds, rounds=args.rounds)
     print(json.dumps(meta, ensure_ascii=False), flush=True)

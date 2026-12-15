@@ -10,7 +10,7 @@ from typing import Mapping
 
 from . import scenes
 
-EDITABLE = frozenset({'scenes','workflow_id','contract','modules','timeout_ms','triggers','monitor_target'})
+EDITABLE = frozenset({'scenes','workflow_id','contract','modules','timeout_ms','triggers','monitor_target','watchdog'})
 
 
 def fingerprint(graph):
@@ -127,6 +127,13 @@ class Project:
     def refs(self):
         all_refs = defaultdict(list)
         for entry in self.scan().entries:
+            watchdog = entry.settings.get("watchdog",{})
+            rec = watchdog.get("recovery",{}) if isinstance(watchdog,Mapping) else {}
+            if isinstance(rec,Mapping):
+                for field in ("scene_id","resume_scene_id"):
+                    if rec.get(field):
+                        all_refs[entry.id,str(rec[field])].append(dict(name=entry.name,
+                            node_id="wd_recovery",branch_id=field))
             rules = entry.settings.get("triggers",[])
             for rule in rules if isinstance(rules,list) else ():
                 if isinstance(rule,Mapping):

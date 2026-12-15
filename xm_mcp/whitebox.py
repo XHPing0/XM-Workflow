@@ -51,7 +51,7 @@ def rule():
 class ProgramUse(BaseModel):
     """一次调用中用户已确认的单项用途。不得推断同意或填入代办整个流程的程序。"""
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
-    node: str = Field(pattern=r"^(?:(?:[1-9][0-9]*|tg_[A-Za-z0-9_一-鿿-]{1,64})/)*[1-9][0-9]*(#[1-9][0-9]*)?$",description="节点、子图节点或顺序成员，如 2、2/3、2/3#1。")
+    node: str = Field(pattern=r"^(?:(?:[1-9][0-9]*|wd_recovery|tg_[A-Za-z0-9_一-鿿-]{1,64})/)*[1-9][0-9]*(#[1-9][0-9]*)?$",description="节点、子图节点或顺序成员，如 2、2/3、2/3#1。")
     path: str = Field(min_length=1, description="与该位置的程序路径完全一致。")
     role: Literal["requested_app", "atomic_helper"] = Field(
         description="用户点名打开的已有应用，或单独同意的单一辅助能力。不得代办业务流程。")

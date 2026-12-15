@@ -26,6 +26,7 @@ class Source:
     space: str
     grab: Callable = field(compare=False, repr=False)
     check: Callable = field(default=lambda: None, compare=False, repr=False)
+    grab_with_hint: Callable[[str], tuple] | None = field(default=None, compare=False, repr=False)
 
 
 class _Results:
@@ -184,7 +185,11 @@ class FrameHub:
                 continue
             started = perf_counter_ns()
             try:
-                image, method = source.grab()
+                # The last verified method belongs to this generation only. Never reuse its pixels here.
+                if last is not None and source.grab_with_hint is not None:
+                    image, method = source.grab_with_hint(last.source)
+                else:
+                    image, method = source.grab()
                 if image is None or image.isNull() or (image.width(), image.height()) != source.rect[2:]:
                     raise Unavailable("采集失败或尺寸不符。")
                 source.check()

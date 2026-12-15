@@ -20,7 +20,7 @@ def check(kind, params):
 class ParamTests(unittest.TestCase):
     def test_knowledge_scenarios_and_no_mutation(self):
         examples = sorted((KB / "examples").glob("*.json"))
-        self.assertEqual(len(examples), 19)
+        self.assertEqual(len(examples), 20)
         for path in examples:
             with self.subTest(example=path.name):
                 graph = read(path)["graph"]

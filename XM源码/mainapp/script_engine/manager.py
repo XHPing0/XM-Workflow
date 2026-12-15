@@ -59,6 +59,7 @@ class EngineManager:
         hotkey_monitor: Optional[GlobalInputMonitor] = None,
         resource_arbiter: Optional[ResourceArbiter] = None,
         workers: int = 8,
+        editor_breakpoints: bool = True,
     ) -> None:
         self._lock = threading.RLock()
         self._emitter = EventEmitter()
@@ -69,6 +70,7 @@ class EngineManager:
         self._executor_factory = executor_factory
         self._monitor = hotkey_monitor or GlobalInputMonitor()
         self._workers = max(1, int(workers))
+        self._editor_breakpoints = editor_breakpoints
         self._scripts: dict[str, _xfe63] = {}
         self._closed = False
 
@@ -395,7 +397,8 @@ class EngineManager:
         emitter = EventEmitter()
         emitter.subscribe(self._on_session_event)
         session = ScriptSession(plan,executor,env,emitter,self._workers)
-        if plan.children or plan.settings.get("contract") or plan.settings.get("triggers"):
+        if self._editor_breakpoints and (plan.children or any(
+                plan.settings.get(k) for k in ("contract","triggers","watchdog"))):
             from mainapp.xm_control.stepping import StepGate
             from .dependencies import traverse
             points = [path+n.node_id for path,owner in

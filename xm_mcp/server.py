@@ -16,8 +16,20 @@ from xm_mcp import knowledge, whitebox
 from xm_mcp.capability import xm_ask_capability
 from xm_mcp.whitebox import ProgramUse
 from xm_mcp.workflow import Graph, prepare, publish_reviewed
-from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools, performance_tools, recording_tools, scene_tools, subworkflows, trigger_tools
+from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools, performance_tools, recording_tools, scene_tools, subworkflows, trigger_tools, watchdog_tools
 from mainapp.xm_control import documents
+
+
+def structured_errors(fn):
+    """Keep existing success payloads and tool schemas. Give clients a typed failure."""
+    from xm_mcp.results import failure
+    @wraps(fn)
+    def invoke(**kwargs):
+        try:
+            return fn(**kwargs)
+        except (ValueError,OSError,RuntimeError) as exc:
+            return failure(exc)
+    return invoke
 
 
 def background(fn):
@@ -55,6 +67,9 @@ server = FastMCP(
         "先在样本上 xm_test_card 和 xm_tune_card，明确要求保存后才能写入素材或工作流。"
         "xm_run_observed 会真实执行一次，不得自动重试。示范由用户在本机开始。完成后释放目标。"
         "运行启用触发器的流程前用 xm_list_triggers 核对范围、动作、优先级和已授权窗口。"
+        "运行监护只在根图生效。核对 settings.watchdog 和本轮权限。需要人工接管或上次动作结果待确认时，"
+        "不要自动重试或绕过暂停。用 xm_watchdog_status、xm_list_incidents 和 xm_diagnose_workflow 查证，"
+        "明确区分回放帧与识别证据。录制、图像读取和片段导出须分别遵守本机授权。"
         "汇报检查结果、未确认项和运行状态。"
     ),
 )
@@ -68,7 +83,8 @@ for lookup in (library_tools.xm_list_workflows, library_tools.xm_read_workflow, 
     server.tool(annotations=read)(lookup)
 for change in (library_tools.xm_update_workflow, library_tools.xm_restore_workflow):
     server.tool(annotations=modify)(change)
-for query in (trigger_tools.xm_list_triggers,subworkflows.xm_list_subworkflows,scene_tools.xm_list_scenes,scene_tools.xm_test_scene):
+for query in (watchdog_tools.xm_watchdog_status,watchdog_tools.xm_list_incidents,trigger_tools.xm_list_triggers,
+              subworkflows.xm_list_subworkflows,scene_tools.xm_list_scenes,scene_tools.xm_test_scene):
     server.tool(annotations=read)(background(query))
 server.tool(annotations=read)(recording_tools.xm_list_recordings)
 for query in (recording_tools.xm_get_timeline, recording_tools.xm_get_recording_frame,
@@ -80,7 +96,8 @@ server.tool(annotations=write)(recording_tools.xm_recording_start)
 server.tool(annotations=modify)(recording_tools.xm_recording_stop)
 for lookup in (live_tools.xm_editor_status, live_tools.xm_get_canvas,
                live_tools.xm_canvas_preview, live_tools.xm_run_status,
-               performance_tools.xm_performance_status, performance_tools.xm_performance_report):
+               structured_errors(performance_tools.xm_performance_status),
+               structured_errors(performance_tools.xm_performance_report)):
     server.tool(annotations=read)(lookup)
 for change in (live_tools.xm_open_workflow, live_tools.xm_focus_canvas):
     server.tool(annotations=write)(change)
@@ -97,7 +114,7 @@ server.tool(annotations=modify)(debug_tools.xm_repair_workflow)
 observe = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 for lookup in (vision_tools.xm_list_windows, vision_tools.xm_list_templates, vision_tools.xm_sample_colors,
                background(vision_tools.xm_test_card), background(vision_tools.xm_compare_frames),
-               background(vision_tools.xm_tune_card), background(performance_tools.xm_node_benchmark)):
+               background(vision_tools.xm_tune_card), background(structured_errors(performance_tools.xm_node_benchmark))):
     server.tool(annotations=observe)(lookup)
 for action in (vision_tools.xm_bind_window, vision_tools.xm_release_window, vision_tools.xm_record_demo,
                background(vision_tools.xm_capture_window), background(vision_tools.xm_crop_template),

@@ -20,6 +20,8 @@ def key(row):
 
 
 def links(settings):
+    from . import watchdog_rules
+    yield from watchdog_rules.links(settings)
     for row in settings.get("triggers",[]):
         if row.get("handler") is not None:
             yield key(row),row["handler"]
@@ -138,7 +140,8 @@ class Arbiter:
         for row in self.rows:
             k = row["trigger_id"]
             st = self.states[k]
-            if t<st.due or st.last_frame==(stream_id,frame_id):
+            # Capture IDs increase within a stream. Old replies cannot provide another confirmation.
+            if t<st.due or (st.last_frame and st.last_frame[0]==stream_id and frame_id<=st.last_frame[1]):
                 if st.status=="candidate" and row.get("mode","observe")!="observe":
                     confirming = True
                 continue

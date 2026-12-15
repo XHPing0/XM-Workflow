@@ -48,6 +48,7 @@ import json
 import os
 import sys
 import threading
+import time
 import traceback
 
 
@@ -1236,7 +1237,7 @@ class PlayerWindow(object):
         from mainapp.script_engine import EngineManager, EngineEvent, SessionState
         from mainapp.script_engine.signals import EngineSignalBridge
         self.SessionState = SessionState
-        self._manager = EngineManager(workers=8)
+        self._manager = EngineManager(workers=8,editor_breakpoints=False)
         self._engine_bridge = EngineSignalBridge(self.window)
         self._engine_bridge.attach(self._manager)
         self._engine_bridge.event_received.connect(self._on_engine_event)
@@ -2446,6 +2447,32 @@ class PlayerWindow(object):
 
 
 
+    def _monitor_event(self,event):
+        # EngineSignalBridge delivers events on the UI thread. Do not make recovery decisions here.
+        details = event.details
+        phase = event.kind
+        active = self._manager.session_by_id(event.session_id)
+        state = bool(active and active.is_active)
+        if phase=="watchdog.incident":
+            self._log(f"监护 [{details.get('node_id') or '—'}]　{details['reason']}　"
+                      f"异常编号 {details['incident_id']}", "warn")
+        elif phase in ("watchdog.waiting","trigger.manual","supervision.manual"):
+            why = details.get("verification") or details.get("reason") or "请核对当前画面"
+            note = "　上次操作结果待确认，请勿直接重复。" if details.get("pending_action") else ""
+            self._log(f"等待人工接管　{why}{note}　请先停止本轮，再核对现场。","warn")
+            if state:
+                self._set_state("等待人工接管","armed")
+        elif phase in ("watchdog.recovery","trigger.takeover"):
+            label = "正在恢复" if phase=="watchdog.recovery" else "正在处理触发器"
+            self._log(f"{label}　{details.get('handler_id') or details.get('trigger_id','')}","info")
+            if state:
+                self._set_state(label,"armed")
+        elif phase in ("watchdog.verified","trigger.resumed"):
+            found = details.get("verified_frame") or details
+            self._log(f"恢复验证通过　场景 {found.get('scene_id','—')}　帧 {found.get('frame_id','—')}","ok")
+            if state and not getattr(active.control,"needs_user",None):
+                self._set_state(self.T(_afd('XzAcGG1I/6DRwwfCmrcPnA==')),"running")
+
     def _on_engine_event(self, event) -> None:
         try:
             state = getattr(event, _afd('XCgiH3w='), "")
@@ -2456,7 +2483,9 @@ class PlayerWindow(object):
             sound = self.chk_sound.isChecked()
             kind = str(getattr(event, _afd('RDUtDw=='), "") or "")
             sm_state = state if kind == _afd('XCgiH3w=') else ""
-
+            if kind.startswith(("watchdog.","trigger.","supervision.")):
+                self._monitor_event(event)
+                return
 
             try:
                 if kind == _afd('XCUwH3xE1LHn3Bfe'):
@@ -2502,6 +2531,8 @@ class PlayerWindow(object):
             elif sm_state == SS.STOPPED:
                 self._set_state(self.T(_afd('XzAcGG1I/6DRwgbDhK4Enw==')), _afd('XCgsG2lM7w=='))
                 self._log(self.T(_afd('XzAcB3ZO1Lb63gLckbo=')), _afd('WD0xBQ=='))
+                if self._combo_value(self.cmb_control) != _afd('yN/ugo2HbUspVPoa'):
+                    self._set_master(False)
                 if sound:
                     if getattr(self, '_suppress_script_stop', False):
                         self._suppress_script_stop = False

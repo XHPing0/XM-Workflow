@@ -9,7 +9,7 @@ from .editing import Patch, apply_patch, difference
 from .library_tools import _commit, save
 from .whitebox import ProgramUse, require_program_uses
 from .repair import Expectation, plan
-from .simulation import Samples, TriggerEvent, simulate
+from .simulation import Samples, TriggerEvent, WatchdogEvent, simulate
 from mainapp.xm_control import documents
 from mainapp.xm_control.editor import external_actions
 
@@ -29,10 +29,41 @@ def _context(name, revision, session_id, expectations):
 
 
 def xm_diagnose_workflow(name: str, session_id: str = "",
-                         expectations: list[Expectation] | None = None) -> dict[str, Any]:
-    """分析磁盘图、编译错误及可修复项，不改文件。传 session_id 或 latest 可分析上次运行的耗时、
-    每个节点的命中、跳过、备用延迟与分支次数。可给出节点验收条件。"""
-    return _context(name, None, session_id, expectations)[2]
+                         expectations: list[Expectation] | None = None,incident_id: str = "") -> dict[str, Any]:
+    """分析磁盘图、编译错误及历史证据，不运行或改写。传 session_id 或 latest 查询运行报告。
+    可用 incident_id 单独分析本库异常，区分事实、推断与缺失证据。"""
+    report = _context(name,None,"" if incident_id and not expectations else session_id,expectations)[2]
+    if not (incident_id or session_id):
+        return report
+    sid = session_id if session_id and session_id!="latest" else (report.get("report") or {}).get("session_id")
+    listing = live_tools.call("list_incidents",session_id=sid or None,incident_id=incident_id or None,limit=20)
+    notes = []
+    for row in listing["incidents"]:
+        if row["name"]!=name:
+            continue
+        gaps = []
+        if row["source_revision"]!=report.get("revision"):
+            gaps.append("工作流版本已变化，只能按异常发生时的记录判断。")
+        if row["evidence"]!="playback_available":
+            gaps.append("没有已封存的回放画面　"+row["evidence"])
+        if row.get("pending_action"):
+            gaps.append("上一次外部操作缺少结果确认。")
+        if row.get("frame_id") is None:
+            gaps.append("无法关联精确的识别帧。")
+        elif row.get("frame_origin")!="node":
+            gaps.append("仅有关联画面，请按识别事件编号核对实际输入图。")
+        guess = {"repeated_action":"目标可能不可操作，或步骤缺少结算确认。",
+                 "scene_cycle":"可能在两个页面间重复跳转，请检查退出条件和进度卡。",
+                 "performance":"可能存在持续耗时过高的步骤，可按节点查看性能报告。",
+                 "recognition_failed":"请核实区域、识别素材与必需目标是否匹配。",
+                 "window_invalid":"目标可能已关闭、最小化或重绑。"}
+        notes.append(dict(facts=row,inference=guess.get(row["rule_id"],"当前证据不足以定位唯一原因。"),gaps=gaps))
+    if incident_id and not notes:
+        raise ValueError("异常不存在或不属于指定工作流和会话")
+    report["incidents"] = notes
+    if incident_id:
+        report["can_apply"] = False
+    return report
 
 
 def xm_repair_workflow(name: str, revision: str, session_id: str = "",
@@ -117,7 +148,8 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
                       auto_repair: bool = False, timeout_ms: int = 5000, max_attempts: int = 3,
                       retry_patch: Patch | None = None, allow_external_retry: bool = False,
                       program_uses: list[ProgramUse] | None = None,trigger_events: list[TriggerEvent] | None = None,
-                      target_id: str = "",enabled_triggers: list[str] | None = None) -> dict[str, Any]:
+                      target_id: str = "",enabled_triggers: list[str] | None = None,
+                      watchdog_events: list[WatchdogEvent] | None = None) -> dict[str, Any]:
     """验证已有工作流。默认仅模拟。每轮检查、运行、观察、核对预期，返回报告与修复依据。
 
     auto_repair=true 才允许自动修复、复跑和保存。模拟只在最终通过后落盘。live 会执行真实操作，
@@ -127,8 +159,8 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
     """
     if mode not in ("simulate", "live") or not 1 <= max_attempts <= 3 or not 100 <= timeout_ms <= 30000:
         raise ValueError("请使用 simulate 或 live 模式，1 至 3 轮，每轮 100 至 30000 毫秒。")
-    if mode == "live" and (samples or trigger_events):
-        raise ValueError("实机调试不接受模拟识别样本。")
+    if mode == "live" and (samples or trigger_events or watchdog_events):
+        raise ValueError("实机调试不接受模拟识别样本、触发器或监护事件。")
     if retry_patch and not auto_repair:
         raise ValueError("使用失败补丁需要显式启用 auto_repair。")
     root = workflow.library()
@@ -149,7 +181,8 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
             result["attempts"].append(item)
             if check["analysis"]["valid"]:
                 if mode == "simulate":
-                    report = simulate(name, graph, samples or {}, timeout_ms,trigger_events=trigger_events)
+                    report = simulate(name, graph, samples or {}, timeout_ms,trigger_events=trigger_events,
+                                      watchdog_events=watchdog_events)
                     result["simulated"] = True
                 else:
                     if not any(n["type"] == "启停" and n.get("params", {}).get("启停控制") == "直接启动"

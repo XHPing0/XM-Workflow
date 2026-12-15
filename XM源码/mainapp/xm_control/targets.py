@@ -135,6 +135,20 @@ def _wgc(hwnd, width, height):
             return image.copy(x, y, width, height)
 
 
+def _nonblack(buffer):
+    """Check opaque RGB32/BGRA pixels, ignoring alpha. PrintWindow also works without NumPy."""
+    words = memoryview(buffer).cast("I")
+    if not words:
+        return False
+    if (words[0] | words[len(words)//2] | words[-1]) & 0xffffff:
+        return True
+    try:
+        import numpy as np
+    except ImportError:
+        return any(pixel & 0xffffff for pixel in words)
+    return bool(np.frombuffer(buffer, np.uint8).reshape(-1, 4)[:, :3].any())
+
+
 def _print_client(hwnd, width, height):
     """Ask only this HWND to paint its client into a blank in-memory DIB."""
     user = ct.WinDLL("user32")
@@ -156,13 +170,13 @@ def _print_client(hwnd, width, height):
         previous = wt.HGDIOBJ(gdi.SelectObject(dc, bitmap))
         if not previous:
             raise OSError("无法选择窗口位图。")
-        import numpy as np
+        # Some clients paint only when PW_RENDERFULLCONTENT is also requested.
         for flags in (1, 3):  # PW_CLIENTONLY, optionally PW_RENDERFULLCONTENT
             ct.memset(bits, 0, width * height * 4)
             if user.PrintWindow(hwnd, dc, flags):
                 gdi.GdiFlush()
                 raw = ct.string_at(bits, width * height * 4)
-                if np.frombuffer(raw, np.uint8).reshape(-1, 4)[:, :3].any():
+                if _nonblack(raw):
                     return QImage(raw, width, height, width * 4, QImage.Format_RGB32).copy()
     finally:
         if previous:
@@ -172,8 +186,7 @@ def _print_client(hwnd, width, height):
         gdi.DeleteDC(dc)
 
 
-def grab(item, size, dpi):
-    import numpy as np
+def grab(item, size, dpi, *, preferred=""):
     current = _same_window(item)
     w, h = size
     if w * h > MAX_PIXELS or max(w, h) > 16384:
@@ -183,7 +196,10 @@ def grab(item, size, dpi):
     if ct.windll.user32.IsHungAppWindow(wt.HWND(item["hwnd"])):
         raise ValueError("目标窗口无响应。")
     failures = []
-    for name, fn in (("WGC", _wgc), ("PrintWindow", _print_client)):
+    methods = (("WGC", _wgc), ("PrintWindow", _print_client))
+    if preferred == "PrintWindow":
+        methods = methods[::-1]
+    for name, fn in methods:
         try:
             image = fn(item["hwnd"], w, h)
         except Exception as exc:
@@ -192,8 +208,7 @@ def grab(item, size, dpi):
         if image is None or image.isNull():
             failures.append(f"{name} 无图像")
             continue
-        pixels = np.frombuffer(image.constBits(), np.uint8).reshape(h, w, 4)
-        if not pixels[:, :, :3].any():
+        if not _nonblack(image.constBits()):
             failures.append(f"{name} 全黑")
             continue
         after = _same_window(item)

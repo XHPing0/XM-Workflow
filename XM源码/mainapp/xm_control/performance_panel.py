@@ -40,6 +40,7 @@ class PerformancePanel(QDialog):
             choices.addWidget(item)
         root.addLayout(choices)
         self.summary = QLabel("等待运行。可在此查看各卡片的耗时。")
+        self.summary.setWordWrap(True)
         root.addWidget(self.summary)
         titles = ["节点", "卡片", "调用", "样本", "平均", "P50", "P95", "最大", "累计", "命中率", "异常", "排队", "采集", "推理", "识别", "动作", "等待"]
         self.table = QTableWidget(0, len(titles))
@@ -125,7 +126,8 @@ class PerformancePanel(QDialog):
             note += " · 仅显示前 200 项"
         self.summary.setText(f"{status['state']}   执行中 {status['active_invocations']}   "
                              f"新帧 {display(status['fps'])} FPS   识别 {display(status['recognition_hz'])} 次/秒   "
-                             f"进程 CPU {display(status['process_cpu_pct'])}%   内存 {display(mem/1048576 if mem else None)} MiB"
+                             f"进程 CPU {display(status['process_cpu_pct'])}%   内存 {display(mem/1048576 if mem else None)} MiB   "
+                             f"GPU {status['gpu_note'] if status.get('gpu_pct') is None else display(status['gpu_pct'])+'%'}"
                              + note)
         self.table.setRowCount(len(report["items"]))
         for r, row in enumerate(report["items"]):
@@ -137,7 +139,8 @@ class PerformancePanel(QDialog):
                         ("queue_ms", "capture_ms", "inference_ms", "recognition_ms", "action_ms", "wait_ms")]
             for c, value in enumerate(columns):
                 item = QTableWidgetItem(value)
-                item.setToolTip(f"调用路径 {row['path'] or '主流程'} · {row['role']} · 最慢执行编号 {row['slowest_invocation_id'] or '—'}")
+                item.setToolTip(f"调用路径 {row['path'] or '主流程'} · {row['role']} · 最慢执行编号 {row['slowest_invocation_id'] or '—'}"
+                                f" · 最长排队编号 {row.get('slowest_queue_invocation_id') or '—'}")
                 item.setTextAlignment(Qt.AlignCenter)
                 self.table.setItem(r, c, item)
 

@@ -118,3 +118,38 @@ class StdioDetectionTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(report["actions"], ["鼠标"])
                     self.assertEqual(report["evidence"][-1]["dx"], 12)
                     self.assertFalse(report["external_actions_executed"])
+
+    async def test_preview_reorder_save_and_read_member_output(self):
+        with TemporaryDirectory() as temp:
+            async with library_session(temp) as client:
+                name = "跨版本侦测组合"
+                async def invoke(tool,**args):
+                    result = await client.call_tool("xm_"+tool,dict(name=name,**args))
+                    self.assertFalse(result.isError,result.content)
+                    return result.structuredContent
+                saved = await invoke("create_workflow",graph=spec(True))
+                doc = await invoke("read_workflow")
+                first = doc["graph"]["nodes"][1]["params"]
+                order = {k:first[k][::-1] for k in ("成员","成员设置","成员ID")}
+                req = dict(revision=saved["revision"],patch={"update_nodes":[{"id":2,"params":order}]})
+                rejected = await client.call_tool("xm_update_workflow",dict(name=name,**req))
+                self.assertTrue(rejected.isError)
+                self.assertIn("成员ID",rejected.content[0].text)
+                order.update({k:first[k][::-1] for k in ("成员显示","成员批注")})
+                draft = await invoke("update_workflow",**req)
+                self.assertFalse(draft["saved"])
+                self.assertEqual((await invoke("read_workflow"))["revision"],saved["revision"])
+                changed = await invoke("update_workflow",**req,apply=True)
+                latest = await invoke("read_workflow")
+                self.assertEqual(latest["revision"],changed["revision"])
+                ports = [e["from"]["port"] for e in latest["graph"]["edges"] if e["to"]["port"]=="参数"]
+                self.assertEqual(ports,["#2 参数"])
+                self.assertEqual(latest["graph"]["nodes"][1]["params"]["成员设置"][1]["最小位移px"],0)
+                samples = {"2#2":[dict(point=[100,80],frame_id=1),dict(point=[112,80],frame_id=2)],
+                           "2#1":[dict(matched=True)]}
+                result = await invoke("debug_workflow",revision=latest["revision"],samples=samples)
+                report = result["attempts"][0]["report"]
+                self.assertTrue(result["passed"] and result["simulated"])
+                self.assertFalse(result["executed"] or report["external_actions_executed"])
+                self.assertEqual(report["actions"],["鼠标"])
+                self.assertEqual(report["evidence"][-1]["dx"],12)

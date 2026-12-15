@@ -1129,7 +1129,7 @@ def compile_workflow(
 
     if lineage and not any(i.severity==SEVERITY_ERROR for i in issues):
         try:
-            deps = dependencies.resolve(snapshot,id_to_plan,control_edges,project_settings,current_project,lineage,directory)
+            deps = dependencies.resolve(snapshot,id_to_plan,control_edges,project_settings,current_project,lineage,directory,scene_refs)
         except (ValueError,TypeError,KeyError,AttributeError,OSError,ImportError) as exc:
             issues.append(make_issue("invalid_dependency",str(exc)))
     error_issues = [i for i in issues if i.severity == SEVERITY_ERROR]

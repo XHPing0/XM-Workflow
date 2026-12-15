@@ -32,16 +32,16 @@ def window_source(item, mode="后台模式", *, capture=None, expected_size=None
         if tuple(now["client_rect"]) != rect or now["dpi"] != dpi:
             raise Unavailable("目标窗口已移动或缩放，旧坐标失效。")
 
-    def grab():
+    def grab(preferred=""):
         if mode == "后台模式":
             try:
-                return targets.grab(item, list(rect[2:]), dpi)
+                return targets.grab(item, list(rect[2:]), dpi, preferred=preferred)
             except ValueError as exc:
                 raise Unavailable(str(exc)) from exc
         return _front(capture, rect, item["hwnd"])
 
     return Source((item["hwnd"], mode), (item["pid"], item["class_name"], item["title"]),
-                  rect, dpi, "client", grab, check)
+                  rect, dpi, "client", grab, check, grab_with_hint=grab if mode == "后台模式" else None)
 
 
 def _front(capture, rect, hwnd):

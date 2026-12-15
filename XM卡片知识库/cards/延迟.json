@@ -34,7 +34,7 @@
   "sources": [
     "XM源码/mainapp/ui.py:615",
     "XM源码/mainapp/script_engine/models.py:86",
-    "XM源码/mainapp/script_engine/executors/default.py:131",
+    "XM源码/mainapp/script_engine/executors/default.py:137",
     "XM源码/mainapp/script_engine/time_parameters.py:132",
     "XM源码/mainapp/script_engine/time_parameters.py:215"
   ],
@@ -78,7 +78,7 @@
       "evidence": {
         "save": [
           "XM源码/mainapp/zujian/delay_interval.py:490",
-          "XM工作流编辑器/启动器/time_parameters.py:419"
+          "XM工作流编辑器/启动器/time_parameters.py:425"
         ],
         "uiRead": [
           {
@@ -88,7 +88,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:133",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:139",
             "fallback": "固定延迟"
           },
           {
@@ -123,7 +123,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:140",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:146",
             "fallback": 0
           },
           {
@@ -158,7 +158,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:135",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:141",
             "fallback": 0
           }
         ],
@@ -193,7 +193,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:136",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:142",
             "fallback": 0
           }
         ],
@@ -218,8 +218,8 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/time_parameters.py:419",
-          "XM工作流编辑器/启动器/time_parameters.py:416"
+          "XM工作流编辑器/启动器/time_parameters.py:425",
+          "XM工作流编辑器/启动器/time_parameters.py:422"
         ]
       },
       "uiDefault": false,
@@ -232,7 +232,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/time_parameters.py:421"
+          "XM工作流编辑器/启动器/time_parameters.py:427"
         ],
         "engineRead": [
           {
@@ -256,7 +256,7 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/time_parameters.py:423"
+          "XM工作流编辑器/启动器/time_parameters.py:429"
         ],
         "engineRead": [
           {
@@ -374,7 +374,8 @@
     "examples/08-提取倒计时并动态等待.json",
     "examples/11-顺序执行多个动作.json",
     "examples/12-循环等待与识别终止.json",
-    "examples/19-断线触发器与主页检查点.json"
+    "examples/19-断线触发器与主页检查点.json",
+    "examples/20-运行监护与页面往返.json"
   ],
   "limitations": [
     "仅验证参数，无等待和计时。"

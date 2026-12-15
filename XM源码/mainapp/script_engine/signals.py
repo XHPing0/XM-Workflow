@@ -70,6 +70,9 @@ try:
                 kind = str(getattr(event, _afd('POmJVw=='), "") or "")
             except Exception:
                 kind = ""
+            if kind in ("watchdog.waiting","watchdog.verified","watchdog.recovery","trigger.takeover",
+                        "trigger.resumed","trigger.manual","supervision.manual"):
+                return True
             return kind in (_afd('JPSGR00='), _afd('MvKVXFo='), _afd('JPmUR02EqPobUgne'))
 
         @Slot(object)

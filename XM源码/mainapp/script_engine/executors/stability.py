@@ -129,6 +129,9 @@ def wait(services, request, params, action=None):
     port = "出口" if ok else "超时" if report["status"] == "timeout" else "采集失败"
     report["output_port"] = port
     emit("end", report)
+    ctrl = getattr(getattr(scope,"session",None),"control",None)
+    if action and hasattr(ctrl,"confirmed"):
+        ctrl.confirmed(scope,report,params)
     if hasattr(services, "stability_results"):
         services.stability_results.append({"node_id": str(request.node.node_id), **report})
     return NodeExecutionResult((port,), matched=ok, details=report)

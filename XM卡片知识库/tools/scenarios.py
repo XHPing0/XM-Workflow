@@ -23,6 +23,12 @@ RECT = '100,120,160,40'
 NOTE = '验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。'
 
 
+def function_ref(path, function):
+    lines = (ROOT.parent / ENGINE / path).read_text(encoding="utf-8-sig").splitlines()
+    line = next(n for n, text in enumerate(lines, 1) if text.strip().startswith(f"def {function}("))
+    return f"{path}:{line}"
+
+
 def edge(a, output, b, entry='入口', params=None):
     return {'from': {'node': a, 'port': output}, 'to': {'node': b, 'port': entry}, 'params': params or {}}
 
@@ -100,11 +106,11 @@ def catalog():
     add('OCR命中后按键', '屏幕区域包含“就绪”时，沿正则线请求单击 F。负则没有后继，直接结束。',
         [ready, key('F')], [edge(2, '正则', 3)],
         [case('包含目标', {'2': '状态已就绪'}, ['按键 F']), case('未命中', {'2': '加载中'}, [])],
-        ['services/recognition.py:1502', 'executors/default.py:137'])
+        ['services/recognition.py:1502', function_ref('executors/default.py','_recognize')])
     add('OCR点击范围中心', '识别“确定”成功时由 OCR 自带的正则点击请求一次左键操作。坐标取识别范围中心，不定位单个文字框。勿再串联一次鼠标点击。',
         [ocr('确定', 正则点击=True, 正则点击输入模式='前台模式', 正则点击注入模型='普通键鼠')], [],
         [case('命中', {'2': '确定'}, ['左键 (180,140)']), case('未命中', {'2': '取消'}, [])],
-        ['services/recognition.py:1613', 'executors/default.py:164'])
+        ['services/recognition.py:1613', function_ref('executors/default.py','_regex_click_if_enabled')])
     add('图片命中后传递中心', '将图片结果的中心位置传给鼠标卡片，由正则线触发单击。确认-90 表示相似度阈值 90%，模拟命中点与识别范围中心不同。',
         [image, mouse], [edge(2, '正则', 3), data(2, 3)],
         [case('模板命中', {'2': True}, ['左键 (214,132)']), case('未匹配', {'2': False}, [])],
@@ -117,7 +123,7 @@ def catalog():
     add('变化检测与分支', '在 5 秒限时内从“准备中”变为“就绪”则按 A，否则按 B。模拟直接提供变化卡片的判断结果，不验证帧间状态机。',
         [change, key('A'), key('B')], [edge(2, '正则', 3), edge(2, '负则', 4)],
         [case('发生变化', {'2': True}, ['按键 A']), case('超时未变化', {'2': False}, ['按键 B'])],
-        ['services/recognition.py:1649', 'executors/default.py:137'], positions={4: (760, 300)})
+        ['services/recognition.py:1649', function_ref('executors/default.py','_recognize')], positions={4: (760, 300)})
     add('识别失败后有限重试', '负则回到自身的循环口，连线上设置 3 次重试。加上首次识别，最多识别 4 次。正则立即结束重试并按 F。',
         [ready, key('F')], [loop(2, '负则', 3), edge(2, '正则', 3)],
         [case('第三次成功', {'2': ['等待', '等待', '就绪']}, ['按键 F'], count={'2': 3}),
@@ -127,14 +133,14 @@ def catalog():
         [key('A'), ('延迟', {'延迟模式': '随机延迟', '抖动最小值': 10, '抖动最大值': 30}), key('B')],
         [edge(2, '出口', 3), edge(3, '出口', 4)],
         [case('动作有序', {}, ['按键 A', '按键 B'], delay_range=[10, 30])],
-        ['executors/default.py:119', 'compiler.py:446'])
+        [function_ref('executors/default.py','_delay'), 'compiler.py:446'])
     add('提取倒计时并动态等待', 'OCR 输出文字，经时间转换生成倒计时。OCR 正则线启动参数延迟，出口触发按键。转换失败时等待备用的 8 毫秒。',
         [extract, ('中转', {'传入参数类型': '文本', '数据处理方式': '时间转换', '时间规则': '倒计时'}),
          ('延迟', {'延迟模式': '参数延迟', '使用传入参数': True, '备用时长': 8}), key('A')],
         [*relay_links, edge(4, '出口', 5)],
         [case('有效时长', {'2': '0.03秒'}, ['按键 A'], delay_ms=30, fallback=False),
          case('文字无效', {'2': '未知'}, ['按键 A'], delay_ms=8, fallback=True)],
-        ['time_parameters.py:128', 'time_parameters.py:203', 'session.py:818'], positions=relay_pos)
+        [function_ref('time_parameters.py','execute_time_delay'), function_ref('time_parameters.py','relay'), 'session.py:818'], positions=relay_pos)
     add('提取数字并计算', '输入纯数字文本 x，参数中转计算 (x+10)/2，键盘卡片消费计算后的文本。带单位的混合文本不能直接计算。',
         [extract, number, keyboard_text], relay_links,
         [case('纯数字', {'2': '14'}, ['输入文本 12']), case('全角数字', {'2': '２１'}, ['输入文本 15.5'])],
@@ -144,11 +150,11 @@ def catalog():
         [edge(2, '正则', 3), data(2, 3, '#1 参数')],
         [case('均命中', {'2#1': '就绪', '2#2': '#12AB34'}, ['左键 (180,140)']),
          case('颜色失败', {'2#1': '就绪', '2#2': '#000000'}, [])],
-        ['models.py:168', 'executors/default.py:235'])
+        ['models.py:168', function_ref('executors/default.py','_composite')])
     add('顺序执行多个动作', '顺序卡将成员名称、设置和 ID 按位对应。先按 A，等待 30 毫秒，再按 B。',
         [group('顺序', key('A'), delay, key('B'))], [],
         [case('成员顺序与等待', {}, ['按键 A', '按键 B'], member_delay=30)],
-        ['executors/default.py:350', 'compiler.py:408'])
+        [function_ref('executors/default.py','_sequence'), 'compiler.py:408'])
     add('循环等待与识别终止', '顺序卡只含一个 30 毫秒延迟成员，自身的出口接回循环口，最多再循环 6 次。延迟卡本身没有循环口。终止引用 OCR 的节点 ID。退出时通过同一 OCR 条件线再次确认，防止耗尽次数后误操作。实际终止检测约每 0.6 秒轮询，示例仅覆盖首次轮询即命中和始终不命中。',
         [group('顺序', delay), ready, key('F')], [loop(2, '出口', 6, 3), edge(2, '出口', 4), edge(3, '条件', 4, '条件')],
         [case('检测命中并提前退出', {'3': '就绪'}, ['按键 F'], termination=True),
@@ -211,6 +217,15 @@ def catalog():
                        priority=100,interval_ms=250,confirm_frames=2,repeat='once',max_runs=1,
                        handler=dict(workflow_id='reconnect'),resume='checkpoint',
                        resume_scene_id='home',checkpoint_id='home')])
+    pattern = [dict(before_node='3',scene_id=key,frame_id=i+1,t_ms=(i+1)*250)
+               for i,key in enumerate(['home','bag']*3)]
+    add('运行监护与页面往返','记录入口检查点，模拟主页和背包交替三轮。示例仅记录一次告警，整理次数没有变化。真实使用前请根据任务选择暂停或恢复策略。',
+        [('进度',dict(key='进入任务',checkpoint_id='start')),delay],[edge(2,'出口',3)],
+        [case('监护关闭',{},[],progress={'进入任务':1},incident_count=0),
+         case('监护只记录',{},[],progress={'进入任务':1},watchdog_events=pattern,incident_count=1)],
+        ['watchdog_rules.py:1','watchdog.py:1','watch_evidence.py:1'])
+    examples[-1][0]['graph']['settings'] = dict(watchdog=dict(enabled=False,
+        rules=[dict(rule_id='scene_cycle',threshold=3,response='log')]))
     return examples
 
 
@@ -224,6 +239,9 @@ class SimulatedServices:
     simulation_only = True
     def events_at(self,path):
         return self.events.pop(path,[])
+
+    def watch_at(self,path):
+        return self.observations.pop(path,[])
 
     def __init__(self, inputs):
         self.inputs = inputs
@@ -317,6 +335,16 @@ def simulate(plan, spec, scratch):
 
     service = SimulatedServices(spec['inputs'])
     service.events = {}
+    service.observations = {}
+    service.virtual_time = bool(spec.get('watchdog_events'))
+    if service.virtual_time:
+        from copy import deepcopy
+        from mainapp.script_engine.compiler import compile_workflow
+        edited = deepcopy(dict(plan.snapshot))
+        edited['settings']['watchdog']['enabled'] = True
+        plan = compile_workflow(edited,plan.script_name,'')
+        for row in spec['watchdog_events']:
+            service.observations.setdefault(row['before_node'],[]).append(row)
     if spec.get('trigger_events'):
         from copy import deepcopy
         from mainapp.script_engine.compiler import compile_workflow
@@ -339,6 +367,8 @@ def simulate(plan, spec, scratch):
     for field in ('outputs','progress','trigger_count'):
         if field in spec:
             require(session.group.summary().get(field)==spec[field],ctx)
+    if 'incident_count' in spec:
+        require(len(session.group.summary().get('incidents',[]))==spec['incident_count'],ctx)
     require(service.actions == spec['expected_actions'], ctx)
     require(set(spec['inputs']) == set(service.calls), (ctx, service.calls))
     if 'count' in spec:

@@ -28,6 +28,7 @@ def run(args):
     perf = Performance()
     info = dict(version=APP_VERSION, os=platform.platform(), python=sys.version, qt=qt_version,
                 cpu=platform.processor(), capture="QImage RGB32 1920x1080, ROI 256x128, 1:1, no GPU",
+                dpi=96,nodes=1,model="single color, CPU",gpu_measurement=None,
                 warmup_s=args.warmup, rounds=args.rounds, seconds=args.seconds, hz=args.hz,
                 method="Alternating pairs, fixed image copy to recorded action request, no hardware")
     print(json.dumps(info, ensure_ascii=False), flush=True)
@@ -68,10 +69,11 @@ def run(args):
     baseline, enabled = (stats.median(series) for series in zip(*deltas))
     limit = 1 if baseline < 20 else .05*baseline
     passed = enabled - baseline <= limit
-    print(json.dumps({"off_p95":baseline, "on_p95":enabled, "limit_ms":limit, "passed":passed}), flush=True)
+    result = {"off_p95":baseline,"on_p95":enabled,"limit_ms":limit,"passed":passed}
+    print(json.dumps(result),flush=True)
     if args.out:
         with Path(args.out).open("x", encoding="utf-8") as stream:
-            json.dump({"env":info,"samples":raw}, stream, ensure_ascii=False)
+            json.dump({"env":info,"samples":raw,"result":result}, stream, ensure_ascii=False)
     return 0 if passed else 1
 
 

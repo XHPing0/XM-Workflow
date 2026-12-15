@@ -45,7 +45,9 @@ def _entry(raw, detailed):
         row["details"] = details
     else:
         row["details"] = {k: details[k] for k in ("matched", "status", "result", "duration_ms", "node_type",
-                                               "skipped", "reason", "role", "output_port") if k in details}
+                                               "skipped","reason","role","output_port","incident_id","rule_id","rules",
+                                               "phase","trigger_id","checkpoint_id","call_id","call_stack","frame_origin",
+                                               "recovery_result","attempts","action","event_seq") if k in details}
     return row
 
 
@@ -91,6 +93,9 @@ def _select(db, source, event_seq, frame_id, stream_id, t_ms):
         event = json.loads(result[0])
         frame_id, stream_id = event.get("frame_id"), event.get("stream_id")
         t_ms = event.get("captured_ms", event.get("details", {}).get("captured_ms", event["t_ms"]))
+        if evidence and event.get("kind","").startswith("watchdog.") and (
+                event.get("details",{}).get("frame_origin")!="node" or not event.get("invocation_id")):
+            _missing("no_node_evidence",event_seq=event_seq)
         if evidence and (frame_id is None or not stream_id):
             _missing("no_frame_reference", event_seq=event_seq)
     sql = "select id,t,data from events where " + ("kind='frame'" if evidence else "track='video'")
@@ -205,6 +210,17 @@ def track_index(library, recording_id):
         points = list(db.execute("select t,frame,stream from events where track='video' order by t,id"))
         records = [dict(row_id=i, **_entry(raw, True)) for i, raw in db.execute(
             "select id,data from events where track not in ('video','audio') order by t,seq,id limit 50001")]
+        truncated = len(records)>50000
+        if truncated:
+            # Preserve the latest pinned incidents and their original workflow events at the same time.
+            # Keep the rest accessible through the paginated history API.
+            retained = {r["row_id"]:r for r in records[:50000]}
+            for i,raw in db.execute("""select id,data from events where t in
+                    (select t from events where track='incident' order by t desc,id desc limit 256)
+                    and (track='incident' or kind='watchdog.incident') order by t desc,id desc limit 512"""):
+                if i not in retained:
+                    retained[i] = dict(row_id=i,**_entry(raw,True))
+            records = sorted(retained.values(),key=lambda r:(r["t_ms"],r.get("seq") or 0,r["row_id"]))
         if info.get("audio"):
             # Quantize to the width of the strip without materializing audio blobs.
             step = max(1, (info["end_ms"]-info["start_ms"])/4000)
@@ -215,7 +231,7 @@ def track_index(library, recording_id):
             from .narration import captions
             info["cues"] = captions(db)
         snapshot = db.execute("select data from meta where name='workflow'").fetchone()
-        return info, points, records[:50000], json.loads(snapshot[0]) if snapshot else {}, len(records) > 50000
+        return info, points, records, json.loads(snapshot[0]) if snapshot else {}, truncated
 
 
 def context(library, recording_id, *, event_seq, before_ms=2000, after_ms=2000, cursor=0, limit=50):

@@ -31,7 +31,9 @@ def summarize(key, samples):
             **statistics(s.get("duration_ms") for s in good), "decidable": len(decided),
             "hit_rate": sum(s["matched"] for s in decided)/len(decided) if decided else None,
             "errors": errors, "error_rate": errors/len(samples), "stages": stages,
-            "slowest_invocation_id": max(good, key=lambda s: s.get("duration_ms") or 0).get("invocation_id") if good else None}
+            "slowest_invocation_id": max(good, key=lambda s: s.get("duration_ms") or 0).get("invocation_id") if good else None,
+            "slowest_queue_invocation_id": max((r for r in good if r.get("queue_ms") is not None),
+                key=lambda s:s["queue_ms"],default={}).get("invocation_id")}
 
 
 def process_rss():
@@ -75,6 +77,8 @@ class Performance:
             sample.update(node_id=str(event.node_id), invocation_id=event.invocation_id, at=stamp,
                           frame_only=event.kind == "frame", error=bool(event.kind == "node_failed" or
                           d.get("error") or d.get("status") in ("error", "unavailable")))
+            if "/" in sample["node_id"] and not sample.get("call_path"):
+                sample["call_path"] = sample["node_id"].rpartition("/")[0]
         with self.lock:
             sid = event.session_id
             if sid not in self.runs:

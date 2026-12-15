@@ -95,6 +95,13 @@ def check(ui, title, graph, filename):
         ensure("triggers" not in after["settings"],"局部粘贴不能安装全局触发器")
         ensure(not compile_workflow(copy,title,'').warnings,"重载后触发依赖应可解析")
         notes.append("整图保留触发器、场景和处理器。仅粘贴卡片不安装原图监听。")
+    if graph["settings"].get("watchdog"):
+        restored = ui.GraphScene()
+        restored.active_workflow_name = title
+        restored.deserialize(deepcopy(saved))
+        ensure(restored.serialize()["settings"]==graph["settings"],"整图重载后监护设置必须完整")
+        ensure("watchdog" not in after["settings"],"粘贴卡片不能安装运行监护策略")
+        notes.append("重载保留根监护策略，局部复制不启用监护。")
     if any(n["type"]=="场景" for n in graph["nodes"]):
         ensure(after["settings"]["scenes"]==graph["settings"]["scenes"], "跨图粘贴场景必须完整")
         node = source.nodes[2]

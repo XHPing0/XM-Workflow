@@ -1,0 +1,157 @@
+{
+  "title": "运行监护与页面往返",
+  "description": "记录入口检查点，模拟主页和背包交替三轮。示例仅记录一次告警，整理次数没有变化。真实使用前请根据任务选择暂停或恢复策略。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "运行监护与页面往返",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "进度",
+        "card_id": "C002",
+        "workflow": "运行监护与页面往返",
+        "params": {
+          "key": "进入任务",
+          "checkpoint_id": "start"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "延迟",
+        "card_id": "C003",
+        "workflow": "运行监护与页面往返",
+        "params": {
+          "延迟模式": "固定延迟",
+          "时长": 30
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {
+      "watchdog": {
+        "enabled": false,
+        "rules": [
+          {
+            "rule_id": "scene_cycle",
+            "threshold": 3,
+            "response": "log"
+          }
+        ]
+      }
+    }
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/watchdog_rules.py:1",
+    "XM源码/mainapp/script_engine/watchdog.py:1",
+    "XM源码/mainapp/script_engine/watch_evidence.py:1"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "监护关闭",
+        "inputs": {},
+        "expected_actions": [],
+        "progress": {
+          "进入任务": 1
+        },
+        "incident_count": 0,
+        "status": "已验证",
+        "actual_actions": []
+      },
+      {
+        "case": "监护只记录",
+        "inputs": {},
+        "expected_actions": [],
+        "progress": {
+          "进入任务": 1
+        },
+        "watchdog_events": [
+          {
+            "before_node": "3",
+            "scene_id": "home",
+            "frame_id": 1,
+            "t_ms": 250
+          },
+          {
+            "before_node": "3",
+            "scene_id": "bag",
+            "frame_id": 2,
+            "t_ms": 500
+          },
+          {
+            "before_node": "3",
+            "scene_id": "home",
+            "frame_id": 3,
+            "t_ms": 750
+          },
+          {
+            "before_node": "3",
+            "scene_id": "bag",
+            "frame_id": 4,
+            "t_ms": 1000
+          },
+          {
+            "before_node": "3",
+            "scene_id": "home",
+            "frame_id": 5,
+            "t_ms": 1250
+          },
+          {
+            "before_node": "3",
+            "scene_id": "bag",
+            "frame_id": 6,
+            "t_ms": 1500
+          }
+        ],
+        "incident_count": 1,
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

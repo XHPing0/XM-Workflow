@@ -1,0 +1,1295 @@
+{
+  "xm_export_clip": {
+    "properties": {
+      "action": {
+        "default": "start",
+        "enum": [
+          "start",
+          "status",
+          "cancel"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
+      "end_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "End Ms"
+      },
+      "include_events": {
+        "default": true,
+        "title": "Include Events",
+        "type": "boolean"
+      },
+      "include_evidence": {
+        "default": false,
+        "title": "Include Evidence",
+        "type": "boolean"
+      },
+      "job_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Job Id"
+      },
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      },
+      "start_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Start Ms"
+      }
+    },
+    "required": [
+      "recording_id"
+    ],
+    "title": "xm_export_clipArguments",
+    "type": "object"
+  },
+  "xm_extract_key_frames": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "end_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "End Ms"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      },
+      "start_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Start Ms"
+      }
+    },
+    "required": [
+      "recording_id"
+    ],
+    "title": "xm_extract_key_framesArguments",
+    "type": "object"
+  },
+  "xm_get_action_context": {
+    "properties": {
+      "after_ms": {
+        "default": 2000,
+        "title": "After Ms",
+        "type": "integer"
+      },
+      "before_ms": {
+        "default": 2000,
+        "title": "Before Ms",
+        "type": "integer"
+      },
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "event_seq": {
+        "title": "Event Seq",
+        "type": "integer"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "recording_id",
+      "event_seq"
+    ],
+    "title": "xm_get_action_contextArguments",
+    "type": "object"
+  },
+  "xm_get_recording_frame": {
+    "properties": {
+      "event_seq": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Event Seq"
+      },
+      "frame_id": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Frame Id"
+      },
+      "overlay": {
+        "default": false,
+        "title": "Overlay",
+        "type": "boolean"
+      },
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      },
+      "source": {
+        "default": "playback",
+        "enum": [
+          "playback",
+          "evidence"
+        ],
+        "title": "Source",
+        "type": "string"
+      },
+      "stream_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Stream Id"
+      },
+      "t_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "T Ms"
+      }
+    },
+    "required": [
+      "recording_id"
+    ],
+    "title": "xm_get_recording_frameArguments",
+    "type": "object"
+  },
+  "xm_get_timeline": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "end_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "End Ms"
+      },
+      "invocation_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Invocation Id"
+      },
+      "kinds": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Kinds"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "node_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Node Id"
+      },
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      },
+      "start_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Start Ms"
+      },
+      "tracks": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Tracks"
+      }
+    },
+    "required": [
+      "recording_id"
+    ],
+    "title": "xm_get_timelineArguments",
+    "type": "object"
+  },
+  "xm_get_transcript": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "end_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "End Ms"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      },
+      "start_ms": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Start Ms"
+      }
+    },
+    "required": [
+      "recording_id"
+    ],
+    "title": "xm_get_transcriptArguments",
+    "type": "object"
+  },
+  "xm_list_incidents": {
+    "properties": {
+      "created_from": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Created From"
+      },
+      "created_to": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Created To"
+      },
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "incident_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Incident Id"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "recording_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Recording Id"
+      },
+      "rule_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Rule Id"
+      },
+      "session_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Session Id"
+      },
+      "status": {
+        "anyOf": [
+          {
+            "enum": [
+              "pending",
+              "logged",
+              "waiting",
+              "stopped",
+              "recovering",
+              "recovered",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Status"
+      }
+    },
+    "title": "xm_list_incidentsArguments",
+    "type": "object"
+  },
+  "xm_list_recordings": {
+    "properties": {
+      "created_from": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Created From"
+      },
+      "created_to": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Created To"
+      },
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "has_incident": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Has Incident"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "query": {
+        "default": "",
+        "title": "Query",
+        "type": "string"
+      },
+      "session_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Session Id"
+      },
+      "source_revision": {
+        "default": "",
+        "title": "Source Revision",
+        "type": "string"
+      },
+      "status": {
+        "anyOf": [
+          {
+            "enum": [
+              "recording",
+              "finalizing",
+              "ready",
+              "partial",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Status"
+      }
+    },
+    "title": "xm_list_recordingsArguments",
+    "type": "object"
+  },
+  "xm_list_scenes": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "name": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Name"
+      },
+      "query": {
+        "default": "",
+        "title": "Query",
+        "type": "string"
+      }
+    },
+    "title": "xm_list_scenesArguments",
+    "type": "object"
+  },
+  "xm_list_subworkflows": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "name": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Name"
+      },
+      "query": {
+        "default": "",
+        "title": "Query",
+        "type": "string"
+      }
+    },
+    "title": "xm_list_subworkflowsArguments",
+    "type": "object"
+  },
+  "xm_list_triggers": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "enabled_only": {
+        "default": false,
+        "title": "Enabled Only",
+        "type": "boolean"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "name": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Name"
+      },
+      "session_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Session Id"
+      }
+    },
+    "title": "xm_list_triggersArguments",
+    "type": "object"
+  },
+  "xm_node_benchmark": {
+    "properties": {
+      "expected": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Expected"
+      },
+      "iterations": {
+        "default": 50,
+        "title": "Iterations",
+        "type": "integer"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      },
+      "node_id": {
+        "title": "Node Id",
+        "type": "integer"
+      },
+      "overrides": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Overrides"
+      },
+      "revision": {
+        "title": "Revision",
+        "type": "string"
+      },
+      "sample_refs": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Sample Refs",
+        "type": "array"
+      },
+      "target_id": {
+        "title": "Target Id",
+        "type": "string"
+      },
+      "warmup": {
+        "default": 5,
+        "title": "Warmup",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "name",
+      "revision",
+      "node_id",
+      "target_id",
+      "sample_refs"
+    ],
+    "title": "xm_node_benchmarkArguments",
+    "type": "object"
+  },
+  "xm_performance_report": {
+    "properties": {
+      "cursor": {
+        "default": 0,
+        "title": "Cursor",
+        "type": "integer"
+      },
+      "limit": {
+        "default": 50,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "node_id": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Node Id"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "sort_by": {
+        "default": "p95_ms",
+        "enum": [
+          "p95_ms",
+          "max_ms",
+          "total_ms",
+          "calls",
+          "error_rate"
+        ],
+        "title": "Sort By",
+        "type": "string"
+      },
+      "window_ms": {
+        "default": 0,
+        "title": "Window Ms",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "title": "xm_performance_reportArguments",
+    "type": "object"
+  },
+  "xm_performance_status": {
+    "properties": {
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "window_ms": {
+        "default": 10000,
+        "title": "Window Ms",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "title": "xm_performance_statusArguments",
+    "type": "object"
+  },
+  "xm_recording_start": {
+    "properties": {
+      "fps": {
+        "default": 10,
+        "maximum": 60,
+        "minimum": 1,
+        "title": "Fps",
+        "type": "integer"
+      },
+      "keep_evidence": {
+        "default": false,
+        "title": "Keep Evidence",
+        "type": "boolean"
+      },
+      "mode": {
+        "enum": [
+          "manual",
+          "full",
+          "ring",
+          "incident"
+        ],
+        "title": "Mode",
+        "type": "string"
+      },
+      "post_seconds": {
+        "default": 5,
+        "title": "Post Seconds",
+        "type": "integer"
+      },
+      "pre_seconds": {
+        "default": 20,
+        "title": "Pre Seconds",
+        "type": "integer"
+      },
+      "quality": {
+        "default": 85,
+        "title": "Quality",
+        "type": "integer"
+      },
+      "quota_bytes": {
+        "default": 5368709120,
+        "title": "Quota Bytes",
+        "type": "integer"
+      },
+      "redactions": {
+        "anyOf": [
+          {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Redactions"
+      },
+      "region": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Region"
+      },
+      "ring_seconds": {
+        "default": 30,
+        "title": "Ring Seconds",
+        "type": "integer"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "target_id": {
+        "title": "Target Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "target_id",
+      "mode"
+    ],
+    "title": "xm_recording_startArguments",
+    "type": "object"
+  },
+  "xm_recording_stop": {
+    "properties": {
+      "recording_id": {
+        "title": "Recording Id",
+        "type": "string"
+      },
+      "save_tail": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Save Tail"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id",
+      "recording_id"
+    ],
+    "title": "xm_recording_stopArguments",
+    "type": "object"
+  },
+  "xm_test_scene": {
+    "$defs": {
+      "Candidate": {
+        "additionalProperties": false,
+        "properties": {
+          "branch_id": {
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "confirm_frames": {
+            "default": 1,
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Confirm Frames",
+            "type": "integer"
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Scene"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "尚未保存的场景。与 scene_id 和 revision 二选一。"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "hold_ms": {
+            "default": 0,
+            "maximum": 3600000,
+            "minimum": 0,
+            "title": "Hold Ms",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "已保存场景的所属工作流。",
+            "title": "Name"
+          },
+          "priority": {
+            "default": 0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "scene_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scene Id"
+          }
+        },
+        "required": [
+          "branch_id"
+        ],
+        "title": "Candidate",
+        "type": "object"
+      },
+      "Recognizer": {
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "type": {
+            "enum": [
+              "图片",
+              "颜色",
+              "OCR",
+              "YOLO"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "params"
+        ],
+        "title": "Recognizer",
+        "type": "object"
+      },
+      "Scene": {
+        "additionalProperties": false,
+        "properties": {
+          "assets": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Assets",
+            "type": "array"
+          },
+          "min_hits": {
+            "default": 1,
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Min Hits",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "negate": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "boolean"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Negate"
+          },
+          "operator": {
+            "default": "all",
+            "enum": [
+              "all",
+              "any",
+              "at_least"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "recognizers": {
+            "items": {
+              "$ref": "#/$defs/Recognizer"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Recognizers",
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scene_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Scene Id",
+            "type": "string"
+          },
+          "target_profile": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Target Profile",
+            "type": "object"
+          }
+        },
+        "required": [
+          "scene_id",
+          "name",
+          "revision",
+          "recognizers"
+        ],
+        "title": "Scene",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "action": {
+        "default": "test",
+        "enum": [
+          "test",
+          "start",
+          "status",
+          "cancel"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
+      "candidates": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/Candidate"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Candidates"
+      },
+      "definition": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Scene"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "frame_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Frame Id"
+      },
+      "job_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Job Id"
+      },
+      "name": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Name"
+      },
+      "revision": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Revision"
+      },
+      "scene_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Scene Id"
+      },
+      "target_id": {
+        "title": "Target Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "target_id"
+    ],
+    "title": "xm_test_sceneArguments",
+    "type": "object"
+  },
+  "xm_watchdog_status": {
+    "properties": {
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "title": "xm_watchdog_statusArguments",
+    "type": "object"
+  }
+}

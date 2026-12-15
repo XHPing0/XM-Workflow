@@ -21,6 +21,7 @@ class Sample(QWidget):
         self.setWindowTitle(title)
         self.folder = folder
         self.state = "READY"
+        self.spin = 0
         self.resize(430, 240)
         self.move(min(s.geometry().left() for s in QApplication.screens()) - 1600, 0)
         self.timer = QTimer(self)
@@ -30,7 +31,11 @@ class Sample(QWidget):
     def check(self):
         if (self.folder / "quit_target").exists():
             QApplication.quit()
-        for state in ("READY", "WAIT", "TINT", "RESIZE"):
+        if self.state.startswith("DEMO_"):
+            self.spin += 1
+            self.update()
+        for state in ("READY","WAIT","TINT","RESIZE","DEMO_HOME","DEMO_BAG","DEMO_ALARM","DEMO_MAIL",
+                      "DEMO_SIGN","DEMO_LOADING","DEMO_RESULT","DEMO_STUCK","DEMO_DONE"):
             path = self.folder / state
             if path.exists():
                 self.state = state
@@ -44,6 +49,13 @@ class Sample(QWidget):
         with QPainter(image) as p:
             p.fillRect(0, 0, 1000, 1000, QColor("#f4f5f6"))
             color = {"READY": "#2345BE", "WAIT": "#D34C37", "TINT": "#2848BE"}
+            if self.state.startswith("DEMO_"):
+                color.update(DEMO_HOME="#123456",DEMO_BAG="#743992",DEMO_ALARM="#CE3011",
+                             DEMO_MAIL="#762012",DEMO_SIGN="#3A865C",DEMO_LOADING="#5A6573",
+                             DEMO_RESULT="#157173",DEMO_STUCK="#898720",DEMO_DONE="#B48115")
+                p.fillRect(325,6,75,42,QColor("#AD4935" if self.spin%2 else "#621D74"))
+                p.setPen(QColor("white"))
+                p.drawText(347,29,str(self.spin%60))
             p.fillRect(110, 70, 140, 60, QColor(color.get(self.state, "#2345BE")))
             p.setPen(QColor("white"))
             font = QFont("Arial")

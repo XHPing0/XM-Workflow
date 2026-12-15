@@ -374,25 +374,30 @@ def edit_rules(controls):
 def confirm_monitor(parent,plan):
     """No persistent HWND and no automatic foreground capture."""
     rows = trigger_rules.enabled(plan.settings)
-    if not rows:
+    from mainapp.script_engine import watchdog_rules as cfg
+    watch = plan.settings.get("watchdog",{})
+    if not rows and not cfg.window_required(plan.settings):
         return {}
     from .targets import Targets
     from mainapp.script_engine.supervision import verify_window
     target = plan.settings.get("monitor_target",{})
     dialog = QDialog(parent)
-    dialog.setWindowTitle("核对运行目标与触发器")
+    dialog.setWindowTitle("核对运行目标与响应")
     dialog.resize(680,380)
     top = QVBoxLayout(dialog)
     top.setContentsMargins(16,16,16,16)
     top.setSpacing(12)
-    hint(f"本轮将启用 {len(rows)} 条规则，使用{target.get('capture_mode','后台模式')}观察所选窗口。"
+    hint(f"已启用 {len(rows)} 条触发器{'和运行监护' if watch.get('enabled') else ''}，使用{target.get('capture_mode','后台模式')}观察所选窗口。"
          "处理流程可能发送输入，请先检查窗口和响应。",top)
-    table = columns(["触发器","优先级","响应","处理流程","上限"])
+    table = columns(["触发器或监护规则","优先级","响应","处理流程","上限"])
     table.setColumnWidth(2,126)
     table.setColumnWidth(3,160)
     fill(table,[(r["name"],r.get("priority",0),MODES[r.get("mode","observe")],
                  getattr(plan.children.get(trigger_rules.key(r)),"script_name","—"),r.get("max_runs",1))
-                for r in sorted(rows,key=lambda x:-x.get("priority",0))])
+                for r in sorted(rows,key=lambda x:-x.get("priority",0))]+
+               ([(r["label"],"—",cfg.RESPONSES[r["response"]],
+                  getattr(plan.children.get(cfg.HANDLER),"script_name","—") if r["response"]=="recover" else "—",
+                  str(r["threshold"])+r["unit"]) for r in cfg.effective(watch)] if watch.get("enabled") else []))
     top.addWidget(table,1)
     instances = Targets()
     line = QHBoxLayout()

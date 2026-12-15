@@ -220,5 +220,18 @@
     "notes": [
       "整图保留触发器、场景和处理器。仅粘贴卡片不安装原图监听。"
     ]
+  },
+  {
+    "file": "examples/20-运行监护与页面往返.json",
+    "title": "运行监护与页面往返",
+    "ok": true,
+    "nodes": 3,
+    "edges": 2,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": [
+      "重载保留根监护策略，局部复制不启用监护。"
+    ]
   }
 ]

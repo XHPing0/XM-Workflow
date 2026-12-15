@@ -105,6 +105,7 @@ def xm_run_workflow(name: str, revision: str, wait_ms: int = 0, breakpoints: lis
     wait_ms 仅观察（0 到 10000）。直接启动可设 breakpoints 节点列表和 run_timeout_ms 硬时限
     （0 不限，最长 600000）。inputs 按入口声明填写，子流程断点如 2/3。在 debug.entries 查看执行编号。
     有启用的全局触发器时需先核对 xm_list_triggers，传实际授权的 target_id 和本版本启用的触发器 ID 列表 enabled_triggers。
+    启用窗口监护或配置恢复时也需 target_id。遇到 needs_user 请先核对 xm_watchdog_status 和事故，勿代替用户确认。
     """
     return start_run(name,revision,wait_ms,breakpoints,run_timeout_ms,observe_target=target_id,
                      inputs=inputs,enabled_triggers=enabled_triggers)

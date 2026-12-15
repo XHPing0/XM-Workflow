@@ -130,7 +130,11 @@ def xm_get_recording_frame(recording_id: str, source: Literal["playback", "evide
     """
     reply = _query("get_recording_frame", locals())
     if reply.isError:
-        return reply
+        from .results import response
+        fields = dict(reply.structuredContent or {},recording_id=recording_id,source=source)
+        if event_seq is not None:
+            fields["event_seq"] = event_seq
+        return response(fields,error=True)
     from .vision_tools import _media
     return _media(reply.structuredContent)
 

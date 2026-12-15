@@ -29,7 +29,29 @@ NAMES = {"frame":"取帧", "recognition.end":"识别完成", "node_started":"开
          "action.end":"动作已发送", "manual":"手动标记", "combination.sample":"组合判断",
          "scene.enter":"选中场景", "scene.sample":"场景判断", "scene.end":"场景结束",
          "subtitle":"讲解字幕", "microphone_unavailable":"麦克风不可用", "stability.sample":"稳定判定",
-         "click":"点击", "drag":"拖动", "key":"手动按键", "move":"移动", "marker":"重点"}
+         "click":"点击", "drag":"拖动", "key":"手动按键", "move":"移动", "marker":"重点",
+         "call.start":"调用子流程","call.end":"调用结束","call.state":"子流程状态","call.timeout":"调用超时",
+         "call.return":"子流程返回","workflow.timeout":"会话超时","progress":"记录进度",
+         "action.dropped":"动作已撤销","supervision.manual":"人工接管",
+         "watchdog.incident":"监护异常","watchdog.updated":"更新异常","watchdog.waiting":"等待接管",
+         "watchdog.verified":"恢复已验证","watchdog.recovery":"尝试恢复","watchdog.resolved":"响应完成",
+         "watchdog.cancelled":"恢复已取消","trigger.listening":"开始监听","trigger.candidate":"候选触发",
+         "trigger.confirmed":"触发已确认","trigger.dropped":"未选中","trigger.queued":"接管排队",
+         "trigger.accepted":"触发已接受","trigger.takeover":"开始接管","trigger.resumed":"验证后继续",
+         "trigger.manual":"人工接管","trigger.cancelled":"接管已取消","trigger.stop":"触发停止",
+         "trigger.clear":"条件消失","trigger.stale_frame":"触发帧过期","trigger.unavailable":"监听不可用",
+         "stability.end":"等待结束","stability.baseline":"建立基线","stability.rebound":"更新基线",
+         "stability.no_change":"尚未变化","stability.changed":"画面已变化","stability.passed":"条件满足",
+         "stability.confirming":"稳定确认","stability.reset":"重置确认","stability.duplicate":"重复帧",
+         "stability.invalid":"无效帧","stability.paused":"暂停采样","stability.visible":"目标可见",
+         "stability.not_seen":"尚未出现","stability.waiting_target":"等待目标","stability.unstable":"未稳定",
+         "stability.target_timeout":"等待超时","stability.no_target_change":"目标未变化"}
+
+
+def event_title(row):
+    if row["track"]=="incident" and row["kind"]=="watchdog.incident":
+        return "异常标记"
+    return NAMES.get(row["kind"],row["kind"])
 
 
 def clock(ms):
@@ -48,7 +70,7 @@ def nearest(values, target):
 
 def describe(row, spec):
     data = dict(row.get("details", {}))
-    title = NAMES.get(row["kind"], row["kind"])
+    title = event_title(row)
     lines = [f"{title}　{clock(row['t_ms'])}"]
     if row.get("node_id"):
         lines.append(f"节点 {row['node_id']}　{spec['type'] if spec else '历史卡片缺失'}"
@@ -59,7 +81,15 @@ def describe(row, spec):
         lines.append("判断　" + ("命中" if data["matched"] else "未命中"))
     if data.get("score") is not None or data.get("threshold") is not None:
         lines.append(f"得分 {data.get('score', '—')}　阈值 {data.get('threshold', '—')}")
-    for key, label in (("roi","识别范围"),("box","命中框"),("click_point","动作位置"),
+    if data.get("frame_origin")=="context":
+        lines.append("关联画面仅供参考。请选中识别事件查看原图。")
+    if row.get("incident_id"):
+        lines.append("异常编号　"+str(row["incident_id"]))
+    if data.get("pending_action"):
+        lines.append("上次操作结果待确认，请勿直接重复。")
+    for key, label in (("trigger_id","触发器"),("scene_id","场景"),("checkpoint_id","检查点"),
+                       ("attempts","恢复尝试"),("verification","验证"),("output_port","出口"),
+                       ("roi","识别范围"),("box","命中框"),("click_point","动作位置"),
                        ("point","中心点"),("ocr_length","OCR 字符数"),("duration_ms","耗时 ms"),
                        ("source_port","出口"),("target_node","下一节点"),("reason","原因")):
         if data.get(key) is not None:
@@ -143,6 +173,7 @@ class Player(QDialog):
         self.ticker.start(25)
         self.started = self.picture = self.pending = self.want = self.previous = None
         self.info, self.frames, self.times, self.rows = {}, [], [], []
+        self.initial_incident = None
         self.selection = self.active_index = None
         self.position = self.first = self.last = 0
         top = QVBoxLayout(self)
@@ -180,7 +211,7 @@ class Player(QDialog):
             if key_name != "video":
                 self.track.addItem(title, key_name)
         self.node = QLineEdit()
-        self.node.setPlaceholderText("节点编号，如 2 或 2#1")
+        self.node.setPlaceholderText("节点路径，如 2、5/2 或 2#1")
         self.track.currentIndexChanged.connect(self.filter_events)
         self.node.textChanged.connect(self.filter_events)
         filters.addWidget(self.track)
@@ -201,7 +232,7 @@ class Player(QDialog):
         pages.addWidget(self.page_info, 1)
         push(pages, "下一页", lambda: self.page(1))
         controls.addLayout(pages)
-        tabs = QTabWidget()
+        tabs = self.details_tabs = QTabWidget()
         self.details, self.graph = QPlainTextEdit(), QPlainTextEdit()
         for panel, title in ((self.details, "本次执行"), (self.graph, "历史工作流")):
             panel.setReadOnly(True)
@@ -297,6 +328,8 @@ class Player(QDialog):
 
     def loaded(self, info, frames, events, snapshot, truncated):
         self.info, self.frames, self.rows, self.snapshot = info, frames, events, snapshot
+        self.alerts = {r["incident_id"]:r for r in self.rows if r.get("incident_id") and
+                       r["kind"]=="watchdog.incident" and r["track"]=="workflow"}
         self.times = [x[0] for x in frames]
         self.listen.setEnabled(bool(info.get("audio")))
         self.cues = info.get("cues") or [r["subtitles"] for r in self.rows if r.get("subtitles")]
@@ -306,14 +339,30 @@ class Player(QDialog):
         self.strip.load(self.first, self.last, self.times, self.rows, info.get("audio_marks"))
         self.slider.setRange(0, min(2147483647, round(self.last - self.first)))
         flags = "　".join(name for name, value in (("已遮挡", info.get("redacted")),
-            ("片段截短", info.get("truncated")), ("事件仅显示前 5 万条",truncated),
+            ("片段截短", info.get("truncated")), ("显示前 5 万条事件及近期异常",truncated),
             ("部分可用",info["status"] != "ready")) if value)
         self.heading.setText(f"只读回放　{info['name']}　　版本 {info['source_revision'][:10]}　　"
                              f"{len(frames)} 帧　缺帧 {info['dropped_frames']}　标记 {info['incidents']}　{flags}")
         self.graph.setPlainText(json.dumps(snapshot, indent=2, ensure_ascii=False))
         self.setEnabled(True)
         self.filter_events()
-        self.seek(self.first)
+        if self.initial_incident is not None:
+            self.seek_incident(self.initial_incident)
+        else:
+            self.seek(self.first)
+
+    def seek_incident(self,record):
+        if not self.info:
+            self.initial_incident = record
+            return
+        self.initial_incident = None
+        self.evidence.setChecked(False)
+        entry = self.alerts.get(record["incident_id"])
+        if entry and entry.get("seq")==record.get("event_seq"):
+            self.reveal(entry)
+        else:
+            self.seek(record["t_ms"])
+            self.details.setPlainText("原异常事件未保留，已定位到相邻时间。")
 
     def by_node(self, index, column):
         node = self.filtered[index + self.offset].get("node_id")
@@ -335,9 +384,11 @@ class Player(QDialog):
         records = self.filtered[self.offset:self.offset+200]
         self.table.setRowCount(len(records))
         for i, row in enumerate(records):
-            for j, value in enumerate((clock(row["t_ms"]), NAMES.get(row["kind"], row["kind"]),
+            for j, value in enumerate((clock(row["t_ms"]), event_title(row),
                                        row.get("node_id"), row.get("invocation_id"))):
-                self.table.setItem(i, j, QTableWidgetItem(str(value if value is not None else "")))
+                item = QTableWidgetItem(str(value if value is not None else ""))
+                item.setToolTip(item.text())
+                self.table.setItem(i,j,item)
         self.table.blockSignals(False)
         self.table.resizeColumnsToContents()
         from PySide6.QtWidgets import QHeaderView
@@ -349,6 +400,31 @@ class Player(QDialog):
         index = self.table.currentRow() + self.offset
         if self.table.currentRow() >= 0 and index < len(self.filtered):
             self.select(self.filtered[index])
+
+    def reveal(self,row):
+        # A direct jump may cross pages or target a row hidden by a previous filter.
+        if row not in self.filtered:
+            self.track.blockSignals(True)
+            self.node.blockSignals(True)
+            self.track.setCurrentIndex(0)
+            self.node.clear()
+            self.track.blockSignals(False)
+            self.node.blockSignals(False)
+            self.filter_events()
+        index = self.filtered.index(row)
+        if self.offset!=index//200*200:
+            self.offset = index//200*200
+            self.page(0)
+        local = index-self.offset
+        self.table.blockSignals(True)
+        try:
+            self.table.setCurrentCell(local,0)
+            self.table.selectRow(local)
+            self.table.scrollToItem(self.table.item(local,0),QAbstractItemView.PositionAtCenter)
+        finally:
+            self.table.blockSignals(False)
+        self.details_tabs.setCurrentIndex(0)
+        self.select(row)
 
     def select(self, row):
         self.pause()
@@ -370,14 +446,15 @@ class Player(QDialog):
         for row in rows:
             key = (row["t_ms"], row["row_id"])
             if pred(row) and (key > current if delta > 0 else key < current):
-                self.select(row)
+                self.reveal(row)
                 break
 
     def jump_node(self, delta):
         self.jump(delta, lambda row: row["kind"] == "node_started")
 
     def jump_incident(self, delta):
-        self.jump(delta, lambda row: row["track"] == "incident")
+        self.jump(delta, lambda row: (row["track"]=="incident" and row.get("incident_id") not in self.alerts)
+                  or (row.get("incident_id") in self.alerts and self.alerts[row["incident_id"]] is row))
 
     def seek(self, value, keep=False, selected=False):
         if not keep:

@@ -103,12 +103,16 @@ class HistoryActions:
         key = self.key
         if not key:
             return
+        self.play_recording(key)
+
+    def play_recording(self,key):
         if key not in self.players:
             widget = Player(self.panel, self.service.library, key)
             self.players[key] = widget
             widget.destroyed.connect(lambda *_: self.players.pop(key, None))
         self.players[key].show()
         self.players[key].raise_()
+        return self.players[key]
 
     def local_export(self):
         if not self.key or self.job:

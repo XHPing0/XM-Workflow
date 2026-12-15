@@ -127,7 +127,46 @@ class Trigger(Input):
     checkpoint_id: str | None = None
 
 
+class WatchRule(Input):
+    rule_id: Literal["repeated_node","repeated_action","scene_cycle","scene_stay","no_progress",
+                     "recognition_failed","window_invalid","capture_unavailable","performance",
+                     "node_timeout","call_timeout","workflow_timeout"]
+    enabled: bool = True
+    threshold: int | None = Field(None,ge=1,le=86400000,description="次数、往返轮数或毫秒。详见工作流格式。")
+    response: Literal["log","pause","stop","recover"] | None = None
+    workflow_ids: list[str] = Field(default_factory=list,max_length=32)
+    node_ids: list[str] = Field(default_factory=list,max_length=128)
+    scene_ids: list[str] = Field(default_factory=list,max_length=32)
+    target: str | None = Field(None,max_length=64)
+    ignore_bounded_loops: bool = True
+    window: int | None = Field(None,ge=3,le=2000)
+    min_samples: int | None = Field(None,ge=3,le=2000)
+    consecutive: int | None = Field(None,ge=1,le=50)
+
+
+class Recovery(Input):
+    handler: Handler
+    scene_id: str
+    resume: Literal["same_scene","checkpoint"]
+    resume_scene_id: str
+    checkpoint_id: str | None = None
+    timeout_ms: int = Field(default=15000,ge=10,le=3600000)
+    attempts: int = Field(default=1,ge=1,le=3)
+    max_runs: int = Field(default=1,ge=1,le=1000)
+    cooldown_ms: int = Field(default=30000,ge=0,le=86400000)
+    max_age_ms: int = Field(default=500,ge=10,le=60000)
+
+
+class Watchdog(Input):
+    enabled: bool = False
+    watch_window: bool = False
+    response: Literal["log","pause","stop","recover"] = "pause"
+    rules: list[WatchRule] | None = Field(None,max_length=64)
+    recovery: Recovery | None = None
+
+
 class RuntimeSettings(Input):
+    watchdog: Watchdog = Field(default_factory=Watchdog,description="可选监护规则与受限恢复，默认关闭。")
     triggers: list[Trigger] = Field(default_factory=list,max_length=32)
     monitor_target: MonitorTarget = Field(default_factory=MonitorTarget)
     contract: Contract = Field(default_factory=Contract)
@@ -292,6 +331,9 @@ def validate_graph(name: str, graph: dict, *, layout=False):
     except GraphCompileError as exc:
         raise ValueError("\n".join(_diagnostic(i, fixes) for i in exc.issues)) from exc
     from mainapp.script_engine.trigger_rules import enabled
+    from mainapp.script_engine import watchdog_rules
+    if watchdog_rules.active(plan.settings):
+        warnings.append("本轮启用运行监护器，请核对响应方式和预设恢复权限。")
     if enabled(plan.settings):
         warnings.append("运行前核对目标窗口和触发器　"+"、".join(r["name"] for r in enabled(plan.settings)))
     if plan.children:
@@ -317,7 +359,7 @@ def validate_graph(name: str, graph: dict, *, layout=False):
 
 
 def project_needed(graph):
-    return bool(graph.get("settings",{}).get("triggers")) or any(
+    return bool(graph.get("settings",{}).get("triggers") or graph.get("settings",{}).get("watchdog")) or any(
                n.get("type")=="调用" or n.get("type")=="场景" and any(isinstance(item,dict) and item.get("source_id")
                for item in n.get("params",{}).get("candidates",[]) or [])
                for n in graph.get("nodes",[]))

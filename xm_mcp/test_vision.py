@@ -149,6 +149,8 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                     if error:
                         self.assertTrue(reply.isError, tool)
                         self.assertIn(error, reply.content[0].text)
+                        if tool=="node_benchmark":
+                            self.assertTrue({"code","message","retryable","next_action"}<=reply.structuredContent.keys())
                         return
                     self.assertFalse(reply.isError, str(reply.content[0])[:500])
                     self.assertEqual(len(reply.content), images + 1)

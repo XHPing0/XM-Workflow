@@ -116,6 +116,46 @@ class SharedTests(unittest.TestCase):
         with self.assertRaises(Unavailable):
             self.hub.get(replace(self.src, rect=(0, 0, 3, 3)))
 
+    def test_rgb32_empty_alpha_only_and_sparse_color(self):
+        from mainapp.xm_control.targets import _nonblack
+        image = self.image.copy()
+        image.fill(0xff000000)
+        self.assertFalse(_nonblack(b""))
+        self.assertFalse(_nonblack(image.constBits()))
+        image.setPixel(3, 4, 0xff000100)
+        self.assertTrue(_nonblack(image.constBits()))
+        with patch.dict("sys.modules", {"numpy": None}):
+            self.assertTrue(_nonblack(image.constBits()))
+            image.fill(0xff000000)
+            self.assertFalse(_nonblack(image.constBits()))
+
+    def test_prefer_successful_backend_reprobe_on_failure_and_generation_change(self):
+        from mainapp.script_engine.services import shared
+        from mainapp.xm_control import targets
+        item = dict(hwnd=101, pid=20, class_name="test", title="test")
+        geom = dict(client_rect=[0, 0, 12, 10], dpi=96)
+        black = self.image.copy()
+        black.fill(0xff000000)
+        with patch.object(targets, "_same_window", return_value=geom), \
+                patch.object(targets.ct.windll.user32, "IsHungAppWindow", return_value=0), \
+                patch.object(targets, "_wgc", side_effect=[None, self.image, None, self.image, None]) as wgc, \
+                patch.object(targets, "_print_client", side_effect=[self.image, self.image, black, self.image, None]) as paint:
+            def capture():
+                # A new reader can construct its own equivalent source on every round.
+                return self.hub.get(shared.window_source(item))[0]
+            self.assertEqual(capture().source, "PrintWindow")
+            self.hub.after_action()
+            self.assertEqual(capture().source, "PrintWindow")
+            self.assertEqual((wgc.call_count, paint.call_count), (1, 2))
+            self.assertEqual(capture().source, "WGC")
+            self.assertEqual(capture().source, "PrintWindow")
+            geom["dpi"] = 144
+            self.assertEqual(capture().source, "WGC")
+            self.assertEqual((wgc.call_count, paint.call_count), (4, 4))
+            with self.assertRaises(Unavailable):
+                capture()
+            self.assertEqual(self.hub.status()["queued"], 0)
+
     def test_screen_to_client_offset_and_resize(self):
         from types import SimpleNamespace
         from mainapp.script_engine import telemetry

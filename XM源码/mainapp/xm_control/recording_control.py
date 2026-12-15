@@ -76,6 +76,8 @@ class Recordings:
             self.revoke()
         self.grant.setEnabled(bool(v.allowed and v.targets.item))
         item = self.active
+        if item and item.done.is_set() and hasattr(self.controls,"incidents"):
+            self.controls.incidents.sealed(item)
         if item and not item.done.is_set():
             text = "● 录制中" if not item.stopped.is_set() else "正在封存"
             if item.audio_active:
@@ -113,6 +115,8 @@ class Recordings:
                 raise HistoryError("REVISION_CONFLICT", "当前仍有录制或封存任务。", "请先结束已有录制")
             if owner == "mcp" and self.arm:
                 raise HistoryError("REVISION_CONFLICT", "本地已预约下一次录制。")
+            if current and hasattr(self.controls,"incidents"):
+                self.controls.incidents.sealed(current)
             revision = self.controls.runs.get(session.session_id, {}).get("revision")
             item = Recorder(self.library, session, source, settings, revision=revision, owner=owner)
             self.active = item

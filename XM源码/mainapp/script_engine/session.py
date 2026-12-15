@@ -476,6 +476,8 @@ class ScriptSession:
                 scope.emit("node_failed", **scope.evidence())
                 raise
             finally:
+                if self.control and hasattr(self.control,"end_invocation"):
+                    self.control.end_invocation(scope.id)
                 args[2].detach()
 
     def _run_activation(
@@ -1505,12 +1507,14 @@ class ScriptSession:
         input_port: Optional[str] = None,
         message: str = "",
         details: Optional[dict] = None,
-    ) -> None:
+    ) -> tuple[int,float]:
         if details is None:
             details = {}
         else:
             details = dict(details)
         seq, t_ms = self.clock.stamp()
+        if kind=="watchdog.incident":
+            details.update(event_seq=seq,t_ms=t_ms)
         current = telemetry.active.get()
         if self.parent:
             details = dict({"call_id":self.call_id,"parent_session_id":self.parent.session_id,
@@ -1528,15 +1532,18 @@ class ScriptSession:
         self.emitter.emit(
             EngineEvent(
                 seq=seq, t_ms=t_ms,
-                invocation_id=current.id if current and current.session is self else None,
+                invocation_id=(details.get("invocation_id") if kind.startswith("watchdog.") else
+                               current.id if current and current.session is self else None),
                 kind=kind,
                 script_name=self.root.plan.script_name,
                 session_id=self.root.session_id,
                 state=state if state is not None else self._state,
-                node_id=None if node is None else self.path+str(node.node_id),
+                node_id=(self.path+str(node.node_id) if node is not None else
+                         details.get("node_id") if kind.startswith("watchdog.") else None),
                 card_id=None if node is None else node.card_id,
                 input_port=input_port,
                 message=message,
                 details=details,
             )
         )
+        return seq,t_ms

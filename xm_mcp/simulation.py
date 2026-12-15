@@ -60,12 +60,37 @@ class TriggerEvent(VerifiedFrame):
     verify: VerifiedFrame | None = None
 
 
+class WatchdogEvent(Input):
+    before_node: str = Field(min_length=1,max_length=640)
+    visit: int = Field(default=1,ge=1)
+    t_ms: int = Field(ge=0)
+    paused: bool | None = None
+    scene_id: str | None = Field(None,max_length=64)
+    frame_id: int | None = Field(None,ge=0)
+    stream_id: str | None = Field(None,max_length=128)
+    window_invalid: bool = False
+    capture_ok: bool | None = None
+    required_hit: bool | None = None
+    latency_ms: float | None = Field(None,ge=0)
+    ack_missing: bool = False
+    scenes: dict[str,bool | None] = Field(default_factory=dict)
+    age_ms: int = Field(default=0,ge=0)
+    verify: VerifiedFrame | None = None
+
+
 class SimulatedServices:
     """Every external service terminates here. No hardware, screen or OS fallback."""
 
     simulation_only = True
 
-    def __init__(self, samples: Samples, stubs=None, trigger_events=None):
+    def __init__(self,samples: Samples,stubs=None,trigger_events=None,watchdog_events=None):
+        self.virtual_time = bool(watchdog_events)
+        self.watch = {}
+        self.watch_visits = Counter()
+        for obj in watchdog_events or ():
+            row = obj.model_dump(exclude_none=True)
+            key = row.pop("before_node"),row.pop("visit")
+            self.watch.setdefault(key,[]).append(row)
         self.triggers = {}
         self.visits = Counter()
         for obj in trigger_events or ():
@@ -90,6 +115,11 @@ class SimulatedServices:
         self.stability_results = deque(maxlen=200)
         self.scene_results = deque(maxlen=200)
         self.scene_now,self.scene_until = {},{}
+
+    def watch_at(self,path):
+        with self.lock:
+            self.watch_visits[path] += 1
+            return tuple(self.watch.pop((path,self.watch_visits[path]),()))
 
     def events_at(self,path):
         with self.lock:
@@ -309,14 +339,16 @@ class CallStub(Input):
     result: str = ""
 
 
-def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, inputs=None, stubs=None,trigger_events=None) -> dict:
+def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, inputs=None, stubs=None,trigger_events=None,watchdog_events=None) -> dict:
     if not 100 <= timeout_ms <= 30000:
         raise ValueError("模拟时限应在 100 到 30000 毫秒之间。")
     from .workflow import project_needed, library
     plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
     if trigger_events and len(trigger_events)>5000:
         raise ValueError("触发器模拟最多 5000 帧")
-    service = SimulatedServices(samples,stubs,trigger_events)
+    if watchdog_events and len(watchdog_events)>5000:
+        raise ValueError("监护模拟最多 5000 个事件")
+    service = SimulatedServices(samples,stubs,trigger_events,watchdog_events)
     emitter, trace, finished = EventEmitter(), Trace(), Event()
     emitter.subscribe(trace.observe)
 
@@ -337,7 +369,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, input
         report = trace.report(name, session.session_id)
     report.update(session.group.summary())
     if session.control:
-        report.update(triggers=session.control.listing(),unused_events=sum(len(x) for x in service.triggers.values()))
+        report.update(triggers=session.control.listing())
+    report["unused_events"] = sum(len(x) for group in (service.triggers,service.watch) for x in group.values())
     report.update(mode="simulate",timed_out=timed_out or session.group.timed_out,external_actions_executed=False,
                   stubbed_calls=service.stubbed,
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
@@ -350,7 +383,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, input
 def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None,
                          timeout_ms: int = 5000,inputs: dict[str,Any] | None = None,
                          call_stubs: dict[str,list[CallStub]] | None = None,
-                         trigger_events: list[TriggerEvent] | None = None) -> dict[str, Any]:
+                         trigger_events: list[TriggerEvent] | None = None,
+                         watchdog_events: list[WatchdogEvent] | None = None) -> dict[str, Any]:
     """在内存中用 XM 引擎试跑一张新图，不保存、不操作真实设备。延迟和循环用实际时间。
 
     samples 按节点编号设置，如 {"2":[{"text":"等待"},{"text":"就绪"}],"4#1":[{"matched":true}]}。
@@ -360,10 +394,12 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     多场景请给同帧结果，例如 {"2":[{"t_ms":0,"scenes":{"b_net":true,"b_reward":true}}]}。看 report.scenes。
     inputs 提供入口输入。子图样本按 2/3 等完整路径指定。call_stubs 如 {"2":[{"status":"completed","outputs":{"count":3}}]}。
     trigger_events 在指定节点执行前按虚拟时间注入同帧场景，verify 提供处理完成后的新帧。场景键用 scene_id。
+    watchdog_events 可指定 before_node、t_ms、window_invalid、paused、required_hit、ack_missing 或验证帧。
     图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)
-    report = simulate(name,data,samples or {},timeout_ms,inputs=inputs,stubs=call_stubs,trigger_events=trigger_events)
+    report = simulate(name,data,samples or {},timeout_ms,inputs=inputs,stubs=call_stubs,
+                      trigger_events=trigger_events,watchdog_events=watchdog_events)
     passed = (report["state"] == "COMPLETED" and not report["timed_out"] and not report["missing_samples"]
               and not report["truncated"] and not report.get("unused_events"))
     return {"passed": passed, "warnings": warnings, "report": report, "whitebox": inspect_graph(data)}

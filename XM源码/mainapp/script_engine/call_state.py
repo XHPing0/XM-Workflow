@@ -86,6 +86,28 @@ def minimum(*deadlines):
     return min((x for x in deadlines if x is not None),default=None)
 
 
+def expire_if_due(session):
+    """Whichever worker reaches the limit first records it once before cancellation."""
+    if session.deadline is None or monotonic()<session.deadline:
+        return False
+    with session._lock:
+        if session.deadline_expired:
+            return True
+        if session.done or session._stop_requested:
+            return False
+        session.deadline_expired = True
+        if not session.parent:
+            session.group.timed_out = True
+    try:
+        session._emit("call.timeout" if session.parent else "workflow.timeout",
+                      details={"reason":"hard_deadline","remaining_ms":0})
+        if not session.parent and hasattr(session.control,"hard_timeout"):
+            session.control.hard_timeout()
+    finally:
+        session.stop()
+    return True
+
+
 def start(session):
     session.started = monotonic()
     signature = contracts.contract(session.plan.settings)
@@ -97,11 +119,7 @@ def start(session):
         session.deadline = minimum(session.deadline,session.started+session.hard_ms/1000)
     if session.deadline is not None:
         def enforce():
-            if not session.wait(max(0,session.deadline-monotonic())) and not session.done:
-                session.deadline_expired = True
-                if not session.parent:
-                    session.group.timed_out = True
-                session._emit("call.timeout" if session.parent else "workflow.timeout",
-                              details={"reason":"hard_deadline","remaining_ms":0})
-                session.stop()
+            while not session.wait(max(0,session.deadline-monotonic())):
+                if expire_if_due(session.root) or expire_if_due(session) or session._stop_requested:
+                    return
         Thread(target=enforce,name="xm-deadline-"+session.session_id[:8],daemon=True).start()

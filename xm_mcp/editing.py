@@ -253,6 +253,12 @@ def difference(before: dict, after: dict) -> dict:
         delta["triggers"] = dict(added=sorted(second.keys()-first.keys()),removed=sorted(first.keys()-second.keys()),
             updated=sorted(i for i in first.keys()&second.keys() if first[i]!=second[i]),
             enabled=[k for k,r in second.items() if r.get("enabled")],apply="next_session")
+    if "watchdog" in changes_in_settings:
+        from mainapp.script_engine import watchdog_rules
+        cfg = after.get("settings",{}).get("watchdog",{})
+        delta["watchdog"] = dict(enabled=bool(cfg.get("enabled")),apply="next_session",
+            watch_window=watchdog_rules.window_required(after.get("settings",{})),
+            rules=watchdog_rules.effective(cfg),recovery=deepcopy(cfg.get("recovery")))
     if before.get("settings",{}).get("scenes",[]) != after.get("settings",{}).get("scenes",[]):
         from .workflow import library
         from mainapp.script_engine.project import changes, Project, workflow_id

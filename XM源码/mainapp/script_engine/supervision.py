@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from pathlib import Path
 from threading import Condition, Event, Thread, current_thread
-from time import monotonic, perf_counter_ns
+from time import monotonic, perf_counter_ns, sleep
 
 from . import contracts, telemetry, trigger_rules
 from .action_lane import LANE
 from .cancellation import CancelledError, CancellationToken
-from .call_state import minimum
+from .call_state import minimum,expire_if_due
 from .models import NodePlan
 
 
@@ -34,7 +34,32 @@ def wait_boundary(token):
     return False
 
 
+def wait_delay(token, milliseconds, *, clock_remaining=None):
+    """Count the resolved wait once, including random and time-derived sequence members."""
+    scope = telemetry.active.get()
+    control = getattr(getattr(scope, "session", None), "control", None)
+    budget = getattr(control, "delay_budget", None)
+    if budget:
+        budget(scope.id, milliseconds)
+    try:
+        deadline = local_time() + max(0, milliseconds) / 1000
+        while True:
+            token.throw_if_cancelled()
+            wait_boundary(token)
+            left = clock_remaining() if clock_remaining is not None else deadline - local_time()
+            if left <= 0:
+                break
+            sleep(min(.02, left))
+    finally:
+        if budget:
+            budget(scope.id, 0)
+
+
 def create(session):
+    from . import watchdog_rules
+    if watchdog_rules.active(session.plan.settings):
+        from .watchdog import Watched
+        return Watched(session)
     if trigger_rules.enabled(session.plan.settings):
         return Supervisor(session)
     return None
@@ -98,12 +123,13 @@ class Supervisor:
         self.failure = ""
         self.last_frame = {}
         self.gate = getattr(root.before_node,"__self__",None)
-        if self.live:
+        from . import watchdog_rules
+        if self.live or (not self.virtual and watchdog_rules.window_required(self.settings)):
             from .services import shared
             from mainapp.xm_control.probe import Probe
             target = self.settings.get("monitor_target",{})
             if not root.env.target_window:
-                raise ValueError("全局触发器需要本次运行选定的游戏窗口")
+                raise ValueError("窗口监护或全局触发器需要本次运行选定的游戏窗口")
             verify_window(target,root.env.target_window)
             self.check_allowed(False)
             self.source = shared.window_source(root.env.target_window,target.get("capture_mode","后台模式"))
@@ -158,6 +184,8 @@ class Supervisor:
         self.emit(item)
 
     def manual(self,reason,row=None):
+        if expire_if_due(self.root):
+            return
         with self.cv:
             if self.closed or self.root._token.is_cancelled:
                 return
@@ -328,13 +356,16 @@ class Supervisor:
         frame.descriptor.check()
         return {k:v.get("matched") for k,v in results.items()}
 
+    def next_frame(self):
+        return self.sub.next(self.reader)
+
     def _listen(self):
         rules = self.arbiter.rows
         names = {r["scene_id"] for r in rules}
         try:
             while not self.closed and not self.root._token.is_cancelled:
                 self.check_allowed(False)
-                frame = self.sub.next(self.reader)
+                frame = self.next_frame()
                 if frame is None:
                     self.reader.wait(.01)
                     continue
@@ -442,7 +473,7 @@ class Supervisor:
         if self.uncertain or self.pending:
             raise ValueError("上次外部动作结果待确认")
         if monotonic()>=deadline:
-            raise ValueError("处理超时")
+            raise TimeoutError("处理超时")
         child = self.root.plan.children.get(trigger_rules.key(row))
         self.check_target(writing=bool(child and child.writes),foreground=bool(child and needs_focus(child)))
         if self.live and child:
@@ -461,14 +492,21 @@ class Supervisor:
         key = token.handler_role
         node = NodePlan(key,key,"调用",rule["name"],p)
         token.throw_if_cancelled()
-        if monotonic()>=deadline or self.paused() or self.needs_user:
-            raise ValueError("处理超时或用户已暂停")
+        if monotonic()>=deadline:
+            raise TimeoutError("处理超时")
+        if self.paused() or self.needs_user:
+            raise ValueError("用户已暂停")
         result = invoke(self.root,self.services,node,plan,token,values,deadline,key=key,role=role)
         token.throw_if_cancelled()
-        if result["status"]!="completed" or result.get("result","")!=p.get("result",""):
-            raise ValueError("处理器未成功　"+result["status"])
+        if result["status"]=="timeout":
+            raise TimeoutError("处理流程超时")
+        if result["status"]!="completed":
+            raise ValueError("处理流程执行失败")
+        actual,expected = result.get("result",""),p.get("result","")
+        if actual!=expected:
+            raise ValueError(f"处理流程返回「{actual or '无结果'}」，预期「{expected or '无结果'}」")
         if monotonic()>=deadline:
-            raise ValueError("处理超时")
+            raise TimeoutError("处理超时")
 
     def verify(self,rule,item,deadline):
         token = self.recovery
@@ -478,7 +516,8 @@ class Supervisor:
         wanted = rule["resume_scene_id"]
         if self.virtual:
             verified = item.get("verify",{})
-            if (verified.get("frame_id") is None or verified["frame_id"]==item["frame_id"]
+            if (item.get("frame_id") is None or verified.get("frame_id") is None
+                    or verified["frame_id"] <= item["frame_id"]
                     or verified.get("stream_id",item.get("stream_id"))!=item.get("stream_id")
                     or verified.get("t_ms",item["t_ms"])<item["t_ms"]
                     or verified.get("t_ms",item["t_ms"])-item["t_ms"]>=rule.get("timeout_ms",15000)):
@@ -505,7 +544,7 @@ class Supervisor:
         self.check_target()
         token.throw_if_cancelled()
         if monotonic()>=deadline:
-            raise ValueError("恢复验证超时")
+            raise TimeoutError("恢复验证超时")
         return dict(scene_id=wanted,**evidence)
 
     def resume(self,row,scene):

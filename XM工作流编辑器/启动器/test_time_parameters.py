@@ -302,10 +302,12 @@ def runtime_checks(module, directory):
     import textwrap
     bootstrap = MODULE.with_name('offline_start.py').read_text(encoding='utf-8')
     begin = bootstrap.index('            time_path = ')
-    end = bootstrap.index('            app.setApplicationVersion', begin)
+    # Only load the time extension. The current launcher configures the app version before this block.
+    end = bootstrap.index('            number_path = ', begin)
+    launcher = SimpleNamespace(executable=str(MODULE.parents[1] / "XM.exe"), modules=sys.modules)
     previous_class = delay_interval.DelayIntervalSettingsDialog
     exec(compile(textwrap.dedent(bootstrap[begin:end]), '<time-startup>', 'exec'),
-         {'Path': Path, 'sys': sys, 'importlib': importlib})
+         {'Path': Path, 'sys': launcher, 'importlib': importlib})
     assert delay_interval.DelayIntervalSettingsDialog is previous_class
     checks.append('exact_offline_startup_loader')
     return checks
@@ -334,5 +336,23 @@ if globals().get('TIME_TEST_EMBEDDED'):
     app._af_time_test = Runner()
     app._af_time_test.moveToThread(app.thread())
     QMetaObject.invokeMethod(app._af_time_test, 'run', Qt.QueuedConnection)
+elif __name__ == '__main__' and sys.argv[1:] == ['--portable']:
+    import os
+    from contextlib import chdir
+    from unittest.mock import patch
+    os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
+    from PySide6.QtCore import QStandardPaths
+    from PySide6.QtWidgets import QApplication
+
+    with tempfile.TemporaryDirectory(prefix="xm-test-clock-") as folder, chdir(folder), \
+            patch.dict(os.environ, {key: folder for key in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA")}), \
+            patch.object(QStandardPaths, "writableLocation", staticmethod(lambda kind: folder)):
+        app = QApplication([])
+        from mainapp.zujian import app_settings
+        with patch.object(app_settings, "settings_path", lambda: str(Path(folder) / "settings.ini")):
+            module = load_module()
+            count = parser_checks(module)
+            checks = runtime_checks(module, Path(folder))
+            print(json.dumps(dict(parser_cases=count, checks=checks, ok=True)))
 elif __name__ == '__main__':
     print(json.dumps({'parser_cases': parser_checks(load_module()), 'ok': True}))

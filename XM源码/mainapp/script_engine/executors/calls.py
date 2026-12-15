@@ -7,7 +7,7 @@ from time import monotonic
 from uuid import uuid4
 
 from .. import contracts,telemetry
-from ..call_state import minimum,remaining
+from ..call_state import minimum,remaining,expire_if_due
 from ..cancellation import CancelledError
 from ..events import SessionState
 from ..services.base import NodeExecutionError
@@ -44,6 +44,8 @@ def run_child(session,plan,services,token,inputs,key,call_id,deadline):
                 break
         if not child.done:
             child.wait(16)
+        if expire_if_due(session.root):
+            raise CancelledError("hard_deadline")
         token.throw_if_cancelled()
         if child.deadline_expired or (deadline is not None and monotonic()>=deadline):
             return dict(status="timeout",reason="deadline")

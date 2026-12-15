@@ -163,13 +163,19 @@ def execute_time_delay(executor, request):
         now = datetime.now()
         target = datetime.combine(now.date(), target_clock)
         milliseconds = max(0, int((target - now).total_seconds() * 1000))
-    deadline = started + milliseconds / 1000
-    while True:
-        request.token.throw_if_cancelled()
-        remaining = (target - datetime.now()).total_seconds() if target is not None else deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        time.sleep(min(.02, remaining))
+    # Legacy launchers have no supervisor. Retain their own clock and cancellation path.
+    supervised = getattr(executor, 'supervised_delay', None)
+    if supervised is not None:
+        supervised(request.token, milliseconds, clock_remaining=(
+            (lambda: (target - datetime.now()).total_seconds()) if target is not None else None))
+    else:
+        deadline = started + milliseconds / 1000
+        while True:
+            request.token.throw_if_cancelled()
+            remaining = (target - datetime.now()).total_seconds() if target is not None else deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(.02, remaining))
     return NodeExecutionResult(('出口',), details={
         'milliseconds': milliseconds, 'actual_wait_ms': round((time.monotonic() - started) * 1000),
         'time_conversion': conversion, 'target_time': target.isoformat() if target else '',

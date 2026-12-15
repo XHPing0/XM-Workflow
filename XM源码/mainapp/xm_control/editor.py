@@ -47,6 +47,8 @@ class Controls(QObject):
         self._lock = threading.Lock()
         self.sessions = {}
         self.trace = Trace()
+        from .incidents import Journal
+        self.incidents = Journal(self.root)
         self.performance = Performance()
         self.perf_panel = None
         self.runs = {}
@@ -127,6 +129,14 @@ class Controls(QObject):
                                + (f" 当前目标 PID {target['pid']}，{target['title'][:70]}" if target else ""))
 
     def _pause_indicator(self):
+        if self.incidents.changed!=getattr(self,"_last_notified",0):
+            self._last_notified = self.incidents.changed
+            rows = self.incidents.query(limit=1)["incidents"]
+            if rows:
+                from .watchdog_panel import STATES
+                row = rows[0]
+                self.window.status.showMessage(f"监护　{row['reason']}　{STATES[row['status']]}　详见任务中的异常记录",12000)
+                self.incident_action.setText(f"异常记录与回放（{len(self.incidents.items)}）…")
         if self.gate is None:
             return
         state = self.gate.snapshot()
@@ -147,6 +157,7 @@ class Controls(QObject):
         self.trace.observe(event, rid)
         self.performance.observe(event)
         self.recordings.observe(event)
+        self.incidents.observe(event,item)
 
     def status(self):
         return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
@@ -171,6 +182,20 @@ class Controls(QObject):
         summary = session.group.summary() if session else {}
         return {**summary,"name":name,"session_id":session_id,"state":self.manager.state(name),
                 "active":active,"debug":debug,"timed_out":bool(run.get("timed_out") or summary.get("timed_out"))}
+
+    def watchdog_status(self,session_id):
+        session = self.manager.session_by_id(session_id)
+        if not session:
+            raise ValueError("SESSION_MISMATCH 会话已变化，请核对运行编号")
+        from mainapp.script_engine.watchdog import Watched
+        if isinstance(session.control,Watched):
+            return session.control.status()
+        return dict(enabled=False,state="disabled",session_id=session_id,rules=[],
+                    progress=session.group.summary()["progress"],incident_id=None)
+
+    def list_incidents(self,**kwargs):
+        self.incidents.sealed(self.recordings.active)
+        return self.incidents.query(library=self.recordings.library,**kwargs)
 
     def list_triggers(self,session_id,name=""):
         from mainapp.script_engine import trigger_rules
@@ -203,16 +228,16 @@ class Controls(QObject):
         from mainapp.script_engine.compiler import compile_workflow
         from mainapp.script_engine.dependencies import traverse
         plan = compile_workflow(doc.graph,name,str(doc.path.parent),_revision=doc.revision)
-        from mainapp.script_engine import trigger_rules
+        from mainapp.script_engine import trigger_rules,watchdog_rules
         from mainapp.script_engine.supervision import verify_window
         listeners = trigger_rules.enabled(plan.settings)
         target = None
-        if listeners or enabled_triggers:
+        if listeners or enabled_triggers or watchdog_rules.window_required(plan.settings):
             wanted = [r["trigger_id"] for r in listeners]
             if sorted(enabled_triggers or [])!=sorted(wanted):
                 raise ValueError("启动前请核对 enabled_triggers　"+"、".join(wanted))
             if not observe_target:
-                raise ValueError("全局触发器需要本次观察授权的 target_id")
+                raise ValueError("窗口监护和全局触发器需要本次观察授权的 target_id")
             target = dict(self.vision.targets.item)
             verify_window(plan.settings.get("monitor_target",{}),target)
         def authorized(writing):
@@ -305,6 +330,7 @@ class Controls(QObject):
                       "run": self.run, "stop": self.stop, "run_status": self.run_status,
                       "list_triggers": self.list_triggers,
                       "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control,
+                      "watchdog_status": self.watchdog_status, "list_incidents": self.list_incidents,
                       "performance_status": self.performance.status, "performance_report": self.performance.report,
                       "recording_start": self.recordings.start_mcp, "recording_stop": self.recordings.stop_mcp,
                       "recording_pulse": self.recordings.pulse, "list_recordings": self.recordings.library.catalog,
@@ -322,6 +348,8 @@ class Controls(QObject):
         if self.perf_panel:
             self.perf_panel.shutdown()
         self.recordings.close()
+        self.incidents.sealed(self.recordings.active)
+        self.incidents.close()
         self.vision.close()
         self.deadline.stop()
         self.indicator.stop()

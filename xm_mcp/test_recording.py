@@ -215,6 +215,30 @@ class RecordingStdioTests(unittest.IsolatedAsyncioTestCase):
                 logs = await call("run_logs", name=name, session_id=sid, kind="frame")
                 self.assertEqual(logs["events"][0]["recording_id"], record["recording_id"])
 
+    async def test_closed_target_cannot_start_recording(self):
+        with window() as (folder,root):
+            async with library_session(root) as client:
+                async def call(tool,**args):
+                    result = await client.call_tool("xm_"+tool,args)
+                    self.assertFalse(result.isError,result.content[0].text[:350])
+                    return result.structuredContent
+                name = "录制前窗口关闭"
+                saved = await call("create_workflow",name=name,graph=delay_graph(name))
+                await call("open_workflow",name=name)
+                with target_window(folder) as title:
+                    await flag(folder,"observe")
+                    entries = await call("list_windows",query=title)
+                    target = await call("bind_window",window_id=entries["windows"][0]["window_id"])
+                    await flag(folder,"allow_record")
+                    run = await call("run_workflow",name=name,revision=saved["revision"],breakpoints=[2],wait_ms=400)
+                rejected = await client.call_tool("xm_recording_start",
+                    dict(session_id=run["session_id"],target_id=target["target_id"],mode="ring"))
+                self.assertTrue(rejected.isError)
+                self.assertIn(rejected.structuredContent["code"],("FRAME_UNAVAILABLE","PERMISSION_DENIED"))
+                self.assertEqual((await call("list_recordings"))["total"],0)
+                await call("stop_workflow",name=name,session_id=run["session_id"])
+                self.assertFalse((folder/"unexpected_input").exists())
+
     async def test_recording_lifecycle(self):
         with window() as (folder, root), target_window(folder) as title:
             async with library_session(root) as client:

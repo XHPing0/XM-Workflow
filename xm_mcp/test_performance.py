@@ -29,6 +29,32 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(row["stages"]["queue_ms"]["avg_ms"], 50.5)
         self.assertIsNone(statistics([None, -1, float("nan"), True])["p95_ms"])
 
+    def test_concurrent_invocations_separate_queue_and_recognition(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        service = Performance()
+        ready,go = Barrier(3),Event()
+        def worker(job,queued,recognition):
+            service.observe(EngineEvent("node_started","图","id","RUNNING","5/2",invocation_id=job))
+            ready.wait(3)
+            self.assertTrue(go.wait(3))
+            service.observe(EngineEvent("node_finished","图","id","RUNNING","5/2",invocation_id=job,
+                details={"node_type":"颜色","duration_ms":recognition,"recognition_ms":recognition,"queue_ms":queued}))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pending = [pool.submit(worker,"queued",500,7),pool.submit(worker,"busy",0,19)]
+            ready.wait(3)
+            self.assertEqual(service.status("id")["active_invocations"],2)
+            go.set()
+            for f in pending:
+                f.result(timeout=3)
+        row, = service.report("id")["items"]
+        self.assertEqual(row["path"],"5")
+        self.assertEqual(row["slowest_invocation_id"],"busy")
+        self.assertEqual(row["slowest_queue_invocation_id"],"queued")
+        self.assertEqual(row["stages"]["queue_ms"]["max_ms"],500)
+        self.assertEqual(row["stages"]["recognition_ms"]["max_ms"],19)
+        self.assertFalse(service.status("id")["active_invocations"])
+
     def test_truncation_roles_and_sessions(self):
         service = Performance(capacity=2, sessions=2)
         service.observe(sample(1))
