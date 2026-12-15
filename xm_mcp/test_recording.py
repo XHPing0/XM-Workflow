@@ -217,8 +217,9 @@ class RecordingStdioTests(unittest.IsolatedAsyncioTestCase):
                 await call("open_workflow", name=name)
                 run = await call("run_workflow", name=name, revision=doc["revision"], breakpoints=[2], wait_ms=1000)
                 sid = run["session_id"]
-                args = dict(session_id=sid, target_id=bound["target_id"], mode="full", keep_evidence=True)
+                args = dict(session_id=sid, target_id=bound["target_id"], mode="full", keep_evidence=True, lossless=True)
                 record = await call("recording_start", **args)
+                self.assertTrue(record["effective_settings"]["lossless"])
                 await call("debug_control", name=name, session_id=sid, action="resume")
                 for _ in range(200):
                     current = (await call("editor_status"))["recording"]["current"]

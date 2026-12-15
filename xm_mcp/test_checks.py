@@ -110,6 +110,15 @@ class ParamTests(unittest.TestCase):
         self.assertTrue(check("录制", {"录制数据名": "示例片段"})[0])
         self.assertTrue(check("图片", {"截图模式": "YOLO模型", "YOLO模型": "实际模型"})[1])
 
+    def test_native_color_mode_and_template_position(self):
+        image={"识别范围":"10,5,150,100","原图精确匹配":True,
+               "图片列表":[{"saved_path":"assets/template.png","client_rect":[14,8,37,22]}]}
+        self.assertFalse(check("图片",image)[0])
+        self.assertTrue(check("图片",{**image,"原图精确匹配":1})[0])
+        self.assertTrue(check("图片",{**image,"识别引擎":"YOLO模型","YOLO模型":"model"})[0])
+        image["图片列表"][0]["client_rect"]=[5,5,0,2]
+        self.assertIn("client_rect","".join(check("图片",image)[0]))
+
     def test_loop_parameters(self):
         graph = read(next((KB / "examples").glob("12-*.json")))["graph"]
         loop = next(e["params"]["循环设置"] for e in graph["edges"] if e["params"])

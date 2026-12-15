@@ -545,6 +545,12 @@ class FusionShell(QWidget):
             "pending_edits": self.editor.inspector.has_pending() or any(
                 bool(getattr(w,"dirty",False) or getattr(w,"changes",False)) for _,_,w in self.stack),
         }
+        if module in ("recognition","pixels"):
+            page=self.pages.currentWidget()
+            workspace["visual"]={"mode":page.action_mode,"test_panel_open":bool(page.lab and page.slide.goal),
+                                 "has_sample":page.frame is not None,"read_only":page.action_mode=="view"}
+            if page.action_mode!="view" and not page.lab:
+                workspace["pending_edits"]=True
         if self.tab()==1:
             workspace.update(navigation_collapsed=self.center.collapsed,navigation_module=self.run_route())
         if module == "run":

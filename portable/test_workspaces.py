@@ -337,6 +337,7 @@ class Case:
         viewer.cancel_button.click()
         lab=panel.workspace("template",sample=frame)
         assert lab.action_mode=="template" and not lab.slide.goal
+        assert page.status()["visual"]==dict(mode="template",test_panel_open=False,has_sample=True,read_only=False)
         lab.picked([315,215,198,64])
         lab.scope.setCurrentIndex(1)
         lab.scope_action(1)
@@ -345,6 +346,7 @@ class Case:
         lab.panel_button.click()
         QTest.qWait(300)
         assert lab.image.zoom==2 and lab.image.region==(315,215,198,64) and lab.dock.isVisible()
+        assert page.status()["visual"]["test_panel_open"] and page.status()["pending_edits"]
         lab.thumbnail.expand_button.click()
         enlarged=page.pages.currentWidget()
         assert enlarged.frame.image==frame.crop((315,215,198,64))

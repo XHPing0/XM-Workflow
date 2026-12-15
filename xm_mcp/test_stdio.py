@@ -69,6 +69,11 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             saved = json.loads((docs / "mcp-inputs-v2.14.json").read_text(encoding="utf-8"))
             saved.update(json.loads((docs / "mcp-inputs-v3.0.json").read_text(encoding="utf-8")))
             self.assertEqual(set(saved), TOOL_NAMES - BASE_240)
+            # Freeze the v3.3 optional input alongside the unchanged historical manifests.
+            saved["xm_recording_start"]["properties"]["lossless"]={"type":"boolean","default":False}
+            lossless=schemas["xm_recording_start"]["properties"]["lossless"]
+            self.assertEqual(lossless["type"],"boolean")
+            self.assertIs(lossless["default"],False)
             for name, schema in saved.items():
                 with self.subTest(tool=name):
                     Draft202012Validator.check_schema(schema)

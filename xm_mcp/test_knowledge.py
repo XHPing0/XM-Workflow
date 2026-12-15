@@ -39,7 +39,11 @@ class KnowledgeTests(unittest.TestCase):
                 self.assertNotIn("XM源码/", encoded)
                 self.assertNotIn("snippetCompilation", encoded)
                 count += len(data["fields"])
-        self.assertEqual(count,282)
+        self.assertEqual(count,283)
+        field=knowledge.card("原图精确匹配")["fields"]["原图精确匹配"]
+        self.assertEqual(field["type"],"boolean")
+        self.assertFalse(field["engineDefault"])
+        self.assertIn("client_rect",knowledge.card("图片")["fields"]["图片列表"]["children"])
         self.assertIn("工作流",knowledge.card("鼠标")["fields"]["窗口来源"]["enum"])
         self.assertIn("按点取色",knowledge.card("颜色")["fields"]["范围来源"]["enum"])
         self.assertNotIn("按点取色",knowledge.card("OCR")["fields"]["范围来源"]["enum"])

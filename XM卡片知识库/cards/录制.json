@@ -2445,7 +2445,16 @@
         "class_name": "string",
         "process_path": "string",
         "bound_at": "string",
-        "多开": "boolean"
+        "多开": "boolean",
+        "xm_capture": {
+          "type": "object",
+          "children": {
+            "size": "array",
+            "dpi": "integer",
+            "region": "array",
+            "preferred": "string"
+          }
+        }
       },
       "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
     },

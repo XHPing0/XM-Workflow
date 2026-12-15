@@ -262,7 +262,8 @@ def _layout(nodes, edges):
     for n in sorted(nodes, key=lambda node: node["type"] != "启停"):
         col = columns[n["id"]]
         n["x"], n["y"] = 340.0 * col, heights[col]
-        heights[col] += 250 + 60 * len(n["params"].get("成员", []))
+        # Compound ports float over the canvas. Their member count no longer changes card height.
+        heights[col] += 250.0
 
 
 def fresh_id(ids: set) -> str:

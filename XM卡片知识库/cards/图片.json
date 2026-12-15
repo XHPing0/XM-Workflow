@@ -6,10 +6,12 @@
     "找图",
     "图像识别",
     "模板匹配",
+    "原图精确匹配",
+    "视觉工作台",
     "YOLO"
   ],
   "purpose": "用模板或已配置的 YOLO 模型识别目标并分支。",
-  "behavior": "单张和批量截图使用模板资源。识别引擎和截图模式共同影响模型选择。单张新模板命名默认相似度 90，批量截图阈值控制采集帧变化量。",
+  "behavior": "模板匹配可启用原图精确匹配，按原始大小比较彩色像素。单张新模板默认相似度 90，批量截图阈值控制采集帧变化量。",
   "transfer": "可输出识别矩形、结果矩形、结果中心。给 OCR 传输时只选一个矩形，给鼠标传输时选择中心。",
   "resources": "模板需指向实际图片，YOLO 需要可载入的模型及对应类别。示例路径仅作占位。",
   "examples": {
@@ -110,7 +112,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1104",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1105",
             "fallback": ""
           }
         ]
@@ -241,7 +243,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1100",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1101",
             "fallback": false
           }
         ]
@@ -266,7 +268,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1099",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1100",
             "fallback": false
           }
         ]
@@ -291,7 +293,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1101",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1102",
             "fallback": false
           }
         ]
@@ -316,7 +318,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1102",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1103",
             "fallback": false
           }
         ]
@@ -341,7 +343,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1103",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1104",
             "fallback": false
           }
         ]
@@ -455,7 +457,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3170",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3177",
             "fallback": []
           }
         ]
@@ -479,6 +481,10 @@
         "saved_path": {
           "type": "string",
           "meaning": "由 XM 管理的实际资源路径"
+        },
+        "client_rect": {
+          "type": "array",
+          "meaning": "可选，视觉工作台上次截取位置 [x,y,宽,高]，仅用于恢复选区。"
         }
       },
       "nestedSource": "XM源码/mainapp/zujian/image_recognition.py:3196",
@@ -502,7 +508,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3179",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3186",
             "fallback": ""
           }
         ]
@@ -634,7 +640,7 @@
         "模板匹配",
         "YOLO模型"
       ],
-      "meaning": "面板切回模板时删除此键及 YOLO 配置。",
+      "meaning": "原图精确匹配使用模板匹配引擎和独立的布尔配置。",
       "onModeSwitch": {
         "mode": "截图模式=YOLO模型",
         "value": "YOLO模型"
@@ -889,7 +895,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/xm_control/fusion_vision_fields.py:34"
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:35"
         ]
       },
       "enum": [
@@ -905,7 +911,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/xm_control/fusion_vision_fields.py:40"
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:41"
         ]
       },
       "enum": [
@@ -913,6 +919,24 @@
         "自定义区域"
       ],
       "meaning": "跟随捕获时使用绑定的裁剪范围。自定义区域填写客户区物理坐标，不得越界。按点取色仅用于颜色卡，使用上一步结果需要 OCR 使用传入参数。"
+    },
+    "原图精确匹配": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:188"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1099"
+          }
+        ]
+      },
+      "engineDefault": false,
+      "when": "识别引擎为模板匹配，截图模式非 YOLO模型",
+      "meaning": "使用原始分辨率 RGB 比较，分数为 1 减去归一化均方根误差。模板名末尾 -100 要求未遮蔽像素逐通道一致。"
     },
     "调试断点": {
       "status": "仅源码确认",

@@ -1,6 +1,6 @@
 """Versioned public names. Verify the real stdio registration, not just its size."""
 
-VERSION = "3.2.1"
+VERSION = "3.3.0"
 
 BASE_240 = frozenset("""
 xm_ask_capability

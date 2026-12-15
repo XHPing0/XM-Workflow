@@ -44,6 +44,8 @@ def preview(image, rect):
     if image.width() > 1440 or image.height() > 900:
         small = image.scaled(1440, 900, Qt.KeepAspectRatio, Qt.SmoothTransformation)
     return {"png": b64encode(png(small)).decode("ascii"), "preview_size": [small.width(), small.height()],
+            "preview_encoding": "png", "preview_scaled": list(rect[2:]) != [small.width(),small.height()],
+            "source_size": [image.width(),image.height()],
             "rect": list(rect), "space": "client_px",
             "client_px_per_preview_px": [rect[2] / small.width(), rect[3] / small.height()]}
 
@@ -195,6 +197,7 @@ def crop_template(frame, rect, name, threshold=90):
     raw = png(image)
     digest = sha256(raw).hexdigest()
     return {**preview(image, rect), "frame_id": frame.frame_id, "sha256": digest, "saved": False,
+            "template_encoding":"png","lossless":True,
             "name": name, "threshold": threshold}, raw
 
 

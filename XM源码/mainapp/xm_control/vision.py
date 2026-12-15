@@ -19,8 +19,6 @@ from .probe import Probe
 def _capture(hub, item, size, dpi, rect, previous=None):
     if previous is not None:
         region = frames.box(rect, previous.rect)
-        if region != previous.rect:
-            raise ValueError("指定旧帧时请使用该帧原始范围。")
         frame = previous
         info = {**frame.metadata(), "cache_hit": True}
     else:
@@ -30,7 +28,9 @@ def _capture(hub, item, size, dpi, rect, previous=None):
         info = snap.info(hit)
         info["frame_number"] = info.pop("frame_id")
         frame = frames.Frame(snap.crop(region), region, snap.source, info=info)
-    result = {**frames.preview(frame.image, region), **info, "frame_id": frame.frame_id,
+    view=frame.image if region==frame.rect else frame.crop(region)
+    result = {**frames.preview(view,region), **info, "frame_id": frame.frame_id,
+              "frame_rect":list(frame.rect),
               "source": frame.source, "client_size": size, "dpi": dpi, "timestamp_ms": frame.timestamp_ms,
               "expires_in_s": max(0, int(frames.LIFETIME - (time.monotonic()-frame.created)))}
     return frame, result

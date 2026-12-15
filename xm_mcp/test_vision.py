@@ -49,6 +49,8 @@ class GuardTests(unittest.TestCase):
         result = frames.preview(large, [120, 80, 2000, 1000])
         self.assertEqual(result["preview_size"], [1440, 720])
         self.assertEqual(result["client_px_per_preview_px"], [2000 / 1440, 1000 / 720])
+        self.assertTrue(result["preview_scaled"])
+        self.assertEqual(result["source_size"],[2000,1000])
 
     def test_template_scope(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -183,6 +185,12 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 fetched = await call("capture_window", **frame, images=1)
                 self.assertEqual(fetched["frame_id"], before["frame_id"])
                 self.assertTrue(fetched["cache_hit"])
+                detail=await call("capture_window",**frame,rect=[110,70,87,53],images=1)
+                self.assertEqual(detail["frame_rect"],before["rect"])
+                self.assertEqual(detail["frame_id"],before["frame_id"])
+                self.assertEqual(detail["rect"],[110,70,87,53])
+                self.assertFalse(detail["preview_scaled"])
+                self.assertEqual(detail["client_px_per_preview_px"],[1.0,1.0])
                 await call("capture_window", **target, frame_id="missing", error="过期")
                 sample = await call("sample_colors", **frame, points=[[116, 76], [42, 20]])
                 self.assertEqual(sample["colors"], ["#2345BE", "#F4F5F6"])
@@ -208,6 +216,13 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(found["point"], [180, 100])
                 self.assertEqual(found["hit_rect"], crop["rect"])
                 self.assertFalse(found["external_actions_executed"])
+                exact={**lookup,"原图精确匹配":True,"图片列表":[{**template,"client_rect":crop["rect"],
+                                                       "name":"按钮-100"}]}
+                result=await call("test_card",**frame,card_type="图片",params=exact,images=1)
+                self.assertTrue(result["matched"] and saved["lossless"])
+                self.assertEqual(result["match_mode"],"native_color")
+                self.assertEqual(result["best_hit"]["score"],1.)
+                self.assertEqual(result["hit_rect"],crop["rect"])
                 text = {**bound["binding"], "识别模式": "后台模式", "识别范围": "114,76,121,48",
                         "识别文本": "READY", "正则点击": True}
                 ocr = await call("test_card", **frame, card_type="OCR", params=text, images=1, evidence="ocr")

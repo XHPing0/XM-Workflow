@@ -56,12 +56,17 @@ def xm_recording_start(session_id: str, target_id: str, mode: Literal["manual", 
                        fps: Annotated[int, Field(ge=1, le=60)] = 10, ring_seconds: int = 30,
                        pre_seconds: int = 20, post_seconds: int = 5, keep_evidence: bool = False,
                        redactions: list[list[int]] | None = None, region: list[int] | None = None,
-                       quality: int = 85, quota_bytes: int = 5368709120) -> CallToolResult:
+                       quality: int = 85, quota_bytes: int = 5368709120,
+                       lossless: bool = False) -> CallToolResult:
     """录制运行会话中已绑定的目标。需编辑器单独授权观察与录制。默认无声音、无键入内容。
     mode 选 manual 手动、full 随会话、ring 循环、incident 异常。遮挡区与范围是客户区 [x,y,宽,高]。
+    默认 JPEG，quality 为 20 至 100。lossless=true 保存原尺寸 PNG，画质参数不生效，仍按区域、遮挡和配额录制。请考虑磁盘用量。
     相同请求返回原编号。异步编码，请用 xm_editor_status 或 xm_list_recordings 查询。断开后停止采集。
     """
-    reply = respond("recording_start", **locals())
+    params = dict(locals())
+    if not lossless:
+        params.pop("lossless")  # Old editors do not know this optional argument.
+    reply = respond("recording_start", **params)
     if not reply.isError:
         rid = reply.structuredContent["recording_id"]
         with _lock:
@@ -127,6 +132,7 @@ def xm_get_recording_frame(recording_id: str, source: Literal["playback", "evide
                            overlay: bool = False) -> CallToolResult:
     """经本机历史读取授权后返回 PNG 预览。选择 event_seq、stream_id 与 frame_id 或 t_ms 三者之一。
     playback 可按时间邻近，检查 exact 和 delta_ms。evidence 严格查原图，缺失返回错误。不可用于实机动作。
+    exact 表示帧定位，encoding、lossless、redacted 表示源画质与遮挡。preview_scaled 为真时返回的预览经过缩放。
     """
     reply = _query("get_recording_frame", locals())
     if reply.isError:

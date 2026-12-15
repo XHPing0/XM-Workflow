@@ -62,7 +62,8 @@ def xm_release_window(target_id: str) -> dict[str, Any]:
 def xm_capture_window(target_id: str, rect: list[int] | None = None, frame_id: str | None = None) -> CallToolResult:
     """仅截取已绑定窗口的客户区或指定 [x,y,宽,高]。返回 PNG 和临时 frame_id。
     rect 是原始客户区物理像素，预览坐标须按 client_px_per_preview_px 换算后加上 rect 原点。
-    省略 frame_id 强制新采集，指定时只返回对应旧帧，过期或绑定变化报错。frame_number 是同一流的帧序。
+    省略 frame_id 重新采集。指定时可按 rect 查看该帧内的局部，保持编号，frame_rect 为缓存范围。过期或绑定变化报错。
+    preview_scaled 表示是否缩放预览。取色、裁剪、识别使用缓存中的原始尺寸画面。frame_number 是同一流的帧序。
     不保存、不激活、不回退桌面。临时画面最长保留 10 分钟，最多 12 张、192 MiB。
     """
     return _media(_job("capture", target_id, rect=rect, frame_id=frame_id))
@@ -76,6 +77,7 @@ def xm_sample_colors(target_id: str, frame_id: str, points: list[list[int]]) -> 
 def xm_crop_template(target_id: str, frame_id: str, rect: list[int], name: str,
                      threshold: int = 90, apply: bool = False) -> CallToolResult:
     """预览裁剪找图素材，rect 为客户区坐标。仅明确要求保存时传 apply=true。
+    从原始帧裁剪无损 PNG，预览可能缩放。阈值 100 搭配图片卡原图精确匹配可逐像素核对。
     保存到库内 .xm-assets，按名称与内容摘要去重。返回可放入图片列表的 template。不会修改工作流。
     """
     return _media(_job("crop", target_id, frame_id=frame_id, rect=rect, name=name,
@@ -115,6 +117,7 @@ def _check(card_type, params):
 def xm_test_card(target_id: str, frame_id: str, card_type: Literal["图片", "OCR", "颜色"],
                  params: dict[str, Any]) -> CallToolResult:
     """在指定真实画面上单独测试模板图片、OCR 或颜色卡，params 按 xm_card 填写。
+    图片卡可设置识别引擎为模板匹配、原图精确匹配为 true，按原尺寸比较颜色。模板名末尾 -100 要求匹配像素完全一致。
     返回匹配、候选分数、文字或色差以及标注图。黄色为范围，绿色为命中。只读取库内模板。
     窗口来源为工作流时读取当前画布的默认选区，目标必须与已授权窗口一致。不会改变绑定。
     不触发正则点击、后续卡片或任何输入。OCR 返回范围中心，非单字定位。

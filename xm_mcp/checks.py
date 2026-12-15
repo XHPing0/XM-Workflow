@@ -113,6 +113,8 @@ def _resource(value, label, errors, warnings):
 
 
 def _image(params, loc, yolo, errors, warnings):
+    if params.get("原图精确匹配") and yolo:
+        errors.append(f"{loc}.原图精确匹配 仅适用于模板匹配")
     if yolo:
         _resource(params.get("YOLO模型"), f"{loc}.YOLO模型", errors, warnings)
         return
@@ -125,6 +127,12 @@ def _image(params, loc, yolo, errors, warnings):
         path = f"{loc}.图片列表[{i}]"
         if _fields(item, schema, path, errors):
             _resource(item.get("saved_path"), f"{path}.saved_path", errors, warnings)
+            if "client_rect" in item:
+                from mainapp.script_engine.capture_profile import rectangle
+                try:
+                    rectangle(item["client_rect"])
+                except ValueError as exc:
+                    errors.append(f"{path}.client_rect {exc}")
 
 
 def _geometry(value, loc, errors, point=False):

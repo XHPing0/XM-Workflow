@@ -92,3 +92,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(detector["x"], yes["x"])
         self.assertEqual(yes["x"], no["x"])
         self.assertNotEqual(yes["y"], no["y"])
+        from xm_mcp.workflow import _layout
+        for n in data["nodes"]:
+            n.update(x=None,y=None)
+        yes["params"]["成员"]=["OCR"]*32
+        _layout(data["nodes"],data["edges"])
+        self.assertEqual(abs(yes["y"]-no["y"]),250)

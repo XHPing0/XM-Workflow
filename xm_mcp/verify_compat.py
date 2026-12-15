@@ -18,6 +18,7 @@ from xm_mcp.test_stdio import session,example
 from xm_mcp.toolset import VERSION,TOOL_NAMES
 
 BASELINE = "b472bfdf4126296b2ac4175a2b4aa947ba28d289"
+PRE_PIXELS = "d3f7698fc8da64343b37e3667f77672394d21634"
 PRE_INLINE = "c0cf5ec9fb09242157cf38a1fb72cb460eb75f15"
 PRE_FUSION = "b323eb9b8012f71e874e347f77ba81e78bf582f1"
 PRE_INTEGRATION = "ed6aa45a2ce40d01c87d462553b9513341abc1ed"
@@ -124,6 +125,10 @@ async def verify(folder):
     unpack(prior,PRE_FUSION)
     fused=folder/"属性改版前"
     unpack(fused,PRE_INLINE)
+    inline=folder/"视觉工作台前"
+    unpack(inline,PRE_PIXELS)
+    async with connect(inline,library) as last:
+        pre_pixels=await schemas(last)
     async with connect(fused,library) as last:
         pre_inline=await schemas(last)
     async with connect(prior,library) as last:
@@ -198,8 +203,15 @@ for name,graph in json.load(sys.stdin).items():
     async with connect(ROOT,library) as current:
         updated = await schemas(current)
         assert len(previous)==43 and set(updated)==TOOL_NAMES
+        # v3.3 adds one optional flag. Removing it must reproduce v3.2.1 exactly.
+        legacy=deepcopy(updated)
+        start=legacy["xm_recording_start"]
+        assert "lossless" not in start["required"]
+        flag=start["properties"].pop("lossless")
+        assert flag["type"]=="boolean" and flag["default"] is False
+        assert legacy==pre_pixels,"unexpected change to v3.2.1 inputs"
+        print("v3.2.1 ->",VERSION,"all 62 input schemas compatible, optional lossless=False",flush=True)
         # v3.2 adds only an optional capture_default inside settings, never a required input.
-        legacy=json.loads(json.dumps(updated))
         additions=0
         for tool in legacy.values():
             for key,spec in tool.get("$defs",{}).items():
@@ -279,12 +291,14 @@ for name,graph in json.load(sys.stdin).items():
         assert all(path.read_bytes()==data for path,data in originals.items())
         print(len(variants)+1,"old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.")
     for variable, expected in (("XM_TEST_RUNTIME", VERSION), ("XM_PREVIOUS_RUNTIME", "2.14.0"),
-                               ("XM_PRE_FUSION_RUNTIME","3.0.0"),("XM_PRE_INLINE_RUNTIME","3.1.0")):
+                               ("XM_PRE_FUSION_RUNTIME","3.0.0"),("XM_PRE_INLINE_RUNTIME","3.1.0"),
+                               ("XM_PRE_PIXELS_RUNTIME","3.2.1")):
         if os.environ.get(variable):
             await check_live_versions(recent, os.environ[variable], expected)
             if expected != "2.14.0":
                 await check_live_versions(prior,os.environ[variable],expected)
                 await check_live_versions(fused,os.environ[variable],expected)
+                await check_live_versions(inline,os.environ[variable],expected)
 
 
 if __name__=="__main__":

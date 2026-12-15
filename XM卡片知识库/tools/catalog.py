@@ -40,8 +40,8 @@ profile('OCR','识别','文字识别 读字 文本判断 文字提取','读取�
  '判断结果模式按比较器和反向判断选择正则或负则。提取文字模式清空识别文本，使用版本扩展的提取语义。正则点击在命中且有中心时执行。',
  '启用传入参数时要求恰好一个矩形。可输出 recognition_rect、range_center、text。中心取整个识别区域中心，不能定位到单个词。','OCR 模型与可用画面。后台识别需有效的窗口绑定。',
  TEXT,CLK,dict(使用传入参数=True,操作模式='判断结果',识别文本='确定'),'未接入唯一的矩形参数时失败。',[(REC,'_recognize_ocr'),(REC,'_x3a21'),(EX,'_regex_click_if_enabled'),('script_engine/time_parameters',234)])
-profile('图片','识别','找图 图像识别 模板匹配 YOLO','用模板或已配置的 YOLO 模型识别目标并分支。',
- '单张和批量截图使用模板资源。识别引擎和截图模式共同影响模型选择。单张新模板命名默认相似度 90，批量截图阈值控制采集帧变化量。','可输出识别矩形、结果矩形、结果中心。给 OCR 传输时只选一个矩形，给鼠标传输时选择中心。',
+profile('图片','识别','找图 图像识别 模板匹配 原图精确匹配 视觉工作台 YOLO','用模板或已配置的 YOLO 模型识别目标并分支。',
+ '模板匹配可启用原图精确匹配，按原始大小比较彩色像素。单张新模板默认相似度 90，批量截图阈值控制采集帧变化量。','可输出识别矩形、结果矩形、结果中心。给 OCR 传输时只选一个矩形，给鼠标传输时选择中心。',
  '模板需指向实际图片，YOLO 需要可载入的模型及对应类别。示例路径仅作占位。',
  dict(识别范围=RECT,图片列表=[SAMPLE]),dict(识别范围=RECT,截图模式='YOLO模型',识别引擎='YOLO模型',YOLO模型='示例模型',YOLO目标类别=['按钮'],YOLO置信度=35,参数传出=True,传出结果图片中心位置=True),
  dict(截图模式='YOLO模型',YOLO模型=''),'缺少模型。',[(REC,170),(REC,'_recognize_image'),('zujian/image_recognition',4095),(EX,'_regex_click_if_enabled')])
@@ -142,9 +142,9 @@ def annotate(t,fields,probe):
         put('绑定目标窗口',type='boolean',meaning='仅在目标窗口有效时与窗口信息一同保存。')
         put('目标窗口',type='object',role='环境提供',requiredWhen='绑定目标窗口=true',meaning='保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。')
         nested('目标窗口',dict(hwnd='integer',pid='integer',title='string',class_name='string',process_path='string',bound_at='string',多开='boolean'),ref(panel('window_target_store'),143))
+        fields['目标窗口']['children']['xm_capture']={'type':'object','children':dict(size='array',dpi='integer',region='array',preferred='string')}
     if '窗口来源' in fields:
         put('窗口来源',type='string',meaning='工作流使用 settings.capture_default。独立窗口使用卡片的目标窗口。原设置保留原运行环境。键盘与鼠标仅在显式选择工作流时继承。')
-        fields['目标窗口']['children']['xm_capture']={'type':'object','children':dict(size='array',dpi='integer',region='array',preferred='string')}
     if '范围来源' in fields:
         put('范围来源',type='string',meaning='跟随捕获时使用绑定的裁剪范围。自定义区域填写客户区物理坐标，不得越界。按点取色仅用于颜色卡，使用上一步结果需要 OCR 使用传入参数。')
     if 'bindings' in fields:
@@ -244,13 +244,17 @@ def annotate(t,fields,probe):
         need('识别范围','使用模板匹配时，YOLO 模式可尝试默认窗口区域')
         put('批量截图时长',uiRange=[1,86400],unit='s',type=['integer','string'],meaning='正整数秒，空串表示手动停止。')
         enum('识别引擎',['模板匹配','YOLO模型'])
-        note('识别引擎','面板切回模板时删除此键及 YOLO 配置。')
+        note('识别引擎','原图精确匹配使用模板匹配引擎和独立的布尔配置。')
+        put('原图精确匹配',type='boolean',engineDefault=False,when='识别引擎为模板匹配，截图模式非 YOLO模型',
+            meaning='使用原始分辨率 RGB 比较，分数为 1 减去归一化均方根误差。模板名末尾 -100 要求未遮蔽像素逐通道一致。')
         note('图片范围','采集模板的矩形 x,y,w,h，识别范围决定搜索区域。')
         put('图片范围',unit='px')
         put('识别范围坐标系 图片范围坐标系',enum=['客户区','屏幕'],role='环境提供')
         put('图片条件序号',type='integer',role='编辑器',meaning='由编辑器分配的序号，避免跨卡片复用。')
         need('图片列表','模板匹配，至少一份实际可解析的模板')
-        nested('图片列表',{k:{'type':'string','meaning':v} for k,v in FILES.items()},ref(panel('image_recognition'),3196))
+        nested('图片列表',{**{k:{'type':'string','meaning':v} for k,v in FILES.items()},
+                     'client_rect':{'type':'array','meaning':'可选，视觉工作台上次截取位置 [x,y,宽,高]，仅用于恢复选区。'}},
+                     ref(panel('image_recognition'),3196))
         when('传出识别范围 传出结果图片范围 传出结果图片中心位置','参数传出=true')
         when(' '.join(k for k in fields if k.startswith('YOLO')),'截图模式=YOLO模型')
         need('YOLO模型','使用 YOLO 识别')

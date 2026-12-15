@@ -225,6 +225,8 @@ def scan(t):
         path=SRC/'xm_control/fusion_vision_fields.py'
         runtime_profile=SRC/'script_engine/capture_profile.py'
         keys=['窗口来源']+(['范围来源'] if t in ('图片','OCR','颜色') else [])
+        if t=='图片':
+            keys.append('原图精确匹配')
         for key in keys:
             # The compact forms commit partial dictionaries through Form.edit.
             line=min(n.lineno for n in ast.walk(tree(path)) if isinstance(n,ast.Dict)

@@ -4,7 +4,7 @@
   "sources": [
     "XM源码/mainapp/script_engine/capture_profile.py:32",
     "XM源码/mainapp/script_engine/capture_profile.py:106",
-    "XM源码/mainapp/xm_control/fusion_vision_fields.py:21",
+    "XM源码/mainapp/xm_control/fusion_vision_fields.py:22",
     ".xm_analysis/decoded/mainapp/ui.py:5055",
     ".xm_analysis/decoded/mainapp/ui.py:5165",
     ".xm_analysis/decoded/mainapp/ui.py:5207",
@@ -16,8 +16,8 @@
     ".xm_analysis/decoded/mainapp/ui.py:8330",
     ".xm_analysis/decoded/mainapp/ui.py:8369",
     ".xm_analysis/decoded/mainapp/ui.py:12029",
-    "XM源码/mainapp/ui.py:8064",
-    "XM源码/mainapp/ui.py:8185",
+    "XM源码/mainapp/ui.py:8067",
+    "XM源码/mainapp/ui.py:8188",
     ".xm_analysis/decoded/mainapp/group_frame.py:1666",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:38",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
@@ -37,7 +37,7 @@
     "XM工作流编辑器/启动器/test_workflow_clipboard.py:146",
     "XM工作流编辑器/启动器/test_workflow_clipboard.py:160",
     "XM源码/mainapp/xm_control/run_overview.py:70",
-    "XM源码/mainapp/xm_control/run_overview.py:113",
+    "XM源码/mainapp/xm_control/run_overview.py:138",
     "XM源码/mainapp/xm_control/center.py:96",
     "XM源码/mainapp/xm_control/center.py:503",
     "xm_mcp/watchdog_tools.py:8"
@@ -59,6 +59,9 @@
       "items": [
         "settings.capture_default 可用 xm_bind_window 返回的 capture_default，保留 hwnd、pid、title、class_name 和 process_path，xm_capture 包含 size、dpi、preferred 和 region。保存工作流需显式确认写入。仅绑定 MCP 不会修改工作流。",
         "region 为 [x,y,宽,高]，使用窗口内容的物理像素。图片、OCR、颜色卡的窗口来源可选工作流、独立窗口或原设置，已有独立绑定优先。键鼠卡只有显式选择工作流时才继承。",
+        "视觉工作台和 MCP 共用客户区原图。frame_rect 是原帧范围，rect 是当前预览范围。preview_scaled 为真时，预览坐标需按 client_px_per_preview_px 换算并加上 rect 原点。用同一 frame_id 可继续查看局部。",
+        "图片卡的原图精确匹配是布尔字段，搭配模板匹配。需要逐像素相同时用无损 PNG 模板和相似度 100。录制默认 JPEG，lossless=true 选择无损 PNG，会增加磁盘占用。",
+        "组合、顺序和多场景的额外端口可展开。连线仍使用 #序号 参数、#序号 条件或场景·branch_id 等原生名称。搜索和收起列表不改动成员序号或连线。",
         "范围来源可选跟随捕获或自定义区域。原有识别范围继续使用，越界需重新选择。按点取色与使用上一步结果仅限对应卡片。部分预览的坐标不从零重新编号。"
       ]
     },
