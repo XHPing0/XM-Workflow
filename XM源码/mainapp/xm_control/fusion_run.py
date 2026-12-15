@@ -451,12 +451,18 @@ class FusionRun(QWidget):
         self.message.setToolTip(text)
         self.warning.start(6000)
 
-    def sessions(self):
-        menu = QMenu()
-        menu.addAction("跟随当前工作流",lambda:self.pin(""))
+    def sessions(self, origin=None):
+        shell = getattr(self.controls.window,"fusion",None)
+        if not isinstance(origin,QWidget):
+            origin = shell.bar.filename if shell else self.preview.badge
+        menu = shell.menu(origin) if shell else QMenu(self)
+        def choose(sid):
+            if not shell or shell.switch(1):
+                self.pin(sid)
+        menu.addAction("跟随当前工作流",lambda:choose(""))
         recording = self.controls.recordings.active
         if recording and not recording.session.plan:
-            menu.addAction("本地示范",partial(self.pin,recording.session.session_id))
+            menu.addAction("本地示范",partial(choose,recording.session.session_id))
         menu.addAction("实时调试与单步控制",self.debug)
         menu.addAction("会话详情与进度", self.native_detail)
         menu.addAction("画面录制设置",self.settings)
@@ -465,11 +471,14 @@ class FusionRun(QWidget):
         for r in self.controls.overview.available():
             sid = r["session_id"]
             a = menu.addAction(f"{r['name']} · {sid[:8]} · {STATES.get(r['state'],r['state'])}",
-                               partial(self.pin,sid))
+                               partial(choose,sid))
             a.setCheckable(True)
             a.setChecked(sid==self.data.get("session_id"))
-        origin = self.preview.badge if self.collapsed or self.sender() is self.preview.badge else self.nav[0][0]
-        menu.exec(origin.mapToGlobal(origin.rect().bottomLeft()))
+        if shell:
+            shell.popup(menu)
+        else:
+            menu.setAttribute(Qt.WA_DeleteOnClose)
+            menu.popup(origin.mapToGlobal(origin.rect().bottomLeft()))
 
     def pin(self,sid):
         self.follow_name = ""

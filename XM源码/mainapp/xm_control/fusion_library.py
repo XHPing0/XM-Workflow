@@ -20,6 +20,7 @@ class Index:
         self.recent, self.stars, self.folders = [], [], {}
         self.readonly = False
         self.dots = True
+        self.prefs = {}
         try:
             if documents._regular(self.path):
                 saved = json.loads(self.path.read_text(encoding="utf-8"))
@@ -27,6 +28,8 @@ class Index:
                     if not isinstance(values, list) or not all(isinstance(x, str) for x in values):
                         raise ValueError("无效的工作流分组")
                     return list(dict.fromkeys(values))
+                if isinstance(saved.get("prefs"), dict):
+                    self.prefs = saved["prefs"]
                 self.dots = saved.get("dots",True) is not False
                 self.recent = strings(saved["recent"])[:80]
                 self.stars = strings(saved["stars"])
@@ -39,12 +42,17 @@ class Index:
             self.controls.window.status.showMessage("工作流分组文件无法读取，本次调整仅在内存中生效", 5000)
             return
         try:
-            raw = json.dumps(dict(recent=self.recent, stars=self.stars, folders=self.folders, dots=self.dots),
+            raw = json.dumps(dict(recent=self.recent, stars=self.stars, folders=self.folders, dots=self.dots, prefs=self.prefs),
                              ensure_ascii=False).encode()
             with documents.staged(self.path.parent, raw) as path:
                 path.replace(self.path)
         except OSError as exc:
             self.controls.window.status.showMessage(f"无法保存工作流分组　{exc}", 5000)
+
+    def remember(self, key, value):
+        if self.prefs.get(key) != value:
+            self.prefs[key] = value
+            self.save()
 
     def touch(self, name):
         if self.recent[:1] != [name]:

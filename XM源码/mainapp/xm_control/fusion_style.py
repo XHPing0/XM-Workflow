@@ -4,17 +4,18 @@ from functools import lru_cache
 from PySide6.QtCore import Qt, QSize, QRectF
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QGraphicsDropShadowEffect, QPushButton
+from PySide6.QtWidgets import QGraphicsDropShadowEffect
+from .fusion_motion import Button
 
 INK = "#191d29"
-MUTED = "#656c80"
+MUTED = "#5b6478"
 ACCENT = "#4e5eff"
 TINT = "#e5e8ff"
 PAPER = "#f5f6fa"
 BORDER = "#dfe3ec"
 GREEN = "#189558"
 RADIUS = 16
-HEADER = 66
+HEADER = 52
 
 
 def font(px=18, bold=False):
@@ -186,7 +187,7 @@ def icon(name, color=INK, size=24):
 
 
 def button(title, handler, glyph="", *, color=INK, size=22, tip="", kind="plain"):
-    control = QPushButton(title)
+    control = Button(title)
     control.setProperty("kind", kind)
     control.setCursor(Qt.PointingHandCursor)
     control.setAutoDefault(False)
@@ -196,6 +197,8 @@ def button(title, handler, glyph="", *, color=INK, size=22, tip="", kind="plain"
     if tip:
         control.setToolTip(tip)
         control.setAccessibleName(tip)
+    elif title:
+        control.setAccessibleName(title.strip())
     if handler:
         control.clicked.connect(lambda: handler())
     return control

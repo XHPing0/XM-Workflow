@@ -189,7 +189,7 @@ class ActionsPage(Draft):
 
     def resized(self):
         if self.mounted:
-            self.position(self.library,(11,18,298,834),None,False)
+            self.library.setGeometry(12,12,round(52+(min(240,298*self.sx)-52)*self.library.width_tween.value),self.height()-24)
 
     def load(self,events,cfg,meta):
         if not isinstance(cfg,dict) or not isinstance(meta,dict):

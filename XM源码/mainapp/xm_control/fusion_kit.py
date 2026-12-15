@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QCheckBox, QComboB
                                QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QHeaderView,
                                QAbstractItemView, QWidget, QVBoxLayout)
+from .fusion_motion import Button, Tween
 from .fusion_style import INK, MUTED, ACCENT, PAPER, BORDER, TINT, GREEN, font, icon, shadow
 
 RED = "#d34044"
@@ -94,7 +95,7 @@ def label_icon(parent, glyph, tint=INK, size=24, background=None):
 
 
 def btn(parent, title, fn=None, glyph="", kind="outline", *, tip="", tint=None, size=23, px=19):
-    obj = QPushButton((" " if glyph and title else "") + title, parent)
+    obj = Button((" " if glyph and title else "") + title, parent)
     obj.setProperty("kind", kind)
     obj.setAutoDefault(False)
     obj.setFont(font(px))
@@ -249,6 +250,8 @@ class Switch(QAbstractButton):
         super().__init__(parent)
         self.setCheckable(True)
         self.setChecked(bool(checked))
+        self.slide = Tween(self, lambda _: self.update(), float(bool(checked)), 140)
+        self.toggled.connect(self.slide.move)
         self.setCursor(Qt.PointingHandCursor)
         self.setAccessibleName(title)
         self.setToolTip(title)
@@ -267,7 +270,11 @@ class Switch(QAbstractButton):
         p.setBrush(QColor(ACCENT if self.isChecked() else "#d3d8e1"))
         p.drawRoundedRect(QRectF(x, y, self.width(), h), h/2, h/2)
         p.setBrush(Qt.white)
-        p.drawEllipse(QRectF(self.width()-h+3 if self.isChecked() else 3, y+3, h-6, h-6))
+        p.drawEllipse(QRectF(3 + self.slide.value*(self.width()-h), y+3, h-6, h-6))
+        if self.hasFocus():
+            p.setPen(QPen(QColor("#3649c4"),1.4))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(QRectF(1,y+1,self.width()-2,h-2),h/2,h/2)
         p.end()
 
 
@@ -306,7 +313,7 @@ class Segments(QFrame):
             if not obj.icon().isNull():
                 side=max(16,round(self.height()*.46))
                 obj.setIconSize(QSize(side,side))
-            obj.setFont(font(max(12, min(21, self.height()*.43))))
+            obj.setFont(font(max(12, min(16, self.height()*.43))))
 
 
 class Table(QTableWidget):
@@ -333,11 +340,11 @@ class Table(QTableWidget):
         self.configure(1)
 
     def configure(self, s):
-        self.setFont(font(max(12, self.px*s)))
-        self.horizontalHeader().setFont(font(max(12, self.px*s)))
-        self.horizontalHeader().setFixedHeight(round(max(31, 49*s)))
-        self.verticalHeader().setDefaultSectionSize(round(max(32, self.line*s)))
-        self.setIconSize(QSize(round(31*s), round(31*s)))
+        self.setFont(font(max(12, min(15, self.px*s))))
+        self.horizontalHeader().setFont(font(max(12, min(15, self.px*s))))
+        self.horizontalHeader().setFixedHeight(round(max(28, min(37, 47*s))))
+        self.verticalHeader().setDefaultSectionSize(round(max(31, min(self.line*.76 if self.line < 78 else self.line, self.line*s))))
+        self.setIconSize(QSize(min(22,round(29*s)), min(22,round(29*s))))
         self.columns()
 
     def columns(self):
@@ -401,9 +408,13 @@ class Board(QWidget):
         obj.setGeometry(round(x*self.sx), round(y*self.sy),
                         max(1, round(w*self.sx)), max(1, round(h*self.sy)))
         if px:
-            obj.setFont(font(max(11, px*self.scale), bold))
+            limit = 21 if px >= 27 else 18 if px >= 23 else 16 if px >= 19 else 15
+            size = max(12, min(limit, round(px*self.scale)))
+            if self.scale < .7 and px <= 18:
+                size = max(11, round(px*self.scale))
+            obj.setFont(font(size, bold))
         if isinstance(obj, QSpinBox) and px:
-            obj.lineEdit().setFont(font(max(11, px*self.scale)))
+            obj.lineEdit().setFont(obj.font())
             if isinstance(obj, Spin):
                 obj.fit_value()
         if hasattr(obj, "_glyph"):
@@ -411,7 +422,7 @@ class Board(QWidget):
             side = max(12, round(size*self.scale))
             obj.setPixmap(icon(glyph, tint, side).pixmap(side))
         if hasattr(obj, "_symbol"):
-            side = max(13, round(obj._symbol*self.scale))
+            side = max(13, min(21, round(obj._symbol*self.scale)))
             obj.setIconSize(QSize(side, side))
         if isinstance(obj, Table):
             obj.configure(self.scale)

@@ -75,7 +75,7 @@ def run(source=None, output=None):
             w.resize(1672, 941)
             w.show()
             QTest.qWait(150)
-            assert shell.pages.size().height() == 875
+            assert shell.pages.size().height() == 889
 
             def capture(name):
                 QTest.qWait(135)
@@ -92,6 +92,13 @@ def run(source=None, output=None):
             QTest.qWait(30)
             menu = app.activePopupWidget()
             assert menu and any(a.text() == "画面录制" for a in menu.actions())
+            assert not any(a.text()=="工作流列表" for a in menu.actions())
+            menu.close()
+            QTest.qWait(20)
+            shell.bar.filename.click()
+            QTest.qWait(20)
+            menu=app.activePopupWidget()
+            assert menu and any(a.text()=="管理工作流" for a in menu.actions())
             menu.close()
             QTest.qWait(20)
             assert not errors, errors[:1]
@@ -106,6 +113,40 @@ def run(source=None, output=None):
             QTest.qWait(220)
             position_sample(w)
             capture("01-Editor")
+            lib=shell.editor.library
+            def visible_cards():
+                vp=lib.scroller.viewport()
+                return sum(0<=b.mapTo(vp,QPoint(0,0)).y()<=vp.height()-b.height()
+                           for b in lib.cards.values() if b.isVisible() and b.isEnabled())
+            assert visible_cards()>=16 and lib.width()==240
+            center=lib.fold.mapTo(w,lib.fold.rect().center())
+            previous=shell.editor.camera()
+            lib.fold.click()
+            QTest.qWait(220)
+            assert lib.width()==52 and lib.fold.mapTo(w,lib.fold.rect().center())==center
+            assert lib.cards["图片"].toolTip()=="图片条件"
+            lib.fold.click()
+            QTest.qWait(50)
+            lib.fold.click()
+            QTest.qWait(50)
+            lib.fold.click()
+            QTest.qWait(210)
+            assert lib.width()==240 and shell.editor.camera()==previous
+            lib.toggle_group("识别")
+            QTest.qWait(185)
+            assert not lib.cards["图片"].isEnabled()
+            lib.query.setText("图片条件")
+            assert lib.cards["图片"].isEnabled()
+            lib.query.clear()
+            lib.toggle_group("识别")
+            QTest.qWait(185)
+            assert visible_cards()>=16
+            shell.bar.filename.click()
+            QTest.qWait(25)
+            chooser=app.activePopupWidget()
+            assert chooser and name in [a.text() for a in chooser.actions()]
+            chooser.close()
+            QTest.qWait(25)
             assert len(w.scene.nodes) == 4 and len(w.scene.edges) == 4
             camera = controls.canvas.snapshot(False)
             shell.bar.tabs[1].click()
@@ -141,6 +182,11 @@ def run(source=None, output=None):
                     QTest.qWait(45)
                     assert (w.width(), w.height()) == size, w.minimumSizeHint()
                     assert shell.pages.currentIndex() == i
+                    if i==0:
+                        assert visible_cards()>={720:10,640:9,600:8,510:6}[size[1]]
+                        shell.editor.fit()
+                    assert abs(shell.bar.well.geometry().center().x()-shell.bar.width()/2)<=1
+                    assert shell.bar.filename.geometry().right()<shell.bar.well.x()
                     if output and size[0] == 1280:
                         if i == 1:
                             preview_sample(shell.center, frame)

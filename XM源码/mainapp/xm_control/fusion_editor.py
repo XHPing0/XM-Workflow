@@ -7,6 +7,7 @@ from mainapp import ui
 from mainapp.qml_canvas.quick_view import SCALE_BASE
 from .fusion_style import ACCENT, INK, MUTED, button, font, icon, shadow
 from .fusion_inspector import Inspector
+from .fusion_motion import Tween, Button
 
 GROUPS = (
     ("识别", (("图片", "图片条件", "image"), ("颜色", "颜色条件", "palette"),
@@ -19,7 +20,7 @@ GLYPHS = {"启停": "play", "返回": "stop", "中转": "link", "录制": "film"
           "组合": "layers", "顺序": "list", "变化": "scan", "进度": "activity", "系统": "settings"}
 
 
-class Card(QPushButton):
+class Card(Button):
     def __init__(self, library, key, title, glyph):
         super().__init__("  " + title)
         self.setProperty("card", True)
@@ -27,16 +28,16 @@ class Card(QPushButton):
         self.setCheckable(True)
         self.library, self.key, self.glyph = library, key, glyph
         self._canonical, self.comp_lib = key, library.host.comp_library
-        self.setIconSize(QSize(26, 26))
+        self.setIconSize(QSize(19,19))
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(44)
+        self.setFixedHeight(34)
         self._start = None
         self.clicked.connect(lambda: library.insert(key))
         self.mark(False)
 
     def mark(self, selected):
         self.setChecked(selected)
-        self.setIcon(icon(self.glyph, ACCENT if selected else INK, 26))
+        self.setIcon(icon(self.glyph, ACCENT if selected else INK, 19))
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
@@ -68,16 +69,18 @@ class Library(QFrame):
           #xmLibrary QStackedWidget,#xmLibrary QScrollArea,#xmLibrary #cards {border:0;background:white;}
           #xmLibrary #cards QLabel {color:#62697b;background:white;border:0;}
           #xmLibrary QLabel[rule="true"] {background:#e3e6ee; border:0;}
-          #xmLibrary #query {font:19px 'Microsoft YaHei UI'; background:#f6f7f9;
+          #xmLibrary #query {font:15px 'Microsoft YaHei UI'; background:#f6f7f9;
             color:#161a25;padding:0 9px;border:1px solid #d5dae5;border-radius:11px;}
           #xmLibrary #query:focus {border:1px solid #5364ff;}
-          #xmLibrary QPushButton[kind],#xmLibrary QPushButton[card] {font:21px 'Microsoft YaHei UI';
+          #xmLibrary QPushButton[kind],#xmLibrary QPushButton[card] {font:16px 'Microsoft YaHei UI';
             border:0;margin:0;padding:0;color:#10141d;background:white;}
-          #xmLibrary QPushButton[card] {padding-left:17px;text-align:left;border-radius:10px;}
+          #xmLibrary QPushButton[card] {padding-left:10px;text-align:left;border-radius:10px;}
           #xmLibrary QPushButton[card]:hover,#xmLibrary QPushButton[kind]:hover {background:#f3f5ff;}
           #xmLibrary QPushButton[card]:checked {background:#e2e6ff;}
           #xmLibrary QPushButton[kind="tab"]:checked {border-bottom:2px solid #4e5eff;color:#4e5eff;}
-          #xmLibrary QPushButton[kind="prefs"] {text-align:left;border-radius:9px;font-size:18px;}
+          #xmLibrary QPushButton[kind="prefs"] {text-align:left;border-radius:9px;font-size:15px;padding-left:10px;}
+          #xmLibrary QPushButton[kind="group"] {text-align:left;padding:0 5px;font-size:13px;color:#5c667c;border-radius:5px;}
+          #xmLibrary QPushButton[kind="fold"] {border-radius:8px;}
           #xmLibrary QScrollBar:vertical {background:transparent;width:5px;}
           #xmLibrary QScrollBar::handle:vertical {background:#e6e8ef;min-height:28px;border-radius:2px;}
           #xmLibrary QScrollBar::sub-line:vertical,#xmLibrary QScrollBar::add-line:vertical {height:0;}
@@ -100,7 +103,7 @@ class Library(QFrame):
         self.query.setObjectName("query")
         self.query.setClearButtonEnabled(True)
         self.query.setPlaceholderText("搜索卡片")
-        self.query.addAction(icon("search", MUTED, 21), QLineEdit.LeadingPosition)
+        self.query.addAction(icon("search", MUTED, 17), QLineEdit.LeadingPosition)
         self.query.textChanged.connect(self.search)
         self.query.returnPressed.connect(self.first)
         self.scroller = QScrollArea(page)
@@ -109,13 +112,16 @@ class Library(QFrame):
         content = QWidget()
         content.setObjectName("cards")
         self.scroller.setWidget(content)
-        column = QVBoxLayout(content)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(0)
         self.sections = []
         self.cards = {}
         self.labels = {}
         self.active_key = None
+        self.index = self.host.fusion.index
+        prefs = self.index.prefs
+        self.collapsed = prefs.get("cards_collapsed") is True
+        self.width_tween = Tween(self, self.reflow, float(not self.collapsed))
+        folded = prefs.get("card_groups",[])
+        self.folded = set(x for x in folded if isinstance(x,str)) if isinstance(folded,list) else set()
         remaining = {v: k for k, v in self.host.comp_library.display_to_spec.items()}
         for key in ("组合","顺序"):
             if key in ui.NODE_SPECS:
@@ -124,89 +130,158 @@ class Library(QFrame):
             for key, _, _ in items:
                 remaining.pop(key, None)
         extra = tuple((key, text, GLYPHS.get(key, "box")) for key, text in remaining.items())
+        self.content = content
         for title, entries in GROUPS + (("更多卡片", extra),):
-            group = QWidget()
-            rows = QVBoxLayout(group)
-            rows.setContentsMargins(0, 0, 0, 0)
-            rows.setSpacing(5)
-            divider = QLabel()
-            divider.setStyleSheet("background:#e2e5ed; border:none;")
-            divider.setFixedHeight(1)
-            rows.addWidget(divider)
-            heading = QLabel(" " + title)
-            heading.setFont(font(19))
-            heading.setFixedHeight(39)
-            rows.addWidget(heading)
+            head = button(title, lambda name=title:self.toggle_group(name),kind="group",size=14)
+            head.setParent(content)
+            head.setToolTip("展开或收起"+title)
+            line = QFrame(content)
+            line.setStyleSheet("background:#e6eaf1;border:0")
+            bucket = QWidget(content)
             buttons = []
-            for key, name, glyph in entries:
-                item = Card(self, key, name, glyph)
-                rows.addWidget(item)
+            for key,name,glyph in entries:
+                item = Card(self,key,name,glyph)
+                item.setParent(bucket)
                 buttons.append(item)
-                self.labels[key] = (name, glyph)
-                self.cards[key] = item
-            rows.addSpacing(17 if title != "流程" else 36)
-            self.sections.append((group, divider, buttons))
-            column.addWidget(group)
-        self.empty = QLabel("没有匹配的卡片")
+                self.labels[key]=(name,glyph)
+                self.cards[key]=item
+            tween = Tween(bucket,lambda _:self.layout_cards(),float(title not in self.folded),155)
+            self.sections.append((title,head,line,bucket,buttons,tween))
+        self.empty = QLabel("没有匹配的卡片", content)
         self.empty.setAlignment(Qt.AlignCenter)
-        self.empty.setFont(font(17))
-        column.addWidget(self.empty)
-        column.addStretch()
+        self.empty.setFont(font(14))
         self.rule = QLabel(self)
         self.rule.setProperty("rule", True)
-        self.prefs = button("  设置", lambda: editor.navigate("settings"), "settings", kind="prefs", size=24)
+        self.fold = button("",self.toggle,"panel-left-close",kind="fold",size=18,tip="收起卡片库")
+        self.fold.setParent(self)
+        self.prefs = button("  设置", lambda: editor.navigate("settings"), "settings", kind="prefs", size=19,tip="软件设置")
         self.prefs.setParent(self)
+        self.rail = None
         self.select(0)
+        self.scroller.viewport().installEventFilter(self)
         self.search("")
+
+    def reflow(self, _):
+        if self.parentWidget() is self.editor:
+            self.editor.arrange()
+        else:
+            self.parentWidget().resized()
+
+    def toggle(self):
+        self.collapsed = not self.collapsed
+        self.index.remember("cards_collapsed",self.collapsed)
+        self.width_tween.move(not self.collapsed)
+
+    def toggle_group(self, title):
+        if self.query.text().strip():
+            self.query.clear()
+        if title in self.folded:
+            self.folded.remove(title)
+        else:
+            self.folded.add(title)
+        self.index.remember("card_groups",sorted(self.folded))
+        for name,head,line,bucket,buttons,tween in self.sections:
+            if name == title:
+                tween.move(name not in self.folded)
+                self.layout_cards()
+                return
 
     def select(self, index):
         if index == 1:
             self.tabs[1].setChecked(False)
             self.host.fusion.open("library")
             return
-        self.stack.setCurrentIndex(index)
+        if self.rail and self.collapsed:
+            self.toggle()
+        self.stack.setCurrentIndex(0)
         for i, b in enumerate(self.tabs):
-            b.setChecked(i == index)
-            b.setIcon(icon(("layers", "workflow")[i], ACCENT if i == index else MUTED, 25))
+            b.setChecked(i == 0)
+            b.setIcon(icon(("layers","workflow")[i], ACCENT if i==0 else MUTED,18))
 
     def resizeEvent(self, event):
-        width, height = self.width(), self.height()
-        half = width//2
-        tight=width<255
-        for i, b in enumerate(self.tabs):
-            b.setGeometry((6 if tight else 17)+i*half,4,half-(12 if tight else 32),55)
-            b.setStyleSheet("font-size:15px" if tight else "")
-            b.setIconSize(QSize(16,16) if tight else QSize(25,25))
-        for item in self.cards.values():
-            item.setStyleSheet("font-size:15px;padding-left:5px" if tight else "")
-            item.setIconSize(QSize(18,18) if tight else QSize(26,26))
-            item.setFixedHeight(32 if tight else 44)
-        self.query.setStyleSheet("font-size:14px;padding:0 3px" if tight else "")
-        self.prefs.setStyleSheet("font-size:15px" if tight else "")
-        self.stack.setGeometry(18, 71, width-33, height-139)
-        self.query.setGeometry(2, 5, width-39, 42)
-        self.scroller.setGeometry(0, 65, width-33, height-211)
-        self.rule.setGeometry(18, height-63, width-38, 1)
-        self.prefs.setGeometry(22, height-56, width-44, 43)
+        self.arrange()
+
+    def arrange(self):
+        width,height=self.width(),self.height()
+        mini=width < 160
+        self.fold.setGeometry(9,6,34,34)
+        self.fold.setIcon(icon("panel-left-open" if self.collapsed else "panel-left-close",INK,18))
+        self.fold.setToolTip("展开卡片库" if self.collapsed else "收起卡片库")
+        self.fold.setAccessibleName(self.fold.toolTip())
+        self.rail=mini
+        for i,b in enumerate(self.tabs):
+            name=("卡片库","工作流")[i]
+            b.setText("" if mini else (" "+name if width>=208 else name))
+            b.setIconSize(QSize(18,18) if mini or width>=208 else QSize(0,0))
+            b.setToolTip(name)
+            b.setAccessibleName(name)
+            half=(width-50)//2
+            b.setGeometry(7,44+36*i,38,34) if mini else b.setGeometry(44+half*i,4,half,36)
+        self.stack.setGeometry(0,116 if mini else 48,width,height-(164 if mini else 96))
+        self.query.setVisible(not mini)
+        self.query.setGeometry(12,0,width-24,34)
+        self.scroller.setGeometry(3 if mini else 8,0 if mini else 42,width-(6 if mini else 16),height-(164 if mini else 138))
+        self.rule.setGeometry(9,height-48,width-18,1)
+        self.prefs.setText("" if mini else "  设置")
+        self.prefs.setGeometry(7,height-41,width-14,34)
+        self.prefs.setStyleSheet("padding:0;text-align:center;" if mini else "")
+        self.layout_cards()
+
+    def eventFilter(self, obj, event):
+        if event.type()==QEvent.Resize and obj is self.scroller.viewport():
+            self.layout_cards()
+        return super().eventFilter(obj,event)
+
+    def layout_cards(self):
+        if not hasattr(self,"rail"):
+            return
+        mini=self.rail
+        needle="" if mini else self.query.text().strip().casefold()
+        width=self.scroller.viewport().width()
+        y=0
+        for title,head,line,bucket,buttons,tween in self.sections:
+            top=0
+            for item in buttons:
+                label=item.accessibleName()
+                show=needle in (item.key+label).casefold()
+                item.setVisible(show)
+                if not show:
+                    continue
+                if item.property("mini")!=bool(mini):
+                    item.setProperty("mini",bool(mini))
+                    item.setText("" if mini else "  "+label)
+                    item.setToolTip(label if mini else "点击或拖动添加"+label)
+                    item.setStyleSheet("padding:0;text-align:center;" if mini else "")
+                item.setGeometry(2,top,max(1,width-4),34)
+                top+=36
+            head.setVisible(top>0 and not mini)
+            bucket.setVisible(top>0)
+            line.setVisible(top>0 and y>0)
+            if not top:
+                continue
+            line.setGeometry(6,y-4,max(1,width-12),1)
+            if not mini:
+                head.setGeometry(1,y,width-2,26)
+                state=bool(needle or title not in self.folded)
+                if head.property("expanded")!=state:
+                    head.setProperty("expanded",state)
+                    head.setIcon(icon("chevron-down" if state else "chevron-right",MUTED,14))
+                y+=26
+            h=round((top-2)*(1 if needle or mini else tween.value))
+            bucket.setGeometry(0,y,width,h)
+            bucket.setEnabled(bool(h))
+            y+=h+8
+        self.empty.setVisible(not y)
+        self.empty.setGeometry(0,16,width,42)
+        self.content.setMinimumHeight(y)
 
     def search(self, query):
-        needle = query.casefold().strip()
-        seen = False
-        for group, divider, items in self.sections:
-            visible = False
-            for item in items:
-                show = needle in (item.key + item.text()).casefold()
-                item.setVisible(show)
-                visible |= show
-            divider.setVisible(seen)
-            group.setVisible(visible)
-            seen |= visible
-        self.empty.setVisible(not seen)
+        self.layout_cards()
         self.scroller.verticalScrollBar().setValue(0)
 
     def first(self):
         for key, item in self.cards.items():
-            if item.isVisible():
+            if item.isVisible() and item.isEnabled():
                 self.insert(key)
                 break
 
@@ -268,7 +343,7 @@ class FusionEditor(QWidget):
         self.palette = QFrame(self)
         self.palette.setObjectName("palette")
         self.palette.setStyleSheet("""
-            #palette {background:white;border:1px solid #e6e9ee;border-radius:17px;}
+            #palette {background:white;border:1px solid #e6e9ee;border-radius:12px;}
             #palette QPushButton {border:0;background:transparent;border-radius:9px;padding:0;}
             #palette QPushButton:hover {background:#ecefff;}
             #palette QPushButton:checked {background:#5162ff;}
@@ -280,7 +355,7 @@ class FusionEditor(QWidget):
                    (lambda: self.pan(True), "hand", "平移画布"),
                    (w.act_edge_straight.trigger, "link", "切换直线与曲线"),
                    (self.fit, "scan", "适应可见画布"), (self.note, "note", "编辑卡片注释"))):
-            b = button("", fn, glyph, size=26, tip=tip)
+            b = button("", fn, glyph, size=20, tip=tip)
             b.setParent(self.palette)
             b.setCheckable(i < 2)
             self.buttons.append(b)
@@ -311,18 +386,19 @@ class FusionEditor(QWidget):
         choose = button(" 工作流列表", lambda: self.library.select(1), "workflow")
         choose.setParent(self.welcome)
         choose.setGeometry(217, 119, 174, 45)
-        self.zoom = button("", self.zoom_menu, "search", size=22, tip="画布缩放")
+        self.zoom = button("", self.zoom_menu, "search", size=17, tip="画布缩放")
         self.zoom.setParent(self)
-        self.zoom.setStyleSheet("QPushButton{background:white;color:#1d2030;font:18px 'Microsoft YaHei UI';"
+        self.zoom.setStyleSheet("QPushButton{background:white;color:#1d2030;font:15px 'Microsoft YaHei UI';"
                                 "padding:0 19px 0 0;border:1px solid #e0e3ea;border-radius:11px;}"
                                 "QPushButton:hover{background:#f0f2ff;}")
         self.arrow = QLabel(self.zoom)
         self.arrow.setStyleSheet("background:transparent;border:0;")
-        self.arrow.setPixmap(icon("chevron-down", MUTED, 18).pixmap(18))
-        self.arrow.setGeometry(105, 9, 21, 22)
+        self.arrow.setPixmap(icon("chevron-down", MUTED, 15).pixmap(15))
+        self.arrow.setGeometry(83, 6, 18, 21)
         self.arrow.setAttribute(Qt.WA_TransparentForMouseEvents)
         shadow(self.zoom, 10)
         self.host.scene.selectionChanged.connect(self.selection)
+        self.fit_camera = None
         self.fit_next = QTimer(self, singleShot=True)
         self.fit_next.timeout.connect(self.fit)
 
@@ -354,7 +430,11 @@ class FusionEditor(QWidget):
     def fit(self):
         if self.host.scene.nodes:
             self.view.fit_fusion(self.library.width()+34, 24,
-                                 self.inspector.width()+34 if not self.inspector.isHidden() else 24, 110)
+                                 self.inspector.width()+34 if not self.inspector.isHidden() else 24, 90)
+            self.fit_camera = self.camera()
+
+    def camera(self):
+        return (self.view._zoom, self.view._panX, self.view._panY)
 
     def note(self):
         nodes = self.host._selected_nodes()
@@ -403,27 +483,27 @@ class FusionEditor(QWidget):
         return super().eventFilter(obj, event)
 
     def resizeEvent(self, event):
+        fitted = self.script and self.fit_camera == self.camera()
         self.view.setGeometry(self.rect())
         self.arrange()
-        if self.script and event.oldSize().isValid() and event.size() != event.oldSize():
-            self.fit_next.start(75)
+        if fitted and event.oldSize().isValid() and event.size()!=event.oldSize():
+            self.fit_next.start(65)
 
     def arrange(self):
         width, height = self.width(), self.height()
-        left = max(260, min(298, round(width*.18)))
-        right = max(278, min(377, round(width*.23)))
-        self.welcome.setGeometry((width+left-420)//2, (height-214)//2, 421, 194)
-        self.library.setGeometry(11, 17, left, height-40)
-        self.inspector.setGeometry(width-right-10, 17, right, height-40)
-        limit = width - (right+18 if not self.inspector.isHidden() else 12)
-        zoom_x = left+22
-        span = min(356, limit-zoom_x-6)
-        x = max(zoom_x, min(width//2-span//2, limit-span))
-        if x < zoom_x+145:
-            self.zoom.setGeometry(zoom_x, height-146, 135, 41)
-        else:
-            self.zoom.setGeometry(zoom_x, height-77, 135, 41)
-        self.palette.setGeometry(x, height-96, span, 61)
-        for i, b in enumerate(self.buttons):
-            b.setGeometry(round((18+61*i+(31 if i>=3 else 0))*span/356), 10, round(46*span/356), 40)
-        self.line.setGeometry(round(209*span/356), 16, 1, 29)
+        expanded = 212 if width<1120 else 240
+        left = round(52+(expanded-52)*self.library.width_tween.value)
+        right = max(290,min(380,round(width*.235)))
+        self.welcome.setGeometry((width+left-420)//2,(height-214)//2,421,194)
+        if self.library.parentWidget() is self:
+            self.library.setGeometry(12,12,left,height-24)
+        self.inspector.setGeometry(width-right-12,12,right,height-24)
+        limit = width-(right+22 if not self.inspector.isHidden() else 12)
+        zoom_x=left+22
+        span=min(274,limit-zoom_x-4)
+        x=max(zoom_x,min(width//2-span//2,limit-span))
+        self.zoom.setGeometry(zoom_x,height-(114 if x<zoom_x+118 else 63),107,34)
+        self.palette.setGeometry(x,height-70,span,48)
+        for i,b in enumerate(self.buttons):
+            b.setGeometry(round((10+48*i+(22 if i>=3 else 0))*span/274),7,round(37*span/274),34)
+        self.line.setGeometry(round(165*span/274),12,1,24)

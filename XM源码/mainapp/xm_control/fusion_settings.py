@@ -57,21 +57,21 @@ class Entry(QFrame):
             layout.addWidget(extra)
 
     def update_size(self,s):
-        self.setFixedHeight(max(50,round((102 if self.desc.toolTip() else 79)*s)))
-        self.head.setFont(font(max(13,22*s),True))
-        self.desc.setFont(font(max(11,18*s)))
-        self.layout_row.setContentsMargins(0,round(15*s),round(14*s),round(15*s))
+        self.setFixedHeight(max(54,min(73,round(92*s))) if self.desc.toolTip() else max(42,min(54,round(68*s))))
+        self.head.setFont(font(max(13,min(16,20*s)),True))
+        self.desc.setFont(font(max(12,min(14,17*s))))
+        self.layout_row.setContentsMargins(0,6,12,6)
         self.layout_row.setSpacing(round(14*s))
         self.names.setSpacing(round(3*s))
         w=self.widget
         if isinstance(w,Switch):
-            w.setFixedSize(round(66*s),round(34*s))
+            w.setFixedSize(max(34,min(46,round(60*s))),max(18,min(24,round(31*s))))
         else:
-            w.setFont(font(max(12,19*s)))
+            w.setFont(font(max(12,min(15,18*s))))
             if isinstance(w,QSpinBox):
                 w.lineEdit().setFont(w.font())
             width=435 if isinstance(w,QLineEdit) else 307 if isinstance(w,KeyField) else 246
-            w.setFixedSize(max(124,round(width*s)),max(29,round(47*s)))
+            w.setFixedSize(max(124,round(width*s)),max(28,min(36,round(44*s))))
         if self.extra:
             self.extra.setFixedSize(round(52*s),max(27,round(45*s)))
             self.extra.setIconSize(QSize(round(23*s),round(23*s)))
@@ -111,6 +111,7 @@ class SettingsPage(Board):
         self.base=dict(self.values)
         self.base["关闭软件时"]=native.close_action_of(self.values)
         self.base["点阵背景"]=self.dots
+        self.base["减少动效"]=bool(self.host.property("xmReduceMotion"))
         self.terms={}
         self.no_results=self.title(aside,"没有匹配的设置",37,129,292,60,20,False,MUTED)
         self.no_results.hide()
@@ -276,6 +277,7 @@ class SettingsPage(Board):
 
     def build_appearance(self):
         add=lambda key,*args,**kw:self.field("appearance",key,*args,**kw)
+        add("减少动效","直接显示页面和侧栏切换结果，首次使用时跟随系统设置")
         add("点阵背景","未显示网格线时使用点阵")
         add("网格线","在画布上显示网格线")
         add("画布网格间距",choices=[(f"{n} px",n) for n in (20,25,40,50)])
@@ -465,11 +467,15 @@ class SettingsPage(Board):
         for key in self.changes:
             if key=="关闭软件时":
                 current.update(native.close_action_values(self.value(key)))
-            elif key!="点阵背景":
+            elif key not in ("点阵背景","减少动效"):
                 current[key]=self.value(key)
-        if self.changes-{"点阵背景"}:
+        if self.changes-{"点阵背景","减少动效"}:
             app_settings.save_settings(current)
             self.host.apply_software_settings(current)
+        if "减少动效" in self.changes:
+            reduce=self.value("减少动效")
+            self.host.setProperty("xmReduceMotion",reduce)
+            self.shell.index.remember("reduce_motion",reduce)
         if "点阵背景" in self.changes:
             self.shell.set_dots(self.value("点阵背景"))
         self.base.update({key:self.value(key) for key in self.changes})
