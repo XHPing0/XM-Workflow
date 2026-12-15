@@ -18,6 +18,11 @@ RADIUS = 16
 HEADER = 52
 
 
+def score_text(score):
+    # A displayed 100% must mean the underlying pixels actually matched.
+    return "<100%" if .9995<=score<1 else f"{score:.1%}"
+
+
 def font(px=18, bold=False):
     value = QFont()
     value.setFamilies(["Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"])

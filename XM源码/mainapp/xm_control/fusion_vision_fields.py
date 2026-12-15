@@ -12,6 +12,7 @@ from .fusion_kit import (text,integer,select,ellipsis,recolor,row_layout,ImageVi
                          MUTED,GREEN,RED,INK)
 from .fusion_recognition import FrameView,limited
 from .probe import Probe
+from .fusion_style import score_text
 
 FRONT="前台模式 后台模式"
 DRIVERS="普通键鼠 HID驱动 罗技驱动 虚拟驱动"
@@ -429,7 +430,7 @@ class Visual:
         score=best.get("score")
         pieces=["已命中" if result["matched"] else "未命中"]
         if score is not None:
-            pieces.append(f"{score:.1%}")
+            pieces.append(score_text(score))
         if result.get("point"):
             pieces.append("("+", ".join(map(str,result["point"]))+")")
         pieces.append(f"{result['elapsed_ms']:.1f} ms")

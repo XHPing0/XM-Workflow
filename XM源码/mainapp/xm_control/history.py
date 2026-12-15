@@ -27,7 +27,7 @@ class HistoryError(ValueError):
 
 def options(size, *, mode="manual", fps=10, ring_seconds=30, pre_seconds=20, post_seconds=5,
             quota_bytes=5*GIB, quality=85, keep_evidence=False, redactions=None, region=None,
-            auto_clean=False):
+            auto_clean=False, lossless=False):
     from .frames import box
     if mode not in MODES:
         raise HistoryError("INVALID_ARGUMENT", "录制模式无效。")
@@ -38,8 +38,8 @@ def options(size, *, mode="manual", fps=10, ring_seconds=30, pre_seconds=20, pos
             raise HistoryError("INVALID_ARGUMENT", f"{key} 应为 {lo} 到 {hi} 之间的整数。")
     if pre_seconds > ring_seconds:
         raise HistoryError("INVALID_ARGUMENT", "pre_seconds 不能超过 ring_seconds。")
-    if type(keep_evidence) is not bool or type(auto_clean) is not bool:
-        raise HistoryError("INVALID_ARGUMENT", "证据和清理选项应为布尔值。")
+    if any(type(flag) is not bool for flag in (keep_evidence,auto_clean,lossless)):
+        raise HistoryError("INVALID_ARGUMENT", "证据、无损录制和清理选项应为布尔值。")
     if redactions is None:
         redactions = []
     if not isinstance(redactions, list) or len(redactions) > 32:
@@ -49,7 +49,7 @@ def options(size, *, mode="manual", fps=10, ring_seconds=30, pre_seconds=20, pos
         masks = [box(r, region) for r in redactions]
     except ValueError as exc:
         raise HistoryError("INVALID_ARGUMENT", str(exc)) from exc
-    return dict(mode=mode, fps=fps, quality=quality, ring_seconds=ring_seconds, pre_seconds=pre_seconds,
+    return dict(mode=mode, fps=fps, quality=quality, lossless=lossless, ring_seconds=ring_seconds, pre_seconds=pre_seconds,
                 post_seconds=post_seconds, quota_bytes=quota_bytes, keep_evidence=keep_evidence,
                 redactions=masks, region=region, auto_clean=auto_clean)
 
@@ -58,7 +58,9 @@ def public(info):
     keys = ("recording_id", "session_id", "schema_version", "created_at", "name", "source_revision",
             "start_ms", "end_ms", "mode", "status", "frames", "dropped_frames", "incidents", "reason",
             "bytes", "protected", "redacted", "truncated", "audio", "has_transcript")
-    return {key: info[key] for key in keys if key in info}
+    row={key: info[key] for key in keys if key in info}
+    row["lossless"] = bool(info.get("settings",{}).get("lossless"))
+    return row
 
 
 def _json(data):

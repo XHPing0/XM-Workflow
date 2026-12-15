@@ -1096,6 +1096,7 @@ class RecognitionService:
         rec_mode = _xc21c(params)
 
         engine = _xa112(params)
+        precise = engine != "YOLO模型" and params.get("原图精确匹配") is True
         reverse = ensure_bool(params.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         data_transfer = ensure_bool(params.get(_afd('K1Wfx+eBSeVFaly6'), False), default=False)
         transfer_rec_range = bool(data_transfer and ensure_bool(params.get(_afd('Kma9xPWLRfZjalOrLeHmsxSC'), False), default=False))
@@ -1328,13 +1329,17 @@ class RecognitionService:
 
         try:
             from mainapp.script_engine import coord_scale
-            if coord_scale.is_active():
+            if not precise and coord_scale.is_active():
                 region_img = coord_scale.scale_qimage_to_author(region_img)
         except Exception:
             pass
         shared.publish(region_img)
         if engine == _afd('l5VRbpSZDLx7BA=='):
             match_result = telemetry.call("inference_ms", _yolo_match_region, params, env, region_img)
+        elif precise:
+            from .. import color_match
+            match_result = telemetry.call("inference_ms", color_match.match, region_img, templates,
+                                          check=lambda: _x10c1(token))
         else:
             match_result = telemetry.call("inference_ms", match_templates, region_img, templates, index=node_index)
         if engine == _afd('l5VRbpSZDLx7BA=='):
@@ -1372,6 +1377,8 @@ class RecognitionService:
             _afd('prNpfhxQwDyW'): [str(h.get(_afd('oLtwRA=='), "")) for h in hits if isinstance(h, dict)],
             _afd('qrtpQC1F3ziL/L1ltw=='): bool(data_transfer),
         }
+        if precise:
+            details["match_mode"] = "native_color"
         # 把"坐标系怎么解释的 / 有没有被本软件窗口挡住 / 为什么没命中"一并带出去,
         # 上层提示与日志才能说清问题 (旧行为: 一律显示"未找到匹配图片")。
         if _space_note:
@@ -1411,7 +1418,7 @@ class RecognitionService:
 
                 try:
                     from mainapp.script_engine import coord_scale
-                    if coord_scale.is_active():
+                    if not precise and coord_scale.is_active():
                         rx_i, ry_i, rw_i, rh_i = coord_scale.scale_rect(rx_i, ry_i, rw_i, rh_i)
                 except Exception:
                     pass
@@ -3250,9 +3257,8 @@ def _x2d38(params: Mapping[str, Any], env: RuntimeEnvironment,
         img: Any = None
         if path:
             try:
-                pm = QPixmap(path)
-                if not pm.isNull():
-                    img = pm.toImage()
+                # Avoid screen scaling and premultiplied alpha when reading a disk template.
+                img = QImage(path)
             except Exception:
                 img = None
         if img is None or (hasattr(img, _afd('p6lTVB5d')) and img.isNull()):

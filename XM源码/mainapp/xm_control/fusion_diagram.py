@@ -5,6 +5,7 @@ from PySide6.QtGui import QColor, QImageReader, QPainter, QPen, QPainterPath, QP
 from PySide6.QtWidgets import QWidget
 from .fusion_kit import INK, MUTED, TINT, ACCENT, GREEN, RED, font, icon
 from .frames import safe_template
+from .fusion_style import score_text
 
 CARD_ICONS = {"图片":"image","颜色":"palette","鼠标":"mouse","启停":"play","返回":"stop",
     "键盘":"keyboard","系统":"settings","OCR":"ocr","录制":"film","延迟":"clock","场景":"stack",
@@ -347,7 +348,7 @@ class Diagram(QWidget):
                 self.write(p,box(489,230,103,65),"未命中",25*s,True,center=True)
                 score = result.get("score")
                 self.write(p,box(35,312,90,61),"匹配度",25*s,False,MUTED)
-                self.write(p,box(128,312,115,61),"—" if score is None else f"{score:.1%}",30*s,True,GREEN if passed else INK)
+                self.write(p,box(128,312,115,61),"—" if score is None else score_text(score),30*s,True,GREEN if passed else INK)
                 value = result.get("threshold")
                 self.write(p,box(269,312,146,61),f"阈值 {value:.0%}" if value is not None else "阈值 —",25*s,False,MUTED)
                 if passed:

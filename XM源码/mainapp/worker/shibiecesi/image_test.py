@@ -3919,7 +3919,7 @@ class ImageRecognitionTestWindow(QDialog):
                     except Exception:
                         _cache_key = None
                 try:
-                    pm = QPixmap(saved_path)
+                    pm = QImage(saved_path)
                     if pm.isNull():
                         pm = None
                 except Exception:
@@ -3932,7 +3932,7 @@ class ImageRecognitionTestWindow(QDialog):
             if pm is None:
                 continue
             try:
-                img = pm.toImage()
+                img = pm if isinstance(pm, QImage) else pm.toImage()
             except Exception:
                 img = None
             if img is None or img.isNull():
@@ -4277,6 +4277,9 @@ class ImageRecognitionTestWindow(QDialog):
 
         if yolo_engine:
             mt = _x9c35(sd, region_img)
+        elif (getattr(getattr(sd, "_node_item", None), "params", None) or {}).get("原图精确匹配") is True:
+            from mainapp.script_engine import color_match
+            mt = color_match.match(region_img, templates)
         else:
             mt = _match_templates(region_img, templates, index=getattr(self, _afd('c/iOy45E6DEuRK4YBae1'), None))
         if isinstance(mt, dict) and mt.get(_afd('Sf6ZyYw=')):

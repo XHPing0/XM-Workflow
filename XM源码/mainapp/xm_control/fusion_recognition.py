@@ -14,6 +14,7 @@ from mainapp.script_engine import capture_profile as profiles
 from .fusion_capture import local_source, load_frame
 from .fusion_kit import ImageView, ACCENT, MUTED, GREEN, RED, INK, guarded, icon, recolor
 from .fusion_workspace import PixelPage
+from .fusion_style import score_text
 from .fusion_pixels import contains
 from .fusion_inspector import Inspector
 from .fusion_diagram import picture,show_template
@@ -627,7 +628,7 @@ class RecognitionPage(PixelPage):
         self.state.setText(name)
         recolor(self.state,tint)
         self.badge.setPixmap(icon("circle-check" if result["matched"] else "info",tint,20).pixmap(20))
-        self.score.setText(f"{score:.1%}" if score is not None else self.kind)
+        self.score.setText(score_text(score) if score is not None else self.kind)
         self.cost.setText(f"{result['elapsed_ms']:.1f} ms")
         if self.kind=="OCR":
             self.note.setText(str(result.get("text") or "未识别到文字")[:160])
@@ -656,7 +657,7 @@ class RecognitionPage(PixelPage):
         if self.paint.index()==1 and self.result:
             for hit in self.result.get("hits",[]):
                 if hit.get("rect"):
-                    boxes.append((hit["rect"],f"{hit['score']:.1%}","#60f8a7"))
+                    boxes.append((hit["rect"],score_text(hit["score"]),"#60f8a7"))
             for point in self.result.get("points",[]):
                 boxes.append(((point["x"]-4,point["y"]-4,8,8),"",GREEN if point["ok"] else RED))
         self.image.boxes=boxes

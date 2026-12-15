@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtGui import QImage, QImageReader
 
 from mainapp.script_engine.services import recognition as native
-from .frames import MAX_TEMPLATES, box, safe_template
+from .frames import MAX_TEMPLATES, MAX_TEMPLATE_PIXELS, box, safe_template
 
 
 def _region(frame, params):
@@ -62,7 +62,7 @@ def _load_image(path):
     import numpy as np
     reader = QImageReader(str(path))
     size = reader.size()
-    if not size.isValid() or size.width() * size.height() > 4_194_304:
+    if not size.isValid() or size.width() * size.height() > MAX_TEMPLATE_PIXELS:
         raise ValueError("模板尺寸无效或过大。")
     img = reader.read()
     if img.isNull():
@@ -94,8 +94,15 @@ def _images(root, frame, params, region, cache):
         if path not in cache:
             cache[path] = _load_image(path)
         templates.append({**cache[path], "name": base, "threshold": threshold / 100.0})
-    result = image_test._match_templates(frame.crop(region), templates, index=None)
-    return _describe_matches(result,region)
+    precise=params.get("原图精确匹配") is True
+    if precise:
+        from mainapp.script_engine import color_match
+        result=color_match.match(frame.crop(region),templates)
+    else:
+        result=image_test._match_templates(frame.crop(region),templates,index=None)
+    result=_describe_matches(result,region)
+    result["match_mode"]="native_color" if precise else "template"
+    return result
 
 
 def _describe_matches(result,region):

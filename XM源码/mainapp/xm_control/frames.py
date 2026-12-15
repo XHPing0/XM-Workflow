@@ -17,7 +17,7 @@ from . import documents
 LIFETIME = 600
 CACHE_BYTES = 192 * 1024 * 1024
 MAX_TEMPLATES = 16
-MAX_TEMPLATE_PIXELS = 4_194_304
+MAX_TEMPLATE_PIXELS = 4096 * 2160
 
 
 def box(rect, bounds):
@@ -187,7 +187,7 @@ def crop_template(frame, rect, name, threshold=90):
         raise ValueError("相似度必须为 1 到 100 的整数。")
     image = frame.crop(rect)
     if min(image.width(), image.height()) < 3 or image.width() * image.height() > MAX_TEMPLATE_PIXELS:
-        raise ValueError("模板宽高至少 3 像素，最多 4194304 像素。")
+        raise ValueError(f"模板宽高至少 3 像素，最多 {MAX_TEMPLATE_PIXELS} 像素。")
     import numpy as np
     pixels = np.frombuffer(image.constBits(), np.uint8).reshape(-1, 4)
     if not np.any(pixels[:, :3] != pixels[0, :3]):
@@ -227,6 +227,6 @@ def safe_template(root: Path, value: str):
         current /= part
         if not documents._regular(current, folder=True):
             raise ValueError("找不到素材目录。")
-    if not documents._regular(path) or path.stat().st_size > 24 * 1024 * 1024:
-        raise ValueError("素材不存在或超过 24 MiB。")
+    if not documents._regular(path) or path.stat().st_size > 40 * 1024 * 1024:
+        raise ValueError("素材不存在或超过 40 MiB。")
     return path

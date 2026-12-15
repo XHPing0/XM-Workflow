@@ -104,6 +104,32 @@ class RecordingTests(unittest.TestCase):
             video = db.execute("select media from events where track='video' limit 1").fetchone()[0]
             self.assertLess(QImage.fromData(video).pixelColor(3, 3).value(), 8)
 
+    def test_lossless_and_evidence_quality(self):
+        from mainapp.xm_control.timeline import recording_frame,preferred_frame
+        for lossless,redacted in ((True,False),(True,True),(False,False)):
+            item=self.recording(lossless=lossless,keep_evidence=True,
+                                redactions=[[0,0,8,8]] if redacted else [])
+            item.start(capture=False)
+            frame=self.sample(0)
+            item.sample(frame)
+            item.enqueue(dict(track="recognition",kind="frame",seq=11,t_ms=0,roi=[0,0,64,48],
+                              stream_id=frame.stream_id,frame_id=frame.frame_id),self.image)
+            item.stop()
+            self.assertTrue(item.done.wait(3))
+            sample,info=recording_frame(self.lib,item.key,t_ms=0)
+            self.assertEqual(info["encoding"],"png" if lossless else "jpeg")
+            self.assertEqual(info["lossless"],lossless)
+            self.assertEqual(info["redacted"],redacted)
+            if lossless:
+                self.assertEqual(sample.pixel(7,7),0xff000000 if redacted else self.image.pixel(7,7))
+                self.assertEqual(sample.pixel(8,7),self.image.pixel(8,7))
+            _,chosen=preferred_frame(self.lib,sample,info)
+            self.assertEqual(chosen["source"],"playback" if lossless else "evidence")
+            self.assertTrue(chosen["lossless"])
+            self.assertEqual(preferred_frame(self.lib,sample,dict(info,rect=[0,0,32,24]))[1]["source"],"playback")
+        with self.assertRaises(HistoryError):
+            self.recording(lossless="yes")
+
     def test_limits_recovery_and_corruption(self):
         for bad in ({"fps": 0}, {"ring_seconds": 1}, {"redactions": [[60, 40, 6, 10]]}):
             with self.assertRaises(HistoryError):

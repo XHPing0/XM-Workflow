@@ -63,7 +63,9 @@ def encode(image, roi, settings, evidence=False):
             painter.end()
     out = QBuffer()
     out.open(QIODevice.WriteOnly)
-    if not image.save(out, "PNG" if evidence else "JPEG", -1 if evidence else settings["quality"]):
+    # PNG's compression level affects file size and CPU use, never pixel values.
+    png=evidence or settings.get("lossless",False)
+    if not image.save(out, "PNG" if png else "JPEG", 90 if png else settings["quality"]):
         raise ValueError("编码失败")
     return bytes(out.data()), "masked" if masked else "retained"
 
