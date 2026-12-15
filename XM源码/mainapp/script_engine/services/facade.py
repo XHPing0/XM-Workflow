@@ -105,7 +105,7 @@ class DefaultRuntimeServices(RuntimeServices):
                 env = replace(env, input_ledger=self._input_ledger)
             shared.validate(input_packet, env.with_target_window(params))
             result = self._input_actions.execute_action(node_type, params, env, token, input_packet)
-            shared.sent(input_packet)
+            shared.sent(input_packet, result.details, node_type)
             return result
         except (ScriptEngineError, CancelledError):
             raise

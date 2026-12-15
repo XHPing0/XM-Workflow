@@ -5,7 +5,7 @@ import sys
 
 BASE = Path(__file__).resolve().parents[1]
 os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
-if not (Path(sys.executable).parent / "xm_app.py").is_file():
+if os.environ.get("XM_TEST_SOURCE") == "1" or not (Path(sys.executable).parent / "xm_app.py").is_file():
     sys.path[:0] = [str(BASE / "XM源码"), str(BASE / "portable")]
 
 from PySide6.QtCore import QEvent, QTimer, QUrl
@@ -65,6 +65,9 @@ def main(folder):
             for name, action in (("pause", lambda: bridge.enabled.setChecked(False)),
                                  ("resume", lambda: bridge.enabled.setChecked(True)),
                                  ("observe", lambda: bridge.visual.setChecked(True)),
+                                 ("allow_record", lambda: bridge.recordings.grant.setChecked(True)),
+                                 ("deny_record", lambda: bridge.recordings.grant.setChecked(False)),
+                                 ("record_panel", lambda: bridge.recordings.show()),
                                  ("revoke", lambda: bridge.visual.setChecked(False)),
                                  ("demo_input", demo_input),
                                  ("change_during_run", mark_on_run),

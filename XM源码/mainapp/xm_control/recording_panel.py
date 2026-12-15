@@ -1,0 +1,264 @@
+"""Local recording controls. Selection never grants the MCP client permission."""
+from __future__ import annotations
+
+from datetime import datetime
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout,
+    QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem,
+    QVBoxLayout, QWidget)
+
+from .targets import Targets
+
+STATES = dict(recording="录制中", finalizing="正在封存", ready="已保存", partial="部分可用", failed="失败")
+MODES = dict(manual="手动", full="全程", ring="循环", incident="异常前后")
+REASONS = dict(frame_unavailable="目标窗口不可用", permission_revoked="录制授权已撤回",
+               editor_exit="编辑器退出", RESOURCE_LIMIT="磁盘配额不足", interrupted="录制意外中断",
+               stopped="工作流停止", failed="工作流异常", session_ended="会话已结束",
+               storage_error="落盘或编码失败", client_disconnected="MCP 连接已断开")
+
+
+def rect(text):
+    if not text.strip():
+        return None
+    values = [int(n) for n in text.replace("，", ",").split(",")]
+    if len(values) != 4:
+        raise ValueError("请填写 x,y,宽,高。")
+    return values
+
+
+def button(text, fn, layout):
+    widget = QPushButton(text)
+    widget.clicked.connect(lambda: fn())
+    layout.addWidget(widget)
+    return widget
+
+
+def spin(minimum, maximum, value, suffix):
+    box = QSpinBox()
+    box.setRange(minimum, maximum)
+    box.setValue(value)
+    box.setSuffix(suffix)
+    return box
+
+
+class RecordingPanel(QDialog):
+    def __init__(self, service):
+        super().__init__(service.controls.window)
+        self.service = service
+        self.targets = Targets()
+        self.setWindowTitle("画面录制与历史")
+        self.resize(800, 570)
+        self.setObjectName("xmRecordPanel")
+        self.setStyleSheet("""
+            QDialog#xmRecordPanel QTabBar::tab { padding: 8px 18px }
+            QDialog#xmRecordPanel QLineEdit, QDialog#xmRecordPanel QComboBox,
+            QDialog#xmRecordPanel QSpinBox { min-height: 26px }
+            QDialog#xmRecordPanel QPushButton { padding: 5px 9px }
+            QDialog#xmRecordPanel QPushButton#recordStart:enabled {
+                color: white; background-color: #147466; border-radius: 4px; padding: 7px 18px }
+            QDialog#xmRecordPanel QPushButton#recordStart:hover { background-color: #0d5f53 }
+            QDialog#xmRecordPanel QLabel#recStatus { padding: 8px; border-left: 3px solid #158378;
+                background-color: rgba(21,131,120,20) }
+        """)
+        self.layout_box = QVBoxLayout(self)
+        self.layout_box.setContentsMargins(16, 16, 16, 14)
+        self.layout_box.setSpacing(12)
+        self.status = QLabel()
+        self.status.setObjectName("recStatus")
+        self.status.setWordWrap(True)
+        self.layout_box.addWidget(self.status)
+        self.tabs = QTabWidget()
+        self.layout_box.addWidget(self.tabs, 1)
+        settings, history = QWidget(), QWidget()
+        self.tabs.addTab(settings, "录制设置")
+        self.tabs.addTab(history, "本地历史")
+        form = QFormLayout(settings)
+        form.setContentsMargins(18, 16, 18, 12)
+        form.setVerticalSpacing(10)
+        form.setHorizontalSpacing(18)
+        box = QHBoxLayout()
+        box.setSpacing(10)
+        self.window_list = QComboBox()
+        self.window_list.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.window_list.setMinimumContentsLength(24)
+        box.addWidget(self.window_list, 1)
+        button("刷新列表", self.reload, box)
+        form.addRow("目标窗口", box)
+        self.sessions, self.mode = QComboBox(), QComboBox()
+        form.addRow("关联工作流", self.sessions)
+        for key, title in MODES.items():
+            self.mode.addItem(title, key)
+        self.fps, self.quality = spin(1, 60, 10, " FPS"), spin(20, 100, 85, "")
+        self.quality.setPrefix("画质  ")
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        for control in (self.mode, self.fps, self.quality):
+            row.addWidget(control)
+        form.addRow("保存模式", row)
+        self.region, self.masks = QLineEdit(), QLineEdit()
+        self.region.setPlaceholderText("留空使用客户区，或填写 x,y,宽,高")
+        self.masks.setPlaceholderText("如 0,0,100,40　多个区域用分号分隔")
+        form.addRow("客户区范围", self.region)
+        form.addRow("遮挡区域", self.masks)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        self.ring, self.pre, self.post = spin(1, 86400, 30, " 秒"), spin(0, 86400, 20, " 秒"), spin(0, 3600, 5, " 秒")
+        for name, item in zip(("缓存", "标记前", "标记后"), (self.ring, self.pre, self.post)):
+            row.addWidget(QLabel(name))
+            row.addWidget(item)
+        form.addRow("循环与标记", row)
+        self.quota = spin(64, 524288, 5120, " MiB")
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(self.quota)
+        self.clean = QCheckBox("空间不足时清理最旧且未保护的已完成记录")
+        row.addWidget(self.clean)
+        form.addRow("本地配额", row)
+        self.evidence = QCheckBox("另存同一后台目标的无损识别裁剪，跳过越界或遮挡区")
+        form.addRow("识别证据", self.evidence)
+        hint = QLabel("窗口可见内容可能含隐私，请先设置遮挡区。默认不录声音和键入内容。"
+                      "异常模式只保留标记前后的片段。")
+        hint.setWordWrap(True)
+        hint.setContentsMargins(0, 8, 0, 0)
+        form.addRow(hint)
+        tools = QHBoxLayout()
+        self.begin = button("开始录制", self.start, tools)
+        self.begin.setObjectName("recordStart")
+        self.sessions.currentIndexChanged.connect(
+            lambda: self.begin.setText("预约录制" if self.sessions.currentData() == "next" else "开始录制"))
+        self.mark = button("标记此刻", lambda: service.active.mark(), tools)
+        self.stop = button("停止录制", service.stop_local, tools)
+        tools.addStretch()
+        self.discard = button("放弃未标记部分", self.forget, tools)
+        self.layout_box.addLayout(tools)
+        top = QVBoxLayout(history)
+        path = self.path = QLabel("本机目录　" + str(service.library.root))
+        path.setWordWrap(True)
+        path.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        top.addWidget(path)
+        self.table = QTableWidget(0, 8)
+        self.table.setHorizontalHeaderLabels(["开始时间", "工作流", "模式", "状态", "帧 / 缺口", "标记", "MiB", "保护"])
+        self.table.verticalHeader().hide()
+        self.table.setAlternatingRowColors(True)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        top.addWidget(self.table)
+        self.manage = QHBoxLayout()
+        top.addLayout(self.manage)
+        self.offset = 0
+        button("刷新", self.reload_history, self.manage)
+        button("选择目录", lambda: self.directory(False), self.manage)
+        button("默认目录", lambda: self.directory(True), self.manage)
+        button("上一页", lambda: self.page(-1), self.manage)
+        button("下一页", lambda: self.page(1), self.manage)
+        button("保护 / 取消保护", lambda: self.change(False), self.manage)
+        button("删除所选", lambda: self.change(True), self.manage)
+        self.tabs.currentChanged.connect(lambda index: self.reload_history() if index == 1 else None)
+        self.reload()
+        self.refresh()
+
+    def directory(self, reset):
+        from PySide6.QtWidgets import QFileDialog
+        folder = "" if reset else QFileDialog.getExistingDirectory(self, "选择录制存放位置，旧目录保持不变")
+        if not reset and not folder:
+            return
+        try:
+            self.service.choose_directory(folder)
+            self.path.setText("本机目录　" + str(self.service.library.root))
+            self.offset = 0
+            self.reload_history()
+        except Exception as exc:
+            QMessageBox.warning(self, "无法切换目录", str(exc))
+
+    def reload(self):
+        self.sessions.clear()
+        self.sessions.addItem("独立录制", "")
+        self.sessions.addItem("下一次工作流开始时", "next")
+        for name in self.service.controls.manager.active_scripts():
+            sid = self.service.controls.sessions.get(name)
+            if sid:
+                self.sessions.addItem(name, sid)
+        self.bound_key = ""
+        self.window_list.clear()
+        self.window_list.addItem("请选择窗口", "")
+        if self.service.controls.execution:
+            for w in self.targets.list_windows(limit=100)["windows"]:
+                self.window_list.addItem(f"{w['process']} · {w['title'][:80]}", w["window_id"])
+
+    def start(self):
+        try:
+            key = self.window_list.currentData()
+            if not key or self.bound_key != key:
+                self.targets.bind(key)
+                self.bound_key = key
+            sid = self.sessions.currentData()
+            if self.mode.currentData() == "full" and not sid:
+                raise ValueError("全程模式请选择当前会话或下一次工作流。")
+            self.service.local(self.targets, sid, mode=self.mode.currentData(),
+                               fps=self.fps.value(), quality=self.quality.value(), region=rect(self.region.text()),
+                               redactions=[rect(x) for x in self.masks.text().replace("；", ";").split(";") if x.strip()],
+                               quota_bytes=self.quota.value()*1024**2, auto_clean=self.clean.isChecked(),
+                               ring_seconds=self.ring.value(), pre_seconds=self.pre.value(), post_seconds=self.post.value(),
+                               keep_evidence=self.evidence.isChecked())
+            self.refresh()
+        except Exception as exc:
+            QMessageBox.warning(self, "无法开始录制", getattr(exc, "data", {}).get("message", str(exc)))
+
+    def forget(self):
+        if QMessageBox.question(self, "停止录制", "仅保存标记范围，放弃其他内容？") == QMessageBox.Yes:
+            self.service.stop_local(False)
+
+    def refresh(self):
+        service = self.service
+        item = service.active
+        busy = item is not None and not item.stopped.is_set()
+        self.begin.setEnabled(bool(service.controls.execution and not service.arm and (not item or item.done.is_set())))
+        self.mark.setEnabled(busy)
+        self.discard.setEnabled(busy)
+        self.stop.setText("取消预约" if service.arm else "停止录制")
+        self.stop.setEnabled(bool(busy or service.arm))
+        if service.arm:
+            self.status.setText("等待下一次工作流启动。")
+        elif item:
+            data = item.summary()
+            reason = data.get("reason", "")
+            elapsed = max(0, int(((item.now() if busy else data["end_ms"])-item.start_ms)/1000))
+            self.status.setText(f"{STATES[data['status']]}　{elapsed//60:02d}:{elapsed%60:02d}　采样 {item.samples}　缺帧 {data['dropped_frames']}　"
+                                f"标记 {data['incidents']}　{REASONS.get(reason, reason)}")
+        else:
+            self.status.setText("尚未录制　　历史仅保存在本机。通过 MCP 录制需要单独授权。")
+
+    def page(self, direction):
+        self.offset = max(0, self.offset + direction*50)
+        self.reload_history()
+
+    def reload_history(self):
+        data = self.service.library.catalog(cursor=self.offset)
+        self.rows = data["recordings"]
+        self.table.setRowCount(len(self.rows))
+        for i, r in enumerate(self.rows):
+            values = (datetime.fromtimestamp(r.get("created_at", 0)).strftime("%m-%d %H:%M:%S"), r.get("name", ""),
+                      MODES.get(r.get("mode"), ""), STATES.get(r["status"], r["status"]),
+                      f"{r.get('frames', 0)} / {r.get('dropped_frames', 0)}", r.get("incidents", 0),
+                      round(r["bytes"]/1024**2, 2), "已保护" if r.get("protected") else "")
+            for j, value in enumerate(values):
+                cell = QTableWidgetItem(str(value))
+                cell.setToolTip(r["recording_id"] + " " + str(r.get("reason", "")))
+                self.table.setItem(i, j, cell)
+        self.table.resizeColumnsToContents()
+        self.table.horizontalHeader().setStretchLastSection(True)
+
+    def change(self, delete):
+        index = self.table.currentRow()
+        if index < 0:
+            return
+        row = self.rows[index]
+        if delete and QMessageBox.question(self, "删除历史", "确定永久删除所选记录？") != QMessageBox.Yes:
+            return
+        try:
+            self.service.library.change(row["recording_id"], remove=delete,
+                                        protect=None if delete else not row.get("protected"))
+            self.reload_history()
+        except Exception as exc:
+            QMessageBox.warning(self, "无法修改记录", getattr(exc, "data", {}).get("message", str(exc)))

@@ -250,6 +250,11 @@ class EngineManager:
                 result.append(name)
         return tuple(sorted(result))
 
+    def session_by_id(self, session_id):
+        with self._lock:
+            return next((record.session for record in self._scripts.values()
+                         if record.session is not None and record.session.session_id == session_id), None)
+
     def release_all_inputs(self) -> None:
         
 

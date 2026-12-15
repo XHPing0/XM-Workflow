@@ -1225,7 +1225,7 @@ class RecognitionService:
         _occl_note = ''
         capture_start = time.perf_counter_ns()
         if shared.enabled():
-            region_img = shared.region(self._capture, rec_mode, hwnd, x, y, w, h, screen_rect)
+            region_img = shared.region(self._capture, rec_mode, hwnd, x, y, w, h, screen_rect, defer=True)
         else:
             region_img = None
             if rec_mode != _afd('K0qTxP2BS/FEameP') or int(hwnd or 0) <= 0:
@@ -1334,6 +1334,7 @@ class RecognitionService:
                 region_img = coord_scale.scale_qimage_to_author(region_img)
         except Exception:
             pass
+        shared.publish(region_img)
         if engine == _afd('l5VRbpSZDLx7BA=='):
             match_result = telemetry.call("inference_ms", _yolo_match_region, params, env, region_img)
         else:
@@ -1459,6 +1460,8 @@ class RecognitionService:
                     _afd('o7tpQhpUyQaM4rpnoDIGM+FCU8w='): center_out,
                     # 「正则点击」统一取这个键 (执行侧只认它, 不认具体是哪一类识别)
                     'matched_result_center': center_out,
+                    "box": [hit_rect_out.x, hit_rect_out.y, hit_rect_out.width, hit_rect_out.height],
+                    "score": best_hit.get("score"), "threshold": best_hit.get("threshold"),
                     _afd('o7tpQhpUyQaM4rpnoDIWNeBEUw=='): float(best_hit.get(_afd('vblyUxc='), 0.0) or 0.0),
                     _afd('o7tpQhpUyQaM4rpnoDIRPv1TRdYtZg0='): float(best_hit.get(_afd('urJvRAFZwjWB'), 1.0) or 1.0),
                     _afd('o7tpQhpUyQaM4rpnoDILN+JT'): str(best_hit.get(_afd('oLtwRA=='), "")),
@@ -1608,6 +1611,7 @@ class RecognitionService:
         if transfer_text:
             out_fields[_afd('ur9lVQ==')] = TextValue(str(ocr_text or ""))
 
+        details["ocr_length"] = len(ocr_text or "")
         # 「正则点击」用的中心点: OCR 引擎不返回词框, 中心就是「识别范围」矩形的中心
         # (绑定了窗口就是客户区坐标, 与识别本身同一套坐标系)。
         try:
@@ -2470,7 +2474,7 @@ class RecognitionService:
         capture_start = time.perf_counter_ns()
         if shared.enabled():
             region_img = shared.region(self._capture, rec_mode, hwnd, local_x, local_y,
-                                       local_w, local_h, screen_rect)
+                                       local_w, local_h, screen_rect, defer=True)
         else:
             region_img: Any = None
             if rec_mode == _afd('K0qTxP2BS/FEameP') and int(hwnd) > 0:
@@ -2550,6 +2554,7 @@ class RecognitionService:
                 region_img = coord_scale.scale_qimage_to_author(region_img)
         except Exception:
             pass
+        shared.publish(region_img)
         _x10c1(token)
 
         try:

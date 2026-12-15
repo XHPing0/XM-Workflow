@@ -86,6 +86,7 @@ class Vision:
             self.job = None
 
     def reset(self):
+        self.controls.recordings.revoke()
         self._forget_demo()
         self._cancel_job()
         self.targets = targets.Targets()
@@ -119,6 +120,7 @@ class Vision:
             if self.job:
                 raise ValueError("请等待当前观察操作完成或释放原目标。")
             result = self.targets.bind(**args)
+            self.controls.recordings.revoke()
             self._forget_demo()
             self.hub.close()
             self.hub = FrameHub()

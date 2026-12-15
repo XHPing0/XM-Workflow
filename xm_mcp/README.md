@@ -4,7 +4,11 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.7.0**　保存并退出旧编辑器，完整解压 [v2.7.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.7.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.7.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.7.0/XM-Workflow-MCP-v2.7.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v2.8.0**　保存并退出旧编辑器，完整解压 [v2.8.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.8.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.8.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.8.0/XM-Workflow-MCP-v2.8.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+
+**录制**　选择运行会话和绑定窗口后，用户在编辑器 MCP 菜单单独允许录制。调用 `xm_recording_start` 如 `{"session_id":"<运行会话>","target_id":"<当前绑定>","mode":"incident","fps":10,"ring_seconds":30,"pre_seconds":20,"post_seconds":5,"redactions":[[0,0,80,40]]}`。返回 recording_id、status 和 effective_settings。只有同一请求幂等，授权只对当前绑定有效。断开后最多等待 15 秒停止采集。
+
+`xm_recording_stop` 传 session_id、recording_id。默认按模式封存，save_tail=false 会放弃未标记部分。用 `xm_editor_status` 查看进度，`xm_list_recordings` 按会话、状态或 has_incident 筛选脱敏摘要，cursor 从 0 开始，limit 默认 50 最大 200。客户端不能开启授权和清理。PERMISSION_DENIED 请由用户检查授权，SESSION_MISMATCH 请核对当前会话，RESOURCE_LIMIT 请在本机管理配额。
 
 **同轮判断**　`xm_card("组合")` 可查 operator、min_hits、negate、confirm_frames、hold_ms、sequence_window_ms、interval_ms、timeout_ms。模拟例如 `{"2#1":[{"matched":true,"frame_id":7,"t_ms":0},{"matched":true,"frame_id":8,"t_ms":100}]}`，逐轮提供同帧成员，查看 report.combinations。无效采样传 valid=false，缩放后提供新 stream_id。
 
@@ -28,16 +32,16 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 py -3.11 .\install_mcp.py
 ```
 
-脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。46 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
+脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。49 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
 
 > [!TIP]
 > **也可以把这段话直接发给 AI 智能体**
 >
-> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 46 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
+> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 49 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
 
 ### 验证与排查
 
-看到“46 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 13 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
+看到“49 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 13 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
 
 | 遇到的情况 | 处理方法 |
 | --- | --- |
@@ -135,7 +139,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_record_demo` | 请求录制示范、查询、结束或丢弃 |
 | `xm_demo_to_workflow` | 将示范转换为可编辑流程，预览或新建 |
 
-窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.7.0。请在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
+窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.8.0。请在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
 
 自然语言由连接 MCP 的智能体理解。服务与智能体通过本地标准输入输出通信，不需要单独的模型密钥，也不开放网络端口。智能体仍按其自身的模型与数据设置处理对话和工具结果。
 

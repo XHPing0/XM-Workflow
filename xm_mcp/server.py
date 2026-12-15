@@ -16,7 +16,7 @@ from xm_mcp import knowledge, whitebox
 from xm_mcp.capability import xm_ask_capability
 from xm_mcp.whitebox import ProgramUse
 from xm_mcp.workflow import Graph, prepare, publish_reviewed
-from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools, performance_tools
+from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools, performance_tools, recording_tools
 from mainapp.xm_control import documents
 
 
@@ -67,6 +67,9 @@ for lookup in (library_tools.xm_list_workflows, library_tools.xm_read_workflow, 
     server.tool(annotations=read)(lookup)
 for change in (library_tools.xm_update_workflow, library_tools.xm_restore_workflow):
     server.tool(annotations=modify)(change)
+server.tool(annotations=read)(recording_tools.xm_list_recordings)
+server.tool(annotations=write)(recording_tools.xm_recording_start)
+server.tool(annotations=modify)(recording_tools.xm_recording_stop)
 for lookup in (live_tools.xm_editor_status, live_tools.xm_get_canvas,
                live_tools.xm_canvas_preview, live_tools.xm_run_status,
                performance_tools.xm_performance_status, performance_tools.xm_performance_report):

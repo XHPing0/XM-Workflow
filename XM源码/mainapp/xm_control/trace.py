@@ -15,7 +15,7 @@ _FIELDS = frozenset("""
     action_ms wait_ms stream_id frame_id captured_ms frame_age_ms method result stage
     direction dx dy displacement_px confirmed score threshold age_ms cache_hit inference_hit
     source generation width height dpi coord_space dip_to_px operator hits progress reason
-    effective negated output_port held_ms
+    effective negated output_port held_ms ocr_length
 """.split())
 
 
@@ -45,14 +45,14 @@ class Trace:
         self.events = deque(maxlen=capacity)
         self.cursor = 0
 
-    def observe(self, event):
+    def observe(self, event, recording_id=None):
         if not event.script_name:
             return
         item = {"name": event.script_name, "session_id": event.session_id, "kind": event.kind,
                 "state": event.state, "node_id": event.node_id, "card_id": event.card_id,
                 "time": event.timestamp, "message": str(event.message or "")[:768],
                 "seq": event.seq, "t_ms": event.t_ms, "invocation_id": event.invocation_id,
-                "details": _details(event.details)}
+                "recording_id": recording_id, "details": _details(event.details)}
         with self.lock:
             self.cursor += 1
             self.events.append({"cursor": self.cursor, **item})

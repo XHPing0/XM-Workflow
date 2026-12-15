@@ -73,7 +73,7 @@ def resolve(mode, hwnd, capture):
                   lambda: (capture.capture_screen_region(*rect), "screen"))
 
 
-def region(capture, mode, hwnd, x, y, w, h, screen=None):
+def region(capture, mode, hwnd, x, y, w, h, screen=None, *, defer=False):
     scope = telemetry.active.get()
     if getattr(scope, "round", None) is None:
         scope.round = Round()
@@ -99,8 +99,24 @@ def region(capture, mode, hwnd, x, y, w, h, screen=None):
     if getattr(scope, "snapshot", None) is not frame:
         scope.snapshot = frame
         scope.frame = {**frame.info(hit), "roi": list(roi)}
-        scope.emit("frame", **scope.frame)
+        scope.pending_image = True
+    if not defer:
+        publish(image)
     return image
+
+
+def publish(image):
+    """Publish the actual input after scale conversion, without copying it into telemetry."""
+    scope = telemetry.active.get()
+    if not getattr(scope, "pending_image", False):
+        return
+    scope.pending_image = False
+    scope.recognition_input = image
+    try:
+        scope.frame["input_size"] = [image.width(), image.height()]
+        scope.emit("frame", **scope.frame)
+    finally:
+        scope.recognition_input = None
 
 
 def inference(model, image, preprocess, options, fn):
@@ -123,6 +139,10 @@ def evidence(outcome):
         raise Unavailable(str(details["error"]))
     details.update(info)
     details["status"] = "error" if details.get("error") else "matched" if outcome.matched else "not_matched"
+    scope.emit("recognition.end", result=details["status"], matched=outcome.matched,
+               **{k: details[k] for k in ("roi", "input_size", "stream_id", "frame_id", "captured_ms",
+                   "box", "score", "threshold", "matched_result_center", "ocr_length", "coord_space")
+                   if k in details})
     packet = replace(outcome.packet, metadata={**outcome.packet.metadata, **info})
     return replace(outcome, packet=packet, details=details)
 
@@ -134,9 +154,13 @@ def validate(packet, env):
         scope.session.framehub.validate(stream, env.bound_hwnd())
 
 
-def sent(packet=None):
+def sent(packet=None, details=None, kind=None):
     scope = telemetry.active.get()
     if scope is not None and hasattr(scope.session, "framehub"):
         scope.session.framehub.after_action()
         meta = packet.metadata if packet else {}
-        scope.emit("action.end", result="sent", stream_id=meta.get("stream_id"), frame_id=meta.get("frame_id"))
+        screen_point = (details or {}).get("screen_point")
+        point = [int(screen_point.x), int(screen_point.y)] if screen_point is not None else None
+        scope.emit("action.end", result="sent", action_kind=kind or scope.node.node_type,
+                   click_point=point, coord_space="screen" if point else None,
+                   stream_id=meta.get("stream_id"), frame_id=meta.get("frame_id"))

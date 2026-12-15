@@ -16,6 +16,7 @@ from .trace import Trace
 from .performance import Performance
 from .performance_panel import PerformancePanel
 from .vision import Vision
+from .recording_control import Recordings
 
 
 def external_actions(graph):
@@ -57,7 +58,6 @@ class Controls(QObject):
         self.deadline.timeout.connect(self._timeout)
         self.timed_run = None
         self.listener = channel.Listener(self.root, self.dispatch, self)
-        self.manager.subscribe(self.observe)
         self.button = QToolButton(window.status)
         self.button.setObjectName("xmMcpStatus")
         self.button.setPopupMode(QToolButton.InstantPopup)
@@ -68,6 +68,8 @@ class Controls(QObject):
         self.visual = menu.addAction("本次允许 MCP 观察目标窗口（标题、截图与识别）")
         self.visual.setCheckable(True)
         self.vision = Vision(self)
+        self.recordings = Recordings(self, menu)
+        self.manager.subscribe(self.observe)
         self.release_target = menu.addAction("释放目标窗口并清空临时画面")
         self.release_target.triggered.connect(self._release)
         self.external = menu.addAction("本次允许 MCP 运行含外部操作的工作流")
@@ -110,6 +112,7 @@ class Controls(QObject):
         self.visual.setEnabled(self.execution and self.enabled.isChecked())
         if not self.vision.allowed:
             self.vision.reset()
+        self.recordings.refresh()
         target = self.vision.targets.item
         self.release_target.setEnabled(bool(target))
         if self.vision.allowed:
@@ -134,13 +137,17 @@ class Controls(QObject):
                 self.sessions[event.script_name] = ""
             elif event.session_id:
                 self.sessions[event.script_name] = event.session_id
-        self.trace.observe(event)
+        item = self.recordings.active
+        rid = item.key if item and item.session.session_id == event.session_id and not item.stopped.is_set() else None
+        self.trace.observe(event, rid)
         self.performance.observe(event)
+        self.recordings.observe(event)
 
     def status(self):
         return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
                 "debugging": self.execution,
                 "vision": self.vision.status(),
+                "recording": self.recordings.status() if self.enabled.isChecked() else None,
                 "enabled": self.enabled.isChecked(), "execution": self.execution,
                 "external_actions": self.external.isChecked(),
                 "active": list(self.manager.active_scripts()) if self.enabled.isChecked() else [],
@@ -249,6 +256,8 @@ class Controls(QObject):
                       "run": self.run, "stop": self.stop, "run_status": self.run_status,
                       "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control,
                       "performance_status": self.performance.status, "performance_report": self.performance.report,
+                      "recording_start": self.recordings.start_mcp, "recording_stop": self.recordings.stop_mcp,
+                      "recording_pulse": self.recordings.pulse, "list_recordings": self.recordings.library.catalog,
                       "vision": self.vision.dispatch}
         if method not in operations:
             raise ValueError("不支持的编辑器操作。")
@@ -257,6 +266,7 @@ class Controls(QObject):
     def close(self):
         if self.perf_panel:
             self.perf_panel.shutdown()
+        self.recordings.close()
         self.vision.close()
         self.deadline.stop()
         self.indicator.stop()
