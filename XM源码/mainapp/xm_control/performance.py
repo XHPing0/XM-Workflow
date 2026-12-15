@@ -104,7 +104,7 @@ class Performance:
         with self.lock:
             return [(k, v["name"], v["state"]) for k, v in reversed(self.runs.items())]
 
-    def snapshot(self, session_id, window_ms):
+    def snapshot(self, session_id, window_ms, *, bounds=False):
         if type(window_ms) is not int or not 0 <= window_ms <= 86400000:
             raise ValueError("window_ms 应为 0（本次运行）或 1 到 86400000 毫秒。")
         with self.lock:
@@ -116,12 +116,16 @@ class Performance:
             rows = tuple(run["rows"])
             truncated = bool(run["dropped"] and rows and start <= rows[0]["at"])
             meta = {k:run[k] for k in ("session_id","name","state","dropped")}
+            if bounds:
+                meta["start"],meta["end"] = start,end
             meta.update(active_invocations=len(run["active"]), truncated=truncated, capacity=self.capacity,
                         window_ms=window_ms, elapsed_ms=round((end-run["start"])*1000, 3))
         return meta, [s for s in rows if s["at"] >= start], end-start
 
     def status(self, session_id, window_ms=10000):
-        meta, rows, seconds = self.snapshot(session_id, window_ms)
+        return self.describe(*self.snapshot(session_id, window_ms))
+
+    def describe(self, meta, rows, seconds):
         now, cpu = time.monotonic(), time.process_time()
         with self.lock:
             delta = now-self.cpu_at[0]
@@ -148,6 +152,10 @@ class Performance:
         if sort_by not in SORT_KEYS or type(cursor) is not int or cursor < 0 or type(limit) is not int or not 1 <= limit <= 200:
             raise ValueError("请检查指标名、非负游标与分页大小（1 至 200）。")
         meta, rows, _ = self.snapshot(session_id, window_ms)
+        return self.aggregate(meta,rows,node_id,sort_by,cursor,limit)
+
+    @staticmethod
+    def aggregate(meta,rows,node_id=None,sort_by="p95_ms",cursor=0,limit=200):
         groups = defaultdict(list)
         for s in rows:
             if s["frame_only"] or (node_id is not None and str(node_id) != s["node_id"]):

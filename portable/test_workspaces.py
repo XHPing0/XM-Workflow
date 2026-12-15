@@ -354,6 +354,311 @@ class Case:
         assert node.params["inputs"]["次数上限"]==3 and "revision" not in node.params
         self.check()
 
+    def collapse(self):
+        from mainapp.xm_control.fusion_run_test import preview_sample
+        self.shell.switch(1)
+        center=preview_sample(self.shell.center,self.frame)
+        center.preview.overlay = ((314,219,193,59),(0,0,783,357),.968)
+        width=center.preview.width()
+        center.collapse.click()
+        assert center.sidebar.isHidden() and center.expand.isVisible()
+        assert center.preview.width()>width
+        self.snap(9)
+        center.expand.click()
+        assert center.sidebar.isVisible() and center.tracks.position==12400
+        self.editor()
+
+    def debug(self):
+        from mainapp.script_engine import DefaultNodeExecutor, ScriptSession, compile_workflow
+        from mainapp.script_engine.services.base import RuntimeEnvironment, RecognitionOutcome, ActionOutcome
+        from mainapp.script_engine.values import ParameterPacket, PointValue
+        from mainapp.xm_control.stepping import StepGate
+        from mainapp.xm_control.fusion_run_feed import Snapshot
+        actions=[]
+        class Inert:
+            simulation_only=True
+            def recognize(self,kind,params,env,token,packet=None,*,node_id=""):
+                pt=PointValue("screen",960,690)
+                return RecognitionOutcome(True,ParameterPacket({"matched_image_center":pt}),
+                                          dict(matched_result_center=pt,score=.968))
+            def execute_action(self,kind,params,env,token,packet=None):
+                actions.append(kind)
+                return ActionOutcome(None,dict(simulated=True))
+            def release_session_inputs(self,sid):
+                pass
+        graph=deepcopy(self.base)
+        graph["nodes"][2]["params"]["长按时长"]=50
+        plan=compile_workflow(graph,self.name,str(self.path.parent))
+        runtime=ScriptSession(plan,DefaultNodeExecutor(Inert()),RuntimeEnvironment(self.name,str(self.path.parent)))
+        sid=runtime.session_id
+        gate=StepGate(graph,["3"],pause_timeout=30,plan=plan)
+        runtime.before_node=gate.before_node
+        runtime.emitter.subscribe(self.controls.observe)
+        with patch.object(self.controls.manager,"session_by_id",side_effect=lambda key:runtime if key==sid else None):
+            runtime.start()
+            try:
+                self.wait(lambda:gate.snapshot()["waiting"] or not runtime.is_active)
+                assert gate.snapshot()["waiting"]==["3"],self.controls.trace.select(self.name,sid)[0][-3:]
+                self.shell.switch(1)
+                self.shell.center.set_active(False)
+                self.shell.center.apply(Snapshot({"session_id":sid,"name":self.name}))
+                self.shell.center.nav[1][0].click()
+                p=self.shell.pages.currentWidget()
+                self.wait(lambda: p.invocation is not None)
+                assert not actions and p.params.item(0,1).text()=="960, 690"
+                assert "point" not in gate.snapshot()["entries"][0]
+                assert "variables" not in gate.snapshot()["entries"][0]
+                assert p.steps[0].isEnabled() and not p.steps[2].isEnabled()
+                self.snap(10)
+                p.search.setText("暂停")
+                assert p.log.rowCount()==1
+                p.search.clear()
+                p.tab.controls[1].click()
+                assert p.tab.index()==1
+                p.tab.controls[0].click()
+                p.pane.controls[1].click()
+                p.view.opened.emit(2)
+                self.wait(lambda: p.stack.count()==2)
+                assert set(gate.snapshot()["breakpoints"])=={"2","3"}
+                p.view.opened.emit(2)
+                p.invocation="obsolete"
+                assert not p.command("step_into") and not actions
+                self.wait(lambda: p.invocation!="obsolete")
+                p.steps[0].click()
+                self.wait(lambda:not runtime.is_active)
+                assert len(actions)==1 and gate.local_inputs("2")=={}
+                p.refresh()
+                self.wait(lambda:not p.session_data.get("active"))
+                assert not p.play.isEnabled()
+                self.shell.back()
+                old=self.shell.open("debug",sid="nonexistent")
+                self.wait(lambda: not old.job.future)
+                assert not old.session_data and not old.command("stop")
+                self.editor()
+            finally:
+                runtime.stop()
+                assert runtime.wait(3)
+
+    def performance(self):
+        from types import SimpleNamespace
+        from math import sin
+        import json
+        from PySide6.QtWidgets import QFileDialog
+        from mainapp.xm_control.fusion_run_feed import Snapshot
+        from mainapp.xm_control import performance
+        sid="perf-session"
+        def push(kind,i=0,details=None,state="RUNNING"):
+            event=SimpleNamespace(script_name=self.name,session_id=sid,kind=kind,state=state,
+                                  seq=i,t_ms=i*100,invocation_id=str(i),node_id=str(i%4+1),card_id=str(i%4+1),
+                                  timestamp=10.,message="",details=details or {})
+            self.controls.performance.observe(event)
+            self.controls.overview.observe(self.controls.trace.observe(event),self.controls.manager)
+        with patch.object(performance,"time",SimpleNamespace(monotonic=lambda:t)):
+            t=1000.
+            push("state")
+            for i in range(1,601):
+                t=1000.+i/10
+                elapsed=(50,13,4,9)[i%4]
+                push("node_finished",i,dict(node_type=("等待画面稳定","识别领取按钮","点击领取","确认弹窗")[i%4],
+                     duration_ms=elapsed+(i%7),frame_id=i,recognition_ms=14+sin(i/2)+sin(i/12)+(5 if i%90<6 else 0),
+                     capture_ms=5+sin(i/3)*.25,queue_ms=1))
+            push("state",601,state="COMPLETED")
+        self.shell.switch(1)
+        self.shell.center.set_active(False)
+        self.shell.center.apply(Snapshot({"session_id":sid,"name":self.name}))
+        self.shell.center.nav[2][0].click()
+        page=self.shell.pages.currentWidget()
+        self.wait(lambda:page.payload)
+        assert page.metrics[0].text()=="10.0 FPS" and page.metrics[2].text()=="600"
+        assert page.table.rowCount()==4 and page.table.item(0,0).text()=="等待画面稳定"
+        self.snap(11)
+        page.ranges.controls[0].click()
+        self.wait(lambda:page.payload and page.payload["status"]["window_ms"]==10000)
+        assert 100<=page.payload["status"]["retained"]<=101
+        page.freeze.click()
+        assert page.frozen and not page.ranges.isEnabled()
+        output=self.root/"临时导出.json"
+        with patch.object(QFileDialog,"getSaveFileName",return_value=(str(output),"")):
+            page.export.click()
+        obj=json.loads(output.read_text(encoding="utf-8"))
+        assert obj["status"]["session_id"]==sid and obj["report"]["total"]==4 and "start" not in obj["status"]
+        assert len(obj["trend"]["mean"]["queue_ms"])==120 and None in obj["trend"]["mean"]["queue_ms"]
+        page.freeze.click()
+        page.ranges.controls[2].click()
+        self.wait(lambda:page.payload and page.payload["status"]["window_ms"]==0)
+        page.back.click()
+        assert self.shell.page_id()=="run"
+        self.editor()
+
+    def policy(self):
+        from mainapp.script_engine import scenes
+        from mainapp.xm_control.fusion_policy import set_option
+        from mainapp.script_engine.errors import GraphCompileError
+        self.editor()
+        name="每日奖励领取 · 监护"
+        graph=sample_graph(self.path,name)
+        defs=[]
+        for k,title,rect in (("bag","背包已满",QRect(757,272,340,163)), ("tasks","任务列表",QRect(758,616,341,153))):
+            path=self.path.parent/(k+".png")
+            assert texture(self.atlas,"12-Triggers.png",rect).save(str(path))
+            defs.append(scenes.from_card(k,title,"图片",dict(识别范围="0,0,1920,1080",识别引擎="模板匹配",
+                              图片列表=[{"name":k+"-90","file_base":k,"subfolder":"单张截图","saved_path":str(path)}])))
+        for key,title in (("reward","奖励弹窗"),("network","网络提示"),("ad","活动公告")):
+            defs.append(scenes.from_card(key,title,"颜色",dict(坐标="55,10",颜色="#123456")))
+        for key,title in (("sort","整理背包任务"),("close","关闭弹窗")):
+            sub=sample_graph(self.path,title)
+            sub["settings"].update(workflow_id=key)
+            self.create(title,sub)
+        rows=[dict(trigger_id=k,name=n,enabled=i<2,scene_id=k,priority=[100,80,40][i],mode="observe")
+              for i,(k,n) in enumerate((("bag","背包已满"),("network","网络提示"),("ad","活动公告")))]
+        rows[0].update(mode="handle",handler=dict(workflow_id="sort",result="无奖励"),
+                       resume="same_scene",resume_scene_id="tasks",repeat="edge",max_runs=1)
+        watchdog=dict(enabled=True,rules=[dict(rule_id=k,response=r) for k,r in (
+                      ("repeated_action","recover"),("no_progress","pause"),("scene_stay","log"),("window_invalid","pause"))],
+                      recovery=dict(handler=dict(workflow_id="close",result="无奖励"),scene_id="reward",resume="same_scene",
+                                    resume_scene_id="tasks"))
+        graph["settings"].update(workflow_id="root_policy",scenes=defs,triggers=rows,watchdog=watchdog)
+        self.create(name,graph)
+        self.window.on_save()
+        self.controls.canvas.open(name)
+        QTest.qWait(120)
+        scene=self.window.scene
+        self.shell.switch(1)
+        self.shell.center.nav[6][0].click()
+        page=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="triggers" and not page.dirty
+        assert not page.before.image.isNull() and not page.after.image.isNull()
+        self.snap(12)
+        page.add()
+        assert not page.current()["enabled"] and len(page.rows)==4
+        page.remove()
+        page.move(2,1)
+        page.toggles[1].click()
+        page.limits["priority"].setValue(49)
+        set_option(page.fields["mode"],"stop")
+        page.commit()
+        self.shell.back()
+        setting=scene.workflow_settings["triggers"][1]
+        assert setting["priority"]==49 and setting["enabled"] and setting["mode"]=="stop"
+        self.shell.edit(False)
+        assert scene.workflow_settings["triggers"][1]["trigger_id"]=="network"
+        self.shell.edit(True)
+        assert scene.workflow_settings["triggers"][1]==setting
+        self.shell.center.nav[7][0].click()
+        page=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="watchdog" and not page.dirty
+        self.snap(13)
+        page.tabs.controls[1].click()
+        assert page.limits["attempts"].isVisible()
+        page.limits["attempts"].setValue(2)
+        try:
+            page.commit()
+            raise AssertionError("handler with effects must not be retried")
+        except (GraphCompileError,ValueError) as exc:
+            assert "不能自动重试" in str(exc),str(exc)
+        page.limits["attempts"].setValue(1)
+        page.tabs.controls[0].click()
+        page.toggles[2].click()
+        page.commit()
+        self.shell.back()
+        assert scene.workflow_settings["watchdog"]["rules"][2]["enabled"] is False
+        self.shell.edit(False)
+        assert scene.workflow_settings["watchdog"]["rules"][2].get("enabled",True)
+        p=self.shell.open("watchdog")
+        scene.workflow_settings["monitor_target"]={"title":"变化"}
+        try:
+            p.commit()
+            raise AssertionError("stale settings applied")
+        except ValueError as exc:
+            assert "变化" in str(exc)
+        scene.workflow_settings.pop("monitor_target")
+        p.cancel()
+        self.editor()
+        self.window.on_save()
+        self.controls.canvas.open(self.name)
+
+    def archive(self,name,image,end=20000,events=(),audio=False,created=None):
+        from mainapp.xm_control.history import Archive,options
+        from mainapp.xm_control.recorder import Recorder,encode
+        from mainapp.script_engine import compile_workflow
+        from mainapp.script_engine.telemetry import RunClock
+        from types import SimpleNamespace
+        from uuid import uuid4
+        from math import sin
+        from array import array
+        source=SimpleNamespace(rect=(0,0,image.width(),image.height()),dpi=96)
+        plan=compile_workflow(self.base,self.name,str(self.path.parent))
+        session=SimpleNamespace(plan=plan,clock=RunClock(),session_id=uuid4().hex)
+        opts=options([image.width(),image.height()])
+        rec=Recorder(self.controls.recordings.library,session,source,opts)
+        data,_=encode(image,source.rect,opts)
+        rec.info.update(name=name,start_ms=0,capture_start_ms=0,audio=audio)
+        if created:
+            rec.info["created_at"]=created
+        writer=Archive(rec.library,rec.info,rec.snapshot)
+        try:
+            for i in range(0,end+1,1000):
+                writer.append(dict(kind="sample",track="video",t_ms=i,frame_id=i//1000,stream_id="test",roi=list(source.rect)),data)
+            for e in events:
+                writer.append(e)
+            if audio:
+                for t in range(0,end,100):
+                    raw=array("h",(int(21000*sin(i*.16)*(sin(t/812)**4+.15)*(.58+.39*sin(t/147))) for i in range(1600))).tobytes()
+                    writer.append(dict(kind="pcm16",track="audio",t_ms=t,end_ms=t+100),raw)
+            writer.finish(end,True)
+        finally:
+            writer.close()
+        return rec
+
+    def incidents(self):
+        from mainapp.xm_control.fusion_run_feed import Snapshot
+        from mainapp.xm_control.fusion_archive import incident_context,graph_view
+        from types import SimpleNamespace
+        from uuid import uuid4
+        pic=texture(self.atlas,"14-Incidents.png",QRect(691,242,945,345))
+        ident=uuid4().hex
+        event=dict(incident_id=ident,seq=28,t_ms=8000,frame_id=8,stream_id="test",kind="watchdog.incident",track="workflow",node_id="3")
+        rec=self.archive(self.name,pic,events=[event,{**event,"track":"incident","seq":None}])
+        sid=rec.session.session_id
+        for i,(h,m,s,k,status) in enumerate(((9,12,40,"window_invalid","stopped"),(11,9,2,"no_progress","recovered"),
+                                               (14,25,18,"repeated_action","stopped"))):
+            row=dict(incident_id=ident if i==2 else uuid4().hex,session_id=sid,name=self.name,source_revision=rec.info["source_revision"],
+                     created_at=datetime.now().replace(hour=h,minute=m,second=s).timestamp(),t_ms=8000,event_seq=28,rule_id=k,
+                     rules=[k],reason="恢复验证失败，任务已停止。",action="pause",status=status,
+                     hits=[dict(rule_id=k,value=8,threshold=8,unit="次")],node_id="3",checkpoint_id="任务列表",
+                     call_stack=[],sequence=[],attempts=1,evidence="playback_available" if i==2 else "not_recording",
+                     recording_id=rec.key if i==2 else None)
+            self.controls.incidents.observe(SimpleNamespace(kind="watchdog.incident",details=row))
+        self.shell.switch(1)
+        self.shell.center.set_active(False)
+        self.shell.center.apply(Snapshot({"session_id":sid,"name":self.name}))
+        self.shell.center.nav[3][0].click()
+        p=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="incidents"
+        p.when.setCurrentIndex(1)
+        self.wait(lambda:p.play.isEnabled())
+        assert p.list.count()==3 and p.current()["incident_id"]==ident
+        assert not p.frame.image.isNull() and not p.near.isVisible()
+        assert len(graph_view(p.snapshot,"")["nodes"])==4
+        self.controls._last_notified=self.controls.incidents.changed
+        self.shell.notice.hide()
+        self.snap(14)
+        p.list.setCurrentRow(1)
+        assert not p.play.isEnabled() and p.frame.image.isNull()
+        p.toggle_search()
+        p.search.setText(ident)
+        self.wait(lambda:p.workflow.isEnabled())
+        assert len(p.rows)==1
+        for updates in (dict(session_id="z"*32),dict(source_revision="wrong")):
+            try:
+                incident_context(rec.library,dict(row,**updates))
+                raise AssertionError("wrong incident accepted")
+            except ValueError as exc:
+                assert "不一致" in str(exc)
+        assert "相邻" in incident_context(rec.library,dict(row,event_seq=900))[2]
+        self.shell.back()
+        self.editor()
+
 def run(atlas=None,output=None,only=()):
     app = QApplication([])
     for face in ("msyh.ttc","msyhbd.ttc","arial.ttf","arialbd.ttf"):
@@ -373,7 +678,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","scenes","calls"]
+            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

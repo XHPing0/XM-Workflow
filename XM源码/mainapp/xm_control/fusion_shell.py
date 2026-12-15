@@ -83,17 +83,18 @@ class TitleBar(QFrame):
         data = shell.selected_data()
         name = data.get("name") or w.active_script or ""
         paused = bool((data.get("debug") or {}).get("paused"))
+        breakpoint = (data.get("debug") or {}).get("reason") == "breakpoint" and paused
         self.shown_session = data.get("session_id")
         recording = shell.controls.recordings.button.text()
         if recording == "画面录制":
             recording = ""
         active = bool(w.active_script and shell.controls.manager.is_active(w.active_script))
         key = (shell.tab(), self.width(), name, w.isMaximized(),
-               name in w.script_dirty, bool(data.get("active")), paused, bool(data.get("debug")), recording, active)
+               name in w.script_dirty, bool(data.get("active")), paused, bool(data.get("debug")), recording, active, breakpoint)
         if key == self.state_key:
             return
         self.state_key = key
-        idx, width, name, maximized, dirty, running, paused, debug, recording, active = key
+        idx, width, name, maximized, dirty, running, paused, debug, recording, active, breakpoint = key
         compact = width < 1370
         small = width < 1120
         for k, b in enumerate(self.tabs):
@@ -133,7 +134,8 @@ class TitleBar(QFrame):
             self.pause.setEnabled(debug)
             self.pause.setIcon(icon("play" if paused else "pause", INK, 22))
             self.pause.setToolTip(("继续" if paused else "暂停") if debug else "此会话未开启调试")
-            self.state.setText('<span style="color:#10b467">●</span> ' + ("已暂停" if paused else "运行中"))
+            state = "断点暂停" if breakpoint else "已暂停" if paused else "运行中"
+            self.state.setText('<span style="color:%s">●</span> %s' % ("#f6a208" if paused else "#10b467", state))
             x -= 106 if compact else 122
             self.state.setGeometry(x, 10, 108, 42)
         else:

@@ -23,4 +23,23 @@ def create(shell, page, **kwargs):
     if page == "subflows":
         from .fusion_calls import CallPage
         return CallPage(shell, **kwargs), 0
+    if page == "debug":
+        from .fusion_debug import DebugPage
+        return DebugPage(shell, **kwargs), 1
+    if page == "performance":
+        from .fusion_stats import Stats
+        return Stats(shell, **kwargs), 1
+    if page in ("triggers","watchdog"):
+        try:
+            if page=="triggers":
+                from .fusion_triggers import TriggerPage
+                return TriggerPage(shell), shell.tab()
+            from .fusion_watchdog import WatchPage
+            return WatchPage(shell), shell.tab()
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            shell.message(str(exc))
+            return None, shell.tab()
+    if page == "incidents":
+        from .fusion_incidents import IncidentsPage
+        return IncidentsPage(shell, **kwargs), 1
     raise ValueError(f"未知工作区 {page}")

@@ -500,7 +500,11 @@ class ScriptSession:
             if self.control:
                 self.control.boundary(self,node,token,begin=True)
             if self.before_node is not None:
-                self.before_node(node, token)
+                hook = self.before_node
+                if getattr(hook, "accepts_activation", False):
+                    hook(node, token, context)
+                else:
+                    hook(node, token)
             if self.control:
                 self.control.boundary(self,node,token)
                 context = context.refreshed(self.control.epoch)

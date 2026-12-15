@@ -241,16 +241,25 @@ def install(controls):
             edit_bindings(window)
         except ValueError as exc:
             QMessageBox.warning(window,"变量映射",str(exc))
-    menu.addAction("运行中心…").triggered.connect(controls.show_center)
-    menu.addAction("运行性能…").triggered.connect(lambda: controls.show_performance())
+    def workspace(page, fallback):
+        shell=getattr(window,"fusion",None)
+        if shell:
+            if page=="run":
+                shell.switch(1)
+            else:
+                shell.open(page)
+        else:
+            fallback()
+    menu.addAction("运行中心…").triggered.connect(lambda:workspace("run",controls.show_center))
+    menu.addAction("运行性能…").triggered.connect(lambda:workspace("performance",controls.show_performance))
     menu.addAction("调用栈、进度与导出").triggered.connect(lambda: open_calls(controls))
     menu.addAction("卡片变量映射").triggered.connect(bindings)
     from .trigger_panel import edit_rules
-    menu.addAction("全局触发器…").triggered.connect(lambda:edit_rules(controls))
+    menu.addAction("全局触发器…").triggered.connect(lambda:workspace("triggers",lambda:edit_rules(controls)))
     from .watchdog_panel import edit,open_incidents
-    menu.addAction("运行监护器…").triggered.connect(lambda:edit(controls))
+    menu.addAction("运行监护器…").triggered.connect(lambda:workspace("watchdog",lambda:edit(controls)))
     controls.incident_action = menu.addAction("异常记录与回放…")
-    controls.incident_action.triggered.connect(lambda:open_incidents(controls))
+    controls.incident_action.triggered.connect(lambda:workspace("incidents",lambda:open_incidents(controls)))
     window.status.addPermanentWidget(tool)
     controls.task_button = tool
     controls.task_menu = menu

@@ -405,6 +405,12 @@ class Board(QWidget):
     def divider(self, parent, x, y, w, h=1):
         return self.area(rule(parent), x, y, w, h)
 
+    def breadcrumb(self,title,glyph,origin="运行中心",back=None):
+        self.back=self.action(self,origin,back or self.shell.back,22,18,148,52,"left","plain",21,size=26)
+        self.divider(self,191,30,1,29)
+        self.area(label_icon(self,glyph,INK,32),226,23,38,42)
+        return self.title(self,title,278,14,530,60,29)
+
     def heading(self, title, width=500, *, back=True, y=12):
         if back:
             self.back = self.action(self, "", self.shell.back, 15, y+3, 50, 46, "back",

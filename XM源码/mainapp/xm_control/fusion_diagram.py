@@ -177,7 +177,9 @@ class Diagram(QWidget):
             p.setRenderHints(QPainter.Antialiasing|QPainter.SmoothPixmapTransform)
             expanded = self.mode == "detail"
             base=min(self.width()/1672,self.height()/875) if expanded else min(self.width()/438,self.height()/300)
-            step = max(12,round((21 if expanded else 16)*base))
+            if self.mode=="debug":
+                base=min(self.width()/760,self.height()/373)
+            step = max(12,round((21 if expanded else 14 if self.mode=="debug" else 16)*base))
             p.setPen(Qt.NoPen)
             p.setBrush(QColor("#f6f7fb"))
             p.drawRoundedRect(self.rect(),12,12)
@@ -194,6 +196,8 @@ class Diagram(QWidget):
                     continue
                 ra,rb=self.boxes[a],self.boxes[b]
                 dy = .68 if port=="负则" else .34 if port=="正则" else .5
+                if self.mode=="debug" and self.nodes[a].get("type")=="图片":
+                    dy=.72 if port=="负则" else .36
                 u = QPointF(ra.right(),ra.top()+dy*ra.height())
                 v = QPointF(rb.left(),rb.center().y())
                 curve = QPainterPath(u)
@@ -298,3 +302,99 @@ class Diagram(QWidget):
                 center = origin.get("params",{}).get("传出结果图片中心位置")
                 source = "匹配中心" if center else "传入坐标"
                 self.write(p,box(130,116,278,45),"目标    "+(source if params.get("使用传入参数") else str(params.get("移动坐标",""))),23*s,False,MUTED)
+
+class DebugDiagram(Diagram):
+    """Keep the paused graph separate from the live editable scene."""
+    def __init__(self, parent, root):
+        super().__init__(parent, root, "debug")
+        self.breakpoints = set()
+        self.visited = set()
+
+    def layout_boxes(self):
+        if not self.nodes:
+            return {}
+        width, height = self.width(), self.height()
+        s = min(width/1140, height/560)
+        def size(kind):
+            return {"图片":(326,196),"启停":(149,68),"返回":(222,88)}.get(kind, (250,90))
+        def coord(n, axis):
+            try:
+                return max(-1e7,min(1e7,float(n.get(axis, 0))))
+            except (ValueError, TypeError):
+                return 0
+        cards = {}
+        for key,n in self.nodes.items():
+            w,h = size(n.get("type"))
+            cards[key] = QRectF(coord(n,"x")*.76, coord(n,"y")*.675, w,h)
+        bounds = next(iter(cards.values()))
+        for r in cards.values():
+            bounds = bounds.united(r)
+        unit = min(s, (width-90*s)/bounds.width(), (height-125*s)/bounds.height())*self.zoom
+        center = QPointF(width*.53,height*.54)
+        boxes = {}
+        for key,r in cards.items():
+            box = QRectF(0,0,r.width()*unit,r.height()*unit)
+            box.moveCenter((r.center()-bounds.center())*unit+center+self.pan)
+            boxes[key] = box
+        return boxes
+
+    def card(self,p,key,r):
+        node = self.nodes[key]
+        kind = node.get("type","")
+        focus, stopped = key == self.focus, key in self.breakpoints
+        photo, start = kind=="图片", kind=="启停"
+        s = r.height()/(196 if photo else 68 if start else 88 if kind=="返回" else 90)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(33,50,77,11))
+        p.drawRoundedRect(r.translated(0,4*s),16*s,16*s)
+        p.setBrush(QColor("#fffbf6") if focus else Qt.white)
+        border = "#ec9a00" if focus else ACCENT if key in self.visited else "#c9cedc"
+        p.setPen(QPen(QColor(border),max(1,1.8*s)))
+        p.drawRoundedRect(r,16*s,16*s)
+        if stopped:
+            p.setPen(QPen(Qt.white, max(1,2*s)))
+            p.setBrush(QColor("#fc4656"))
+            p.drawEllipse(r.topRight()+QPointF(-5,4)*s,7*s,7*s)
+        if s<.22:
+            return
+        def box(x,y,w,h):
+            return QRectF(r.x()+x*s,r.y()+y*s,w*s,h*s)
+        side=box(16,12,42,40) if photo else box(16,14,39,39) if start else box(20,18,52,51)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#e7f7eb" if start else "#e8eaf2" if kind=="返回" else TINT))
+        p.drawRoundedRect(side,12*s,12*s)
+        inset=side.width()*.21
+        tint = GREEN if start else INK if kind=="返回" else ACCENT
+        icon(CARD_ICONS.get(kind,"box"),tint,max(18,round(32*s))).paint(
+            p,side.adjusted(inset,inset,-inset,-inset).toRect())
+        params = node.get("params") or {}
+        if start:
+            self.write(p,box(70,11,75,46),node_title(node),22*s,True)
+        elif photo:
+            self.write(p,box(72,9,185,43),node_title(node),21*s,True)
+            self.write(p,box(260,9,60,43),number(node),19*s,False,MUTED)
+            if key not in self.pixmaps:
+                self.pixmaps[key] = picture(self.root,node)
+            pix=self.pixmaps[key]
+            dest = box(24,64,211,84)
+            if not pix.isNull():
+                p.save()
+                clip=QPainterPath()
+                clip.addRoundedRect(dest,6*s,6*s)
+                p.setClipPath(clip)
+                p.drawPixmap(dest,pix,QRectF(pix.rect()))
+                p.restore()
+            else:
+                self.write(p,dest,"无模板预览",17*s,ink=MUTED,center=True)
+            for label, y in (("命中",53),("未命中",123)):
+                self.write(p,box(244,y,60,35),label,17*s,center=True)
+            items = params.get("图片列表") or []
+            value = str(items[0].get("name","")).rpartition("-")[2] if items and isinstance(items[0],dict) else ""
+            desc = "相似度 "+value+"%" if value.isdecimal() and len(value)<=3 else str(params.get("识别引擎") or "")
+            self.write(p,box(27,153,277,35),desc,19*s)
+        else:
+            self.write(p,box(90,11,123 if kind=="返回" else 104,38),node_title(node),21*s,True)
+            if kind!="返回":
+                self.write(p,box(196,11,50,38),number(node),18*s,False,MUTED)
+            desc = params.get("result") or (str(params.get("按键",""))+str(params.get("执行方式",""))) or kind
+            self.write(p,box(90,45,130,32),desc,18*s,False,MUTED)

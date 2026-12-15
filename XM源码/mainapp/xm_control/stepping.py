@@ -1,6 +1,6 @@
 """Session-local cooperative breakpoints. No Qt calls on the engine worker threads."""
 from threading import Condition
-from time import monotonic
+from time import monotonic, perf_counter_ns
 
 from mainapp.script_engine.cancellation import CancelledError
 
@@ -13,6 +13,7 @@ class StepGate:
             for path,child in traverse(plan):
                 self.eligible.update(path+"/"+k for k,n in child.nodes.items() if n.node_type not in ("启停","中转"))
         self.entries = []
+        self._local = {}
         self.bypass = ""
         self.reason = ""
         self.condition = Condition()
@@ -29,7 +30,31 @@ class StepGate:
             raise ValueError("断点需要流程线上可执行的卡片，不能使用启停、中转或不存在的节点。")
         return keys
 
-    def before_node(self, node, token):
+    def local_inputs(self, ident):
+        """For the local debugger only. Never include values in trace or MCP snapshots."""
+        with self.condition:
+            return dict(self._local.get(ident, {}))
+
+    @staticmethod
+    def _inspect(context, node, activation):
+        if activation is None or context is None:
+            return {}
+        origin = getattr(getattr(context, "clock", None), "start", None)
+        data = {"t_ms":(perf_counter_ns()-origin)/1e6} if origin is not None else {}
+        # Never ask the runtime to resolve a parameter. That may execute a card.
+        if activation.input_epoch == getattr(context.control, "epoch", activation.input_epoch):
+            sources = context.plan.data_in.get((node.node_id, "参数"), ())
+            packet = activation.get_packet(*sources[0]) if len(sources) == 1 else None
+            points = packet.points() if packet else ()
+            if len(points) == 1:
+                pt = points[0][1]
+                data["point"] = (pt.x, pt.y)
+        data["variables"] = tuple((str(k)[:100], str(v)[:160])
+                                  for k,v in activation.variables.items()
+                                  if type(v) in (int, float, bool, str))[:100]
+        return data
+
+    def before_node(self, node, token, activation=None):
         from mainapp.script_engine import telemetry
         scope = telemetry.active.get()
         context = getattr(scope,"session",None)
@@ -44,6 +69,7 @@ class StepGate:
                 return
             entry = dict(node_id=key,invocation_id=ident,call_id=getattr(context,"call_id",""),
                          call_stack=list(getattr(context,"call_stack",())),name=getattr(getattr(context,"plan",None),"script_name",""))
+            self._local[ident] = self._inspect(context, node, activation)
             self.waiting.append(key)
             self.entries.append(entry)
             deadline = monotonic()+self.pause_timeout
@@ -58,16 +84,23 @@ class StepGate:
                 if self.permit==ident:
                     self.permit = None
             finally:
+                self._local.pop(ident, None)
                 self.waiting.remove(key)
                 self.entries.remove(entry)
                 if self.permit==ident:
                     self.permit = None
+
+    before_node.accepts_activation = True
 
     def snapshot(self):
         with self.condition:
             return {"paused": self.paused, "waiting": list(self.waiting), "expired": self.expired,
                     "breakpoints": sorted(self.breakpoints), "pause_timeout_s": self.pause_timeout,
                     "entries":list(self.entries),"reason":self.reason if self.paused else ""}
+
+    def toggle_point(self, key):
+        with self.condition:
+            return self.control("breakpoints", self.breakpoints ^ {str(key)})
 
     def control(self, action, node_ids=(), invocation_id=None):
         with self.condition:

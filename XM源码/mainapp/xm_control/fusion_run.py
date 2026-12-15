@@ -297,6 +297,9 @@ class FusionRun(QWidget):
         shadow(self.sidebar, 14, 3)
         self.heading = label(self.sidebar,"运行中心")
         self.collapse = button(self.sidebar,"",self.toggle,"chevrons-left","收起或展开导航")
+        self.expand = button(self,"",self.toggle,"panel-left-open","展开导航 (Ctrl+B)")
+        self.expand.setShortcut("Ctrl+B")
+        self.collapse.setShortcut("Ctrl+B")
         self.nav = []
         for name, glyph, callback in (
                 ("运行概览","layout-grid",self.sessions),("实时调试","bug",self.debug),
@@ -377,12 +380,15 @@ class FusionRun(QWidget):
     def layout_items(self):
         w,h = self.width(),self.height()
         s = max(.64,min(1.15,w/1672,h/875))
-        condensed = self.collapsed or w<980
+        condensed = w<980
         sw = (72 if condensed else 248)*s
         th = 356/875*h
-        main = sw+22*s
+        main = 11*s if self.collapsed else sw+22*s
+        self.sidebar.setVisible(not self.collapsed)
+        self.expand.setVisible(self.collapsed)
+        self.expand.raise_()
         ww = w-main-11*s
-        right = min(430*s,ww*.37)
+        right = min((452 if self.collapsed else 430)*s,ww*.37)
         ph = h-th-87*s
         self.sidebar.setGeometry(round(10*s),round(15*s),round(sw),round(h-28*s))
         sh = self.sidebar.height()
@@ -435,7 +441,9 @@ class FusionRun(QWidget):
         self.dividers[-1].setGeometry(round(main+125*s),round(fy+8*s),1,round(22*s))
         place(self.dot,main+16*s,fy+14*s,13*s,13*s,18,False,s)
         place(self.drops,main+154*s,fy,116*s,39*s,18,False,s)
-        place(self.message,main+270*s,fy,ww-452*s,39*s,16,False,s)
+        extra = 52*s if self.collapsed else 0
+        place(self.expand,main+258*s,fy,48*s,39*s,18,False,s)
+        place(self.message,main+270*s+extra,fy,ww-452*s-extra,39*s,16,False,s)
         place(self.mcp,w-163*s,fy,151*s,39*s,18,False,s,16)
 
     def notify(self, text):
@@ -449,7 +457,8 @@ class FusionRun(QWidget):
         recording = self.controls.recordings.active
         if recording and not recording.session.plan:
             menu.addAction("本地示范",partial(self.pin,recording.session.session_id))
-        menu.addAction("运行详情与单步控制",self.debug)
+        menu.addAction("实时调试与单步控制",self.debug)
+        menu.addAction("会话详情与进度", self.native_detail)
         menu.addAction("画面录制设置",self.settings)
         if self.controls.overview.available():
             menu.addSeparator()
@@ -459,7 +468,8 @@ class FusionRun(QWidget):
                                partial(self.pin,sid))
             a.setCheckable(True)
             a.setChecked(sid==self.data.get("session_id"))
-        menu.exec(self.nav[0][0].mapToGlobal(self.nav[0][0].rect().bottomRight()))
+        origin = self.preview.badge if self.collapsed or self.sender() is self.preview.badge else self.nav[0][0]
+        menu.exec(origin.mapToGlobal(origin.rect().bottomLeft()))
 
     def pin(self,sid):
         self.follow_name = ""
@@ -478,6 +488,12 @@ class FusionRun(QWidget):
         self.refresh()
 
     def debug(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("debug", sid=self.data.get("session_id") or "")
+        self.native_detail()
+
+    def native_detail(self):
         # The native console also retains per-instance controls and progress.
         self.controls.show_center()
         center = self.controls.center
@@ -491,14 +507,23 @@ class FusionRun(QWidget):
         self.controls.recordings.show_history(self.data.get("session_id") or "")
 
     def incidents(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("incidents", sid=self.data.get("session_id") or "")
         from .watchdog_panel import open_incidents
         open_incidents(self.controls,self.data.get("session_id") or "")
 
     def watch(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("watchdog")
         from .watchdog_panel import edit
         edit(self.controls)
 
     def triggers(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("triggers")
         from .trigger_panel import edit_rules
         edit_rules(self.controls)
 
@@ -520,6 +545,9 @@ class FusionRun(QWidget):
         panel.demo.setChecked(True)
 
     def performance(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("performance", sid=self.data.get("session_id") or "")
         sid = self.data.get("session_id")
         try:
             self.controls.show_performance(sid if sid and self.data.get("statistics_enabled") else "")
