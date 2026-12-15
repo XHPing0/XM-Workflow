@@ -316,6 +316,41 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(first["saved"])
                 self.assertFalse((await call("get_canvas"))["dirty"])
 
+    async def test_fusion_status(self):
+        """Actual stdio and Qt local channels, not a synthetic status object."""
+        from xm_mcp.toolset import VERSION
+        with patch.dict(os.environ,{"XM_TEST_FUSION":"1"}),window() as (folder,root):
+            async with library_session(root) as client:
+                async def status():
+                    result=await client.call_tool("xm_editor_status",{})
+                    self.assertFalse(result.isError,result.content)
+                    return result.structuredContent
+                first=await status()
+                self.assertEqual(first["version"],VERSION)
+                self.assertEqual(first["workspace"],{"page":"editor","module":"editor","pending_edits":False})
+                await flag(folder,"fusion_run")
+                run=(await status())["workspace"]
+                self.assertEqual(run["module"],"run")
+                self.assertIn("position_ms",run)
+                self.assertFalse(run["navigation_collapsed"])
+                await flag(folder,"fusion_fold")
+                self.assertTrue((await status())["workspace"]["navigation_collapsed"])
+                await flag(folder,"fusion_tools")
+                await flag(folder,"fusion_prefs")
+                await flag(folder,"fusion_draft")
+                prefs=await status()
+                self.assertEqual(prefs["workspace"],{"page":"tools","module":"settings","section":"mcp","pending_edits":True})
+                self.assertFalse(prefs["external_actions"])
+                self.assertFalse(prefs["vision"]["enabled"])
+                await flag(folder,"fusion_disconnect")
+                paused=await status()
+                self.assertIsNone(paused["workspace"])
+                self.assertIsNone(paused["canvas"])
+                self.assertFalse(paused["enabled"])
+                await flag(folder,"fusion_disconnect")
+                self.assertTrue((await status())["enabled"])
+                self.assertFalse((folder/"unexpected_input").exists())
+
     async def test_offline(self):
         with tempfile.TemporaryDirectory() as folder:
             async with library_session(folder) as client:

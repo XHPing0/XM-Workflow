@@ -5,9 +5,19 @@ from unittest.mock import patch
 import sys
 
 BASE = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(BASE / "XM源码"), str(BASE / "portable"), str(BASE)]
+BUNDLED = os.environ.get("XM_UI_TEST_INSTALLED") == "1"
+if BUNDLED:
+    # The shipped interpreter supplies mainapp, QML, assets and startup_test.
+    # Only the test fixture comes from the checkout. Never fall back to source for a missing app file.
+    from importlib.util import module_from_spec, spec_from_file_location
+    runtime = Path(sys.executable).resolve().parent
+    assert (runtime/"xm_app.py").is_file()
+    sys.path.insert(0, str(runtime))
+    sys.path.append(str(BASE))
+else:
+    sys.path[:0] = [str(BASE / "XM源码"), str(BASE / "portable"), str(BASE)]
 os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_DISABLE_DISK_CACHE="1",
-                  XM_TEST_SOURCE="1")
+                  XM_TEST_SOURCE="0" if BUNDLED else "1")
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QImage, QImageReader, QFontDatabase, QFont
 from PySide6.QtWidgets import QApplication
@@ -17,6 +27,13 @@ from mainapp import ui
 from mainapp.xm_control import documents
 from mainapp.xm_control.fusion_shell import FusionShell
 from mainapp.qml_canvas.fusion_graph import sample_graph, position_sample
+if BUNDLED:
+    assert Path(ui.__file__).resolve().is_relative_to(runtime)
+    spec = spec_from_file_location("mainapp.xm_control.fusion_run_test",
+                                   BASE/"XM源码/mainapp/xm_control/fusion_run_test.py")
+    fixtures = module_from_spec(spec)
+    sys.modules[spec.name] = fixtures
+    spec.loader.exec_module(fixtures)
 from mainapp.xm_control.fusion_run_test import preview_sample
 
 
@@ -35,7 +52,7 @@ def texture(source, filename, rect):
 
 def run(source=None, output=None):
     app = QApplication([])
-    for face in ("msyh.ttc", "msyhbd.ttc", "arial.ttf", "arialbd.ttf"):
+    for face in ("msyh.ttc", "msyhbd.ttc", "arial.ttf", "arialbd.ttf", "seguisym.ttf"):
         QFontDatabase.addApplicationFont("C:/Windows/Fonts/" + face)
     app.setFont(QFont("Microsoft YaHei", 10))
     errors = []

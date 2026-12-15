@@ -91,6 +91,10 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
             self.assertIn("白盒优先", catalog.structuredContent["guide"][0])
+            self.assertEqual(catalog.structuredContent["mcpVersion"],VERSION)
+            for term in ("工作区","时间轴","权限"):
+                page=await client.call_tool("xm_catalog",{"query":term})
+                self.assertIn("workflow-format",{r["name"] for r in page.structuredContent["rules"]})
             center = await client.call_tool("xm_catalog", {"query":"运行中心"})
             self.assertIn("workflow-format", {r["name"] for r in center.structuredContent["rules"]})
             self.assertIn("白盒优先", catalog.structuredContent["guide"][0])

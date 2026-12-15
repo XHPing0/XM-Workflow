@@ -13,8 +13,8 @@
     ".xm_analysis/decoded/mainapp/ui.py:8330",
     ".xm_analysis/decoded/mainapp/ui.py:8369",
     ".xm_analysis/decoded/mainapp/ui.py:12029",
-    "XM源码/mainapp/ui.py:8060",
-    "XM源码/mainapp/ui.py:8181",
+    "XM源码/mainapp/ui.py:8062",
+    "XM源码/mainapp/ui.py:8183",
     ".xm_analysis/decoded/mainapp/group_frame.py:1666",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:38",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
@@ -81,6 +81,7 @@
     {
       "title": "运行中心",
       "items": [
+        "融合界面通过 xm_editor_status 的 workspace 只读报告所在工作区、模块、是否有待应用修改和运行中心回看位置。回看时间轴不改变执行位置。观察、外部操作、录制与历史授权分别由用户在本机控制。",
         "使用 xm_run_overview 查询会话列表、当前卡片、进度、统计、触发状态和异常摘要。先核对 name、session_id 和 revision，再按同一个运行编号查询。运行中心保留最近 12 个会话，重启后请查本地异常和录制。",
         "执行中的 nodes 和停在断点前的 debug.entries 分开记录。调试并发卡片要核对 invocation_id。旧记录无权停止同名新任务，needs_user 时须人工接管。",
         "节点路径 8/12 在根画布定位调用卡 8。版本不符时查看旧录制。仅有相邻画面不能确认识别命中，读取画面、字幕、详细上下文和导出仍需相应授权。"

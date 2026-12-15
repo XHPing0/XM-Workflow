@@ -411,6 +411,25 @@ class FusionShell(QWidget):
             self.message("暂无可重做的操作" if redo else "暂无可撤销的操作")
         self.refresh()
 
+    def status(self):
+        """Read-only navigation context. Never include draft fields, recording IDs or media."""
+        module = self.page_id()
+        workspace = {
+            "page": ("editor","run","tools")[self.tab()],
+            "module": module,
+            "pending_edits": any(bool(getattr(w,"dirty",False) or getattr(w,"changes",False))
+                                 for _,_,w in self.stack),
+        }
+        if module == "run":
+            workspace.update(session_id=(self.center.data or {}).get("session_id"),
+                             following_live=self.center.live, position_ms=self.center.tracks.position,
+                             navigation_collapsed=self.center.collapsed)
+        elif module == "settings":
+            workspace["section"] = self.pages.currentWidget().active
+        elif self.selected_data():
+            workspace["session_id"] = self.selected_data().get("session_id")
+        return workspace
+
     def selected_data(self):
         if self.stack:
             return getattr(self.stack[-1][-1], "session_data", {}) or {}

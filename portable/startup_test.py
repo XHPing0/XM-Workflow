@@ -144,8 +144,25 @@ def verify(app, window_class) -> str:
             shell.bar.tabs[2].click()
             _require(shell.tools.isVisible() and len(shell.tools.cards) == 6 and
                      all(not card.art.isNull() for card in shell.tools.cards.values()), "工具箱或插图未加载")
+            from mainapp import ui
+            from mainapp.xm_control import fusion_dialogs
+            assets = Path(fusion_dialogs.__file__).with_name("assets")
+            from PySide6.QtGui import QImageReader
+            for name in ("ui-check","ui-down","ui-up"):
+                _require(QImageReader(str(assets/(name+".svg"))).canRead(), f"缺少 {name} 图标")
+            _require(set(ui.NODE_SPECS) <= shell.editor.library.cards.keys(),"卡片库缺少入口")
+            shell.tools.launch("mcp")
+            app.processEvents()
+            _require(controls.status()["workspace"].get("section")=="mcp", "未打开权限设置")
+            _require(not shell.pages.currentWidget().live["external"].isChecked(),"外部操作必须默认关闭")
+            shell.back()
+            _require(shell.page_id()=="tools","返回工具箱失败")
             shell.bar.tabs[0].click()
             _check_document(window, root)
+            shell.open("library")
+            app.processEvents()
+            _require(shell.page_id()=="library","工作流列表未加载")
+            shell.back()
             _require(not controls.status()["vision"]["enabled"] and not controls.status()["external_actions"],
                      "窗口观察和外部动作应默认关闭")
             _require(controls.status()["canvas"]["nodes"] == 2, "MCP 未能读取画布")
@@ -159,6 +176,9 @@ def verify(app, window_class) -> str:
             _require(shell.center.isVisible() and shell.center.data.get("state") == "COMPLETED",
                      "集成运行中心未收到完成事件")
             _require(controls.status()["workspace"]["page"] == "run", "MCP 工作区未同步")
+            shell.center.collapse.click()
+            _require(controls.status()["workspace"]["navigation_collapsed"],"运行中心侧栏无法折叠")
+            shell.center.expand.click()
             controls.show_center()
             center = controls.center
             center.render(controls.overview.read(controls))
@@ -184,4 +204,4 @@ def verify(app, window_class) -> str:
         QTimer.singleShot(10, window.close)
         _require(app.exec() == 0 and not window.isVisible(), "主窗口未正常退出")
         watchdog.stop()
-    return f"XM v{app.applicationVersion()} 编排、运行中心、工具箱和 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。"
+    return f"XM v{app.applicationVersion()} 编排、运行中心、工具箱、MCP 权限与 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。"

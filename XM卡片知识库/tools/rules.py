@@ -445,6 +445,7 @@ def workflow_format():
                     "响应为 log、pause、stop 或 recover。监看窗口需 watch_window 和本次运行观察授权。恢复需 recovery.handler.workflow_id、scene_id、resume_scene_id、resume 和可选 checkpoint_id。attempts、max_runs、timeout_ms 与 cooldown_ms 限制尝试。仅在新帧验证后恢复。结果未确认或目标失效时保留事故，交由用户处理。",
                     "通过 xm_watchdog_status 查询计数和预算，xm_list_incidents 查询事故，xm_diagnose_workflow 按 incident_id 只读诊断。xm_scenario(20) 返回默认关闭的示例，模拟副本可启用并传入 watchdog_events。"),
             section("运行中心",
+                    "融合界面通过 xm_editor_status 的 workspace 只读报告所在工作区、模块、是否有待应用修改和运行中心回看位置。回看时间轴不改变执行位置。观察、外部操作、录制与历史授权分别由用户在本机控制。",
                     "使用 xm_run_overview 查询会话列表、当前卡片、进度、统计、触发状态和异常摘要。先核对 name、session_id 和 revision，再按同一个运行编号查询。运行中心保留最近 12 个会话，重启后请查本地异常和录制。",
                     "执行中的 nodes 和停在断点前的 debug.entries 分开记录。调试并发卡片要核对 invocation_id。旧记录无权停止同名新任务，needs_user 时须人工接管。",
                     "节点路径 8/12 在根画布定位调用卡 8。版本不符时查看旧录制。仅有相邻画面不能确认识别命中，读取画面、字幕、详细上下文和导出仍需相应授权。"),

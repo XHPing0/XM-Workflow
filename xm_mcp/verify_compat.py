@@ -18,6 +18,7 @@ from xm_mcp.test_stdio import session,example
 from xm_mcp.toolset import VERSION,TOOL_NAMES
 
 BASELINE = "b472bfdf4126296b2ac4175a2b4aa947ba28d289"
+PRE_FUSION = "b323eb9b8012f71e874e347f77ba81e78bf582f1"
 PRE_INTEGRATION = "ed6aa45a2ce40d01c87d462553b9513341abc1ed"
 
 
@@ -88,7 +89,7 @@ async def check_live_versions(recent, runtime, expected):
             assert sid and result["debug"]["waiting"] == ["2"]
             active = await call(current, "xm_run_status", name=name)
             assert active["session_id"] == sid and active["active"]
-            if expected == VERSION:
+            if expected != "2.14.0":
                 view = await call(current, "xm_run_overview", session_id=sid)
                 assert view["revision"] == created["revision"] and view["debug"]["waiting"] == ["2"]
             else:
@@ -107,8 +108,8 @@ async def check_live_versions(recent, runtime, expected):
                 await asyncio.sleep(.025)
             assert state["state"] == "STOPPED" and state["session_id"] == sid
             assert source.read_bytes() == original and not (folder/"unexpected_input").exists()
-            print("editor", expected, "MCP v2.14 and v3.0 create/open/pause/read/stop OK",
-                  "overview" if expected == VERSION else "version mismatch reported", flush=True)
+            print("editor", expected, "old and current MCP create/open/pause/read/stop OK",
+                  "overview" if expected != "2.14.0" else "version mismatch reported", flush=True)
 
 
 async def verify(folder):
@@ -118,6 +119,11 @@ async def verify(folder):
     unpack(snapshot, BASELINE)
     recent = folder/"整合前"
     unpack(recent, PRE_INTEGRATION)
+    prior=folder/"融合前"
+    unpack(prior,PRE_FUSION)
+    async with connect(prior,library) as last:
+        pre_fusion=await schemas(last)
+        assert len(pre_fusion)==62
     async with connect(recent, library) as last:
         pre_integration = await schemas(last)
         assert len(pre_integration) == 61
@@ -187,6 +193,8 @@ for name,graph in json.load(sys.stdin).items():
     async with connect(ROOT,library) as current:
         updated = await schemas(current)
         assert len(previous)==43 and set(updated)==TOOL_NAMES
+        assert updated==pre_fusion,"v3.0.0 MCP input schema changed"
+        print("v3.0.0 ->",VERSION,"all 62 input schemas unchanged",flush=True)
         schemas_checked = verify_fields(previous,updated)
         old_count = verify_fields(pre_integration, updated)
         assert all(updated[name] == schema for name, schema in pre_integration.items())
@@ -256,9 +264,12 @@ for name,graph in json.load(sys.stdin).items():
             assert old_bytes==src.read_bytes()
         assert all(path.read_bytes()==data for path,data in originals.items())
         print(len(variants)+1,"old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.")
-    for variable, expected in (("XM_TEST_RUNTIME", VERSION), ("XM_PREVIOUS_RUNTIME", "2.14.0")):
+    for variable, expected in (("XM_TEST_RUNTIME", VERSION), ("XM_PREVIOUS_RUNTIME", "2.14.0"),
+                               ("XM_PRE_FUSION_RUNTIME","3.0.0")):
         if os.environ.get(variable):
             await check_live_versions(recent, os.environ[variable], expected)
+            if expected != "2.14.0":
+                await check_live_versions(prior,os.environ[variable],expected)
 
 
 if __name__=="__main__":

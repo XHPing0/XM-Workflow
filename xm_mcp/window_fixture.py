@@ -44,6 +44,11 @@ def main(folder):
         bridge = Controls(window)
         assert bridge.root.is_relative_to(root)
         window._xm_controls = bridge
+        shell=None
+        if os.getenv("XM_TEST_FUSION")=="1":
+            from mainapp.xm_control.fusion_shell import FusionShell
+            shell=FusionShell(bridge)
+            window.resize(1280,720)
         def no_input(*args,**kwargs):
             (folder/"unexpected_input").touch()
             raise RuntimeError("隔离测试禁止发送输入")
@@ -353,7 +358,13 @@ def main(folder):
             if (folder / "watch_run").exists() and bridge.manager.is_active("临时变化"):
                 (folder / "watch_run").unlink()
                 (folder / "WAIT").touch()
-            for name, action in (("pause", lambda: bridge.enabled.setChecked(False)),
+            for name, action in (("fusion_run", lambda:shell.switch(1)),
+                                 ("fusion_fold", lambda:shell.center.toggle()),
+                                 ("fusion_tools", lambda:shell.switch(2)),
+                                 ("fusion_prefs", lambda:shell.navigate("mcp")),
+                                 ("fusion_draft", lambda:shell.pages.currentWidget().fields["点阵背景"].click()),
+                                 ("fusion_disconnect", lambda:shell.pages.currentWidget().live["enabled"].click()),
+                                 ("pause", lambda: bridge.enabled.setChecked(False)),
                                  ("resume", lambda: bridge.enabled.setChecked(True)),
                                  ("inert_actions",recording_only),
                                  ("daily_local",run_local_daily),
@@ -402,6 +413,8 @@ def main(folder):
             return app.exec()
         finally:
             timer.stop()
+            if shell:
+                shell.shutdown()
             bridge.close()
 
 

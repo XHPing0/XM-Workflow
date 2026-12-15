@@ -177,15 +177,8 @@ class Controls(QObject):
     def status(self):
         shell = getattr(self.window, "fusion", None)
         workspace = {"page": "classic"}
-        if shell is not None and self.enabled.isChecked():
-            page = ("editor", "run", "tools")[shell.tab()]
-            workspace = {"page": page, "module": shell.page_id()}
-            if shell.page_id() == "run":
-                workspace.update(session_id=shell.center.data.get("session_id"),
-                                 following_live=shell.center.live,
-                                 position_ms=shell.center.tracks.position)
-            elif shell.selected_data():
-                workspace.update(session_id=shell.selected_data().get("session_id"))
+        if shell is not None:
+            workspace = shell.status() if self.enabled.isChecked() else None
         return {"workspace": workspace, "connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
                 "debugging": self.execution,
                 "vision": self.vision.status(),

@@ -7,9 +7,8 @@ from copy import deepcopy
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(BASE / "XM源码"), str(BASE / "portable"), str(BASE)]
-os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_DISABLE_DISK_CACHE="1",
-                  XM_TEST_SOURCE="1")
+sys.path.append(str(BASE / "portable"))
+os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_DISABLE_DISK_CACHE="1")
 from PySide6.QtCore import Qt, QSize, QTimer, QRect, QPoint, QEvent
 from PySide6.QtGui import QFont, QFontDatabase, QImage
 from PySide6.QtTest import QTest
@@ -1027,6 +1026,10 @@ class Case:
         view.setPixmap(overlay.grab())
         view.show()
         self.snap(20,bg,small=False)
+        bg.resize(1280,720)
+        art.setGeometry(bg.rect())
+        view.move(1280-panel.width()-55-overlay._margin,80-overlay._margin)
+        self.snap("20-Floating-small",bg,small=False)
         panel.rows[self.name].start.click()
         panel.all.click()
         panel.stop.click()
@@ -1327,7 +1330,7 @@ class Case:
 
 def run(atlas=None,output=None,only=()):
     app = QApplication([])
-    for face in ("msyh.ttc","msyhbd.ttc","arial.ttf","arialbd.ttf"):
+    for face in ("msyh.ttc","msyhbd.ttc","arial.ttf","arialbd.ttf","seguisym.ttf"):
         QFontDatabase.addApplicationFont("C:/Windows/Fonts/"+face)
     app.setFont(QFont("Microsoft YaHei",10))
     errors=[]

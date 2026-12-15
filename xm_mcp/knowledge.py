@@ -75,7 +75,7 @@ def catalog(query: str = "") -> dict[str, Any]:
         cards[kind] = {k: v for k, v in meta.items() if k not in ("file", "manual", "ports")}
     rules = [{"name": r["name"], "label": r["label"], "title": r["title"]}
              for r in _rules(index) if matches(r["name"], r["label"], r["title"],
-                                              *(("运行中心", "监护", "触发器", "会话", "回放")
+                                              *(("运行中心", "监护", "触发器", "会话", "回放", "时间轴", "工作区", "权限", "工具箱", "融合界面")
                                                 if r["name"] == "workflow-format" else ()))]
     if matches(*whitebox.RULE.values(), "原生", "黑盒", "灰盒", "反向推动", "外部能力", "能力缺口"):
         rules.append(whitebox.RULE.copy())
@@ -83,6 +83,7 @@ def catalog(query: str = "") -> dict[str, Any]:
                  for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
     guide = [whitebox.GUIDE, *index["guide"],
              "全局触发器见工作流格式与示例 19。先查 xm_list_triggers，实机执行前核对目标和已启用规则。",
+             "编排前检查 xm_editor_status 的 workspace。若 pending_edits 为真，先核对待应用的本机修改。回看游标不是执行位置。",
              "运行中心用 xm_run_overview 先核对会话、版本、节点、进度与瓶颈，继续查询时固定 session_id。"
              "只根据真实保留的事件和证据判断，不能用邻近帧替代识别输入。",
              "运行监护见工作流格式与示例 20。xm_watchdog_status 查询运行预算，xm_list_incidents 列出可供诊断的事故。",

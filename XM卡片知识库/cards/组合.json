@@ -137,17 +137,17 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:10767",
+          "XM源码/mainapp/ui.py:10769",
           "XM源码/mainapp/ui.py:3366",
-          "XM源码/mainapp/ui.py:10615",
+          "XM源码/mainapp/ui.py:10617",
           "XM源码/mainapp/ui.py:1429",
           "XM源码/mainapp/ui.py:1558",
           "XM源码/mainapp/ui.py:1592",
           "XM源码/mainapp/ui.py:1705",
-          "XM源码/mainapp/ui.py:6273",
-          "XM源码/mainapp/ui.py:6419",
-          "XM源码/mainapp/ui.py:6181",
-          "XM源码/mainapp/ui.py:6343",
+          "XM源码/mainapp/ui.py:6275",
+          "XM源码/mainapp/ui.py:6421",
+          "XM源码/mainapp/ui.py:6183",
+          "XM源码/mainapp/ui.py:6345",
           "XM源码/mainapp/ui.py:1867"
         ],
         "engineRead": [
@@ -171,12 +171,12 @@
         "save": [
           "XM源码/mainapp/ui.py:1556",
           "XM源码/mainapp/ui.py:3370",
-          "XM源码/mainapp/ui.py:6269",
-          "XM源码/mainapp/ui.py:6415",
-          "XM源码/mainapp/ui.py:10614",
+          "XM源码/mainapp/ui.py:6271",
+          "XM源码/mainapp/ui.py:6417",
+          "XM源码/mainapp/ui.py:10616",
           "XM源码/mainapp/ui.py:1701",
-          "XM源码/mainapp/ui.py:6177",
-          "XM源码/mainapp/ui.py:6339"
+          "XM源码/mainapp/ui.py:6179",
+          "XM源码/mainapp/ui.py:6341"
         ],
         "engineRead": [
           {
@@ -205,13 +205,13 @@
       "evidence": {
         "save": [
           "XM源码/mainapp/ui.py:3385",
-          "XM源码/mainapp/ui.py:6271",
-          "XM源码/mainapp/ui.py:6417",
+          "XM源码/mainapp/ui.py:6273",
+          "XM源码/mainapp/ui.py:6419",
           "XM源码/mainapp/ui.py:1709",
           "XM源码/mainapp/ui.py:1819",
-          "XM源码/mainapp/ui.py:6179",
-          "XM源码/mainapp/ui.py:6341",
-          "XM源码/mainapp/ui.py:10630",
+          "XM源码/mainapp/ui.py:6181",
+          "XM源码/mainapp/ui.py:6343",
+          "XM源码/mainapp/ui.py:10632",
           "XM源码/mainapp/ui.py:1532"
         ]
       },
@@ -223,11 +223,11 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:6270",
-          "XM源码/mainapp/ui.py:6416",
+          "XM源码/mainapp/ui.py:6272",
+          "XM源码/mainapp/ui.py:6418",
           "XM源码/mainapp/ui.py:1697",
-          "XM源码/mainapp/ui.py:6178",
-          "XM源码/mainapp/ui.py:6340",
+          "XM源码/mainapp/ui.py:6180",
+          "XM源码/mainapp/ui.py:6342",
           "XM源码/mainapp/ui.py:1490"
         ]
       },
@@ -239,13 +239,13 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:6280",
-          "XM源码/mainapp/ui.py:6426",
-          "XM源码/mainapp/ui.py:6186",
-          "XM源码/mainapp/ui.py:6348",
+          "XM源码/mainapp/ui.py:6282",
+          "XM源码/mainapp/ui.py:6428",
+          "XM源码/mainapp/ui.py:6188",
+          "XM源码/mainapp/ui.py:6350",
           "XM源码/mainapp/ui.py:1522",
           "XM源码/mainapp/ui.py:1894",
-          "XM源码/mainapp/ui.py:8073"
+          "XM源码/mainapp/ui.py:8075"
         ]
       },
       "meaning": "按成员位置对齐。端口从 #1 开始编号。"
