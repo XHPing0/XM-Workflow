@@ -93,19 +93,27 @@ class EngineManager:
         progress_callback: Optional[Callable[[int, int], Any]] = None,
         *,
         before_node: Optional[Callable] = None,
+        inputs=None, hard_ms=0, prepared=None,
     ) -> Optional[ScriptSession]:
-        plan = compile_workflow(snapshot, script_name, script_dir)
+        plan = prepared or compile_workflow(snapshot,script_name,script_dir)
+        from .contracts import contract, schema, resolve
+        normalized_inputs = resolve({} if inputs is None else inputs,schema(contract(plan.settings),"inputs"),"inputs")
         start = plan.node(plan.start_node_id or "")
         if start is None:
             raise RuntimeError(_afd('OD6DY1M039zUBJP64fliox9MZuw8hkfbKzQ='))
         control = str(start.params.get(_afd('qsFe7bTEViVTiXo/'), _afd('qMpF7rv9VTtbiXgh')) or _afd('qMpF7rv9VTtbiXgh'))
         self._preload_plan(plan, progress_callback)
         if control == _afd('qNJc4aH2ViVTiXo/'):
-            self.arm_script(snapshot, script_name, script_dir, progress_callback)
+            if inputs or hard_ms:
+                raise ValueError("热键入口无法接受本次输入或会话限时，请改为直接启动")
+            self.arm_script(snapshot,script_name,script_dir,progress_callback,prepared=plan)
             return None
         session, record = self._reserve_run_slot(plan)
         try:
-            session.before_node = before_node
+            if before_node is not None:
+                session.before_node = before_node
+            session.inputs = normalized_inputs
+            session.hard_ms = hard_ms
             session.start()
         except Exception:
             self._release_slot_after_failure(record)
@@ -118,8 +126,11 @@ class EngineManager:
         script_name: str,
         script_dir: str = "",
         progress_callback: Optional[Callable[[int, int], Any]] = None,
+        *, prepared=None,
     ) -> None:
-        plan = compile_workflow(snapshot, script_name, script_dir)
+        plan = prepared or compile_workflow(snapshot, script_name, script_dir)
+        from .contracts import contract,schema,resolve
+        resolve({},schema(contract(plan.settings),"inputs"),"inputs")
         start = plan.node(plan.start_node_id or "")
         if start is None:
             raise RuntimeError(_afd('OD6DY1M039zUBJP64fliox9MZuw8hkfbKzQ='))
@@ -159,6 +170,13 @@ class EngineManager:
         service = getattr(self._services, _afd('PTSSZ1I22d+dA5zWsvJ/9QVbYg=='), None)
         preload = getattr(service, _afd('PyOUZFo51PSEAJPn'), None)
         if callable(preload):
+            if plan.children:
+                from .dependencies import traverse
+                seen = set()
+                for _, child in traverse(plan):
+                    if child.workflow_id not in seen:
+                        preload(child, progress_callback=None)
+                        seen.add(child.workflow_id)
             preload(plan, progress_callback=progress_callback)
 
     def stop_script(self, script_name: str) -> bool:
@@ -364,7 +382,15 @@ class EngineManager:
             executor = self._executor or DefaultNodeExecutor(self._services)
         emitter = EventEmitter()
         emitter.subscribe(self._on_session_event)
-        return ScriptSession(plan, executor, env, emitter, self._workers)
+        session = ScriptSession(plan,executor,env,emitter,self._workers)
+        if plan.children or plan.settings.get("contract"):
+            from mainapp.xm_control.stepping import StepGate
+            from .dependencies import traverse
+            points = [path+n.node_id for path,owner in
+                      [("",plan),*((key+"/",p) for key,p in traverse(plan))]
+                      for n in owner.nodes.values() if n.node_type not in ("启停","中转") and n.params.get("调试断点")]
+            session.before_node = StepGate(plan.snapshot,points,plan=plan).before_node
+        return session
 
     def _on_session_event(self, event: EngineEvent) -> None:
         if event.session_id:

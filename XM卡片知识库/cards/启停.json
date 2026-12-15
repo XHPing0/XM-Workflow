@@ -32,8 +32,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:602",
-    "XM源码/mainapp/script_engine/models.py:75",
+    "XM源码/mainapp/ui.py:607",
+    "XM源码/mainapp/script_engine/models.py:78",
     "XM源码/mainapp/script_engine/manager.py:102",
     "XM源码/mainapp/script_engine/hotkeys.py:229"
   ],
@@ -67,21 +67,21 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/start_stop_module.py:379"
+          "XM源码/mainapp/zujian/start_stop_module.py:384"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/start_stop_module.py:332",
+            "source": "XM源码/mainapp/zujian/start_stop_module.py:337",
             "fallback": "直接启动"
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:101",
+            "source": "XM源码/mainapp/script_engine/manager.py:104",
             "fallback": "直接启动"
           },
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:126",
+            "source": "XM源码/mainapp/script_engine/manager.py:137",
             "fallback": "直接启动"
           }
         ]
@@ -100,17 +100,17 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/start_stop_module.py:391"
+          "XM源码/mainapp/zujian/start_stop_module.py:396"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/start_stop_module.py:337",
+            "source": "XM源码/mainapp/zujian/start_stop_module.py:342",
             "fallback": "点击"
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:134",
+            "source": "XM源码/mainapp/script_engine/manager.py:145",
             "fallback": "点击"
           }
         ]
@@ -133,11 +133,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/start_stop_module.py:395"
+          "XM源码/mainapp/zujian/start_stop_module.py:400"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/start_stop_module.py:342",
+            "source": "XM源码/mainapp/zujian/start_stop_module.py:347",
             "fallback": "左键"
           }
         ],
@@ -171,11 +171,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/start_stop_module.py:400"
+          "XM源码/mainapp/zujian/start_stop_module.py:405"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/start_stop_module.py:347",
+            "source": "XM源码/mainapp/zujian/start_stop_module.py:352",
             "fallback": ""
           }
         ],
@@ -198,6 +198,11 @@
       "evidence": {
         "save": [
           "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/manager.py:391"
+          }
         ]
       },
       "engineDefault": false,
@@ -324,7 +329,10 @@
     "examples/12-循环等待与识别终止.json",
     "examples/13-条件线控制动作.json",
     "examples/14-背包先变后稳.json",
-    "examples/15-网络提示优先.json"
+    "examples/15-网络提示优先.json",
+    "examples/16-同步调用背包模块.json",
+    "examples/17-返回任务结果.json",
+    "examples/18-检查点与计数.json"
   ],
   "limitations": [
     "仅保存热键类别，未注册或监听实际热键。"

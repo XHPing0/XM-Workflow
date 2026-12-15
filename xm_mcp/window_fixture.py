@@ -40,6 +40,12 @@ def main(folder):
         bridge = Controls(window)
         assert bridge.root.is_relative_to(root)
         window._xm_controls = bridge
+        def no_input(*args,**kwargs):
+            (folder/"unexpected_input").touch()
+            raise RuntimeError("隔离测试禁止发送输入")
+        for method in ("execute_action","execute_system","play_recording"):
+            setattr(bridge.manager._services,method,no_input)
+
         def mark_on_run():
             (folder / "watch_run").touch()
 

@@ -25,6 +25,14 @@ def context(kind, params, invalid):
         return fixture, 1
 
     card = kind, params
+    if kind in ("调用","返回"):
+        from scenarios import demo_module
+        fixture = graph(name,[card],[])
+        if kind=="调用":
+            fixture["settings"] = dict(modules=[demo_module()])
+        elif params.get("result"):
+            fixture["settings"] = dict(contract=dict(results=["完成"],outputs=[dict(name="count",type="integer")]))
+        return fixture,2
     if kind=="场景":
         fixture = graph(name, [card], [])
         fixture["settings"]["scenes"] = [dict(scene_id=key,name=key,revision=1,

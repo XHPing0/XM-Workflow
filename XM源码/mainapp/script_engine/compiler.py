@@ -528,6 +528,7 @@ def compile_workflow(
     snapshot: Any,
     script_name: str,
     script_dir: str = "",
+    *, _project=None, _chain=(), _revision=""
 ) -> ExecutionPlan:
     if not isinstance(snapshot, Mapping):
         raise GraphCompileError([
@@ -728,16 +729,23 @@ def compile_workflow(
             # "脚本反应慢、识别偶尔失败"。见 tools/activation_flood_check.py。
             condition_in_map[(tgt_id, tgt_port)].append((src_id, src_port))
 
-    from .project import resolve_scenes
+    from . import dependencies
+    from .project import resolve_scenes, fingerprint
     project_settings = snapshot.get("settings",{})
     if not isinstance(project_settings, Mapping):
         project_settings = {}
         issues.append(make_issue("invalid_settings","工作流设置应是对象"))
-    scene_refs = {}
+    scene_refs, deps = {},{}
+    lineage = ()
     try:
-        scene_refs = resolve_scenes(project_settings,id_to_plan,directory)
-    except (ValueError, TypeError) as exc:
-        issues.append(make_issue("invalid_scene",str(exc)))
+        current_project,lineage = dependencies.environment(snapshot,name,directory,project_settings,_project,_chain)
+    except (ValueError,TypeError,KeyError,AttributeError) as exc:
+        issues.append(make_issue("invalid_dependency",str(exc)))
+    if lineage:
+        try:
+            scene_refs = resolve_scenes(project_settings,id_to_plan,directory,current_project)
+        except (ValueError,TypeError) as exc:
+            issues.append(make_issue("invalid_scene",str(exc)))
 
     if id_to_plan:
         for nid, plan in id_to_plan.items():
@@ -1119,6 +1127,11 @@ def compile_workflow(
                     member_port=port,
                 )
 
+    if lineage and not any(i.severity==SEVERITY_ERROR for i in issues):
+        try:
+            deps = dependencies.resolve(snapshot,id_to_plan,control_edges,project_settings,current_project,lineage)
+        except (ValueError,TypeError,KeyError,AttributeError) as exc:
+            issues.append(make_issue("invalid_dependency",str(exc)))
     error_issues = [i for i in issues if i.severity == SEVERITY_ERROR]
     if error_issues:
         raise GraphCompileError(issues)
@@ -1133,6 +1146,9 @@ def compile_workflow(
         nodes=nodes_map,
         settings=MappingProxyType(deepcopy(dict(project_settings))),
         scene_refs=MappingProxyType(scene_refs),
+        workflow_id=lineage[-1][0],revision=_revision or fingerprint(dict(snapshot)),
+        snapshot=deepcopy(dict(snapshot)),
+        **deps,
         start_node_id=start_node_id,
         control_edges=tuple(control_edges),
         data_edges=tuple(data_edges),

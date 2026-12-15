@@ -103,6 +103,12 @@ def card(name: str) -> dict[str, Any]:
                                         "confirm_frames","hold_ms","label"],
                     "branches":"场景·<branch_id>，本图省略 source_id。使用 xm_list_scenes 查公共定义。",
                     "combine":"recognizers 支持颜色、图片、OCR、YOLO。operator 支持 all、any、at_least，可逐项 negate。"}
+        if kind in ("启停","调用","返回","进度"):
+            example = scenario("16")["graph"]
+            data["subworkflow"] = {"settings.contract":example["settings"]["modules"][0]["graph"]["settings"]["contract"],
+                    "params":next(n["params"] for n in example["nodes"] if n["type"]==kind),
+                    "guide":"先用 xm_list_subworkflows 核对 ID、端口与版本。按 xm_scenario(16) 的变量映射编排。"
+                            "子图使用唯一直接启动入口，含外部动作时禁止自动重试。"}
         if kind in ("键盘", "鼠标"):
             data["ports"]["post_wait"] = {"outputs": ["出口", "超时", "采集失败"]}
         data["scenarios"] = [Path(file).stem for file in data["scenarios"]]

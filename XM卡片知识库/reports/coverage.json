@@ -1,18 +1,18 @@
 {
   "counts": {
     "rangeEvidence": 41,
-    "cards": 15,
-    "fields": 248,
-    "panelChecks": 265,
+    "cards": 18,
+    "fields": 274,
+    "panelChecks": 271,
     "rules": 8,
-    "diagnostics": 45,
-    "positiveSnippets": 30,
-    "negativeSnippets": 15,
+    "diagnostics": 46,
+    "positiveSnippets": 36,
+    "negativeSnippets": 18,
     "invalidButCompiles": 8,
-    "scenarios": 15,
-    "simulations": 28,
+    "scenarios": 18,
+    "simulations": 31,
     "additional": 19,
-    "roundtrips": 15,
+    "roundtrips": 18,
     "conflicts": 0,
     "navigationKeys": 211,
     "navigationControls": 53
@@ -39,30 +39,30 @@
       "legacyOrReadOnly": 0
     },
     "OCR": {
-      "fields": 18,
+      "fields": 19,
       "fieldStatus": {
         "已验证": 16,
-        "仅源码确认": 2
+        "仅源码确认": 3
       },
       "checks": 21,
       "enums": 5,
       "legacyOrReadOnly": 2
     },
     "图片": {
-      "fields": 32,
+      "fields": 33,
       "fieldStatus": {
         "已验证": 27,
-        "仅源码确认": 5
+        "仅源码确认": 6
       },
       "checks": 15,
       "enums": 4,
       "legacyOrReadOnly": 2
     },
     "颜色": {
-      "fields": 19,
+      "fields": 20,
       "fieldStatus": {
         "已验证": 15,
-        "仅源码确认": 4
+        "仅源码确认": 5
       },
       "checks": 10,
       "enums": 2,
@@ -79,30 +79,30 @@
       "legacyOrReadOnly": 0
     },
     "键盘": {
-      "fields": 17,
+      "fields": 18,
       "fieldStatus": {
         "已验证": 15,
-        "仅源码确认": 2
+        "仅源码确认": 3
       },
       "checks": 25,
       "enums": 5,
       "legacyOrReadOnly": 4
     },
     "鼠标": {
-      "fields": 29,
+      "fields": 30,
       "fieldStatus": {
         "已验证": 27,
-        "仅源码确认": 2
+        "仅源码确认": 3
       },
       "checks": 41,
       "enums": 7,
       "legacyOrReadOnly": 3
     },
     "延迟": {
-      "fields": 8,
+      "fields": 9,
       "fieldStatus": {
         "已验证": 7,
-        "仅源码确认": 1
+        "仅源码确认": 2
       },
       "checks": 7,
       "enums": 1,
@@ -167,6 +167,36 @@
       "checks": 4,
       "enums": 0,
       "legacyOrReadOnly": 2
+    },
+    "调用": {
+      "fields": 10,
+      "fieldStatus": {
+        "已验证": 7,
+        "仅源码确认": 3
+      },
+      "checks": 2,
+      "enums": 0,
+      "legacyOrReadOnly": 0
+    },
+    "返回": {
+      "fields": 3,
+      "fieldStatus": {
+        "已验证": 2,
+        "仅源码确认": 1
+      },
+      "checks": 1,
+      "enums": 0,
+      "legacyOrReadOnly": 0
+    },
+    "进度": {
+      "fields": 7,
+      "fieldStatus": {
+        "已验证": 4,
+        "仅源码确认": 3
+      },
+      "checks": 3,
+      "enums": 0,
+      "legacyOrReadOnly": 0
     }
   },
   "basis": "字段按卡片顶层持久化键分别计数，包含共享键。嵌套项、只读兼容项及寻路默认表另计。未承诺所有组合均在分发版实测。",
@@ -202,27 +232,32 @@
     "XM工作流编辑器/启动器/test_workflow_clipboard.py": "b87dd3b708368ec373d97a378c1846392674aa1377ff960674b7c78fea2e5da5",
     "XM工作流编辑器/启动器/time_parameters.py": "5679b097081b69f2e98aba83cc7b75c91ad43c52816ab644185af7cbb48f340d",
     "XM工作流编辑器/启动器/workflow_clipboard.py": "4f81e34a1c839a2a074cc70d5e056e0ccc5b9a20655b6286dc3321cd73ebee86",
+    "XM源码/mainapp/script_engine/call_state.py": "eef03b4f0f4519726b0dfbeadd4bb60e94c6c7192f4ac611ff797a887f518d42",
     "XM源码/mainapp/script_engine/combination.py": "d13cc006319c65f6d0a24e17f30a8453e78dadb618b6aa67135022d512c7ac7e",
-    "XM源码/mainapp/script_engine/compiler.py": "9abd7f5b28a43251488ada9f919050ecc7e498b9bc967cf4ebb84f1ed2b191c0",
-    "XM源码/mainapp/script_engine/executors/default.py": "b22cc28207e1651012cd80fedbbbc784a8a4c713879401d804fa5926a9341d06",
-    "XM源码/mainapp/script_engine/executors/scenes.py": "b9095e80b38e8b389de49095b6af0a9c903cbf2f94a493ddd0b4a8fffa6282be",
+    "XM源码/mainapp/script_engine/compiler.py": "4222f4f1b7d738ad78c8ae9cc23a11229e36fc74deead564527a0d1cba12ffde",
+    "XM源码/mainapp/script_engine/contracts.py": "089d30c970109db16489550c99c6e8af0de9f3f91d13772f21e7305af8b20f0c",
+    "XM源码/mainapp/script_engine/dependencies.py": "82eedf06942e03d610062b6c1a3d090824b218cb55741093edc81800fdd5139f",
+    "XM源码/mainapp/script_engine/executors/calls.py": "037e85b0af6b3c7c667d8fa4ca945a368ab94170c372fb6f7c16fc5113eec6ed",
+    "XM源码/mainapp/script_engine/executors/default.py": "e7fd8f61885803c922907273cfe7791db34e8393bf8b9d1806dff758e88e31f3",
+    "XM源码/mainapp/script_engine/executors/scenes.py": "3ad1d71ae5b6b8bdce30d1eed6e59cc96508b9a6a40b96e8402a4a0875d4fd51",
     "XM源码/mainapp/script_engine/executors/stability.py": "1f7bf4d3e7313a3c6057800febc71dd6fd19b4a12c4256ca129a9d398ef81dcf",
     "XM源码/mainapp/script_engine/hotkeys.py": "9359c3188b79db8e923534445d69ca8cd0216c249f4707924f5261cedffc9751",
-    "XM源码/mainapp/script_engine/manager.py": "72fa5f31db65e0e9c42dda285125a71944130ef58751ad27944235acdf440ce4",
-    "XM源码/mainapp/script_engine/models.py": "015f8332bfd9e461176c020fcbf855fcdf0f49b0a323a747f38e49a76599e9f0",
+    "XM源码/mainapp/script_engine/manager.py": "6bc906d7cbc5de9079b95bd02c04216fcfe0d935c37fcea9a50bf6703c994ce1",
+    "XM源码/mainapp/script_engine/models.py": "7259511fe31c40bd7893fb062f7d913dbadaa17375c5ed2cffe16010b21617c5",
     "XM源码/mainapp/script_engine/number_parameters.py": "2b5ab5b9d11ec7712869941e8d075a261b4e2aaff3a39002f74e718a888bde99",
-    "XM源码/mainapp/script_engine/parameters.py": "5b42a1b392ad56b0f1ce42aa2c8ff29fd69ccba2be86bc5fb9bb69316c1f63c1",
+    "XM源码/mainapp/script_engine/parameters.py": "d7aae66e3aaa22c41b62ee3387875edbcdce4a5dc12e31bbb7117e10fbdc211d",
     "XM源码/mainapp/script_engine/pathfinding_turn.py": "c84ae52fc836ebe7a87ebfc12398d24c5de346d754fc5b4dad47f7baa48874e9",
     "XM源码/mainapp/script_engine/scenes.py": "58544e791e8a7588bb342b83c099eca3b65e0040075b8e7643f7ecfa0bc0342a",
     "XM源码/mainapp/script_engine/services/input_actions.py": "dad098c75191efedbe13b9cf1e061add4bb8f0589ad55fe87c27ba048c21563d",
-    "XM源码/mainapp/script_engine/services/recognition.py": "9d518cc0757ff1e14dc774abd964386f6d0f1ac3a4920d03b3259d25758403de",
-    "XM源码/mainapp/script_engine/services/recording.py": "25977e6a740de9ee03caba1392fd4242e913f937bfd55ef2026b0eb3dc990222",
+    "XM源码/mainapp/script_engine/services/recognition.py": "ad80b760ac64c2d7c16fbfc977a03eca92a4fc7072ef116d29b7bfdd5e11fe5b",
+    "XM源码/mainapp/script_engine/services/recording.py": "364cb1ed982a3096eb3a477af53957e31542aadfa2846b4140c8e225be948d6c",
     "XM源码/mainapp/script_engine/services/system.py": "5afd16f24b873f139891a25787605098ecf53cdb324012c7fedc6fad185b0b72",
-    "XM源码/mainapp/script_engine/session.py": "f65c0d1db166e91c3f92e72a5023cc1a38bd29b78f55f492619983619f6770ee",
+    "XM源码/mainapp/script_engine/session.py": "bff56e37a18d8315bf71e5e48ef06aee962d4ee736eddd02ef2b97da9366d2b4",
     "XM源码/mainapp/script_engine/stability.py": "fe3caeb96a0d9b097886cdb2301fe3ee145259463cffd57714584a9c6154013a",
     "XM源码/mainapp/script_engine/time_parameters.py": "5679b097081b69f2e98aba83cc7b75c91ad43c52816ab644185af7cbb48f340d",
-    "XM源码/mainapp/ui.py": "193e33b4608d26d093991b04034e06703f378ada4ebb56f6b7de9b5f3b8e6147",
+    "XM源码/mainapp/ui.py": "3a5162b55ef271708e773beddc3640f2f018296bb3bf983d3dfdb94ca75be121",
     "XM源码/mainapp/zujian/breakpoint_debug.py": "16b37cb6148f61248c5a8761e01517e100fdd8a1c04fba760d41c3df9eb00687",
+    "XM源码/mainapp/zujian/calls.py": "3a15f6a6e6c3e962e787af989dbcb989889f6788f3c556a55c0ba270a2c94ade",
     "XM源码/mainapp/zujian/change_recognition.py": "cdc6a83ebed52926c93a319daf3506534bbae2dfcf806903a02d502198449d56",
     "XM源码/mainapp/zujian/color_recognition.py": "03b13acefede7d1c1b5392c607d6fa08bb7a724b2f621616eafb5b83832bee5a",
     "XM源码/mainapp/zujian/combination.py": "cac54f25a5c8a4a0a0459bc6be5d4a041b4e131f659206cc53777fc6295cabfc",
@@ -230,6 +265,7 @@
     "XM源码/mainapp/zujian/delay_interval.py": "4156f40ad80a691ed7e9e6063cb09d238691527c414b79d48acffb4700c1cb9e",
     "XM源码/mainapp/zujian/hardware_detect.py": "a72e9f454963933ca24dd4932bdb3482b07ae1f849a1c7d94c8daf9d14f81426",
     "XM源码/mainapp/zujian/image_recognition.py": "59327385652f10fd2df11a1ac560b9df084298a1db6af75fa3bd2e772d83a7b4",
+    "XM源码/mainapp/zujian/interface_editor.py": "09a666bf29cb04bd1cb74fa3c38216fc4a8f3057efd2da5322f37b2ee30b4389",
     "XM源码/mainapp/zujian/keyboard_actions.py": "4b12688bc546f10f16a9843c96ba66156cccaf4141c793b43c73076c446d40eb",
     "XM源码/mainapp/zujian/lang_table.py": "09de1029167e2a4e1d57027f1dc1fb0d0caf36c6b2c34bf648191469a8da694e",
     "XM源码/mainapp/zujian/loop_settings_dialog.py": "29310875cbfc260f06a52ebc7af0b6c5a9f3bb6fdfcad18de2e86ddd83d839f4",
@@ -243,7 +279,7 @@
     "XM源码/mainapp/zujian/scenes.py": "6fd0ea6b0eab5217bbf212d6aeba00f11664c99c3b795dd523bb8f908573c61c",
     "XM源码/mainapp/zujian/script_recording.py": "8064bc2c02635a31d74796870e37569bd3e1933989e3f77ecdb34d14b045620c",
     "XM源码/mainapp/zujian/stability.py": "35f71aa502e85def68bf5fcee061862b711e1439d83600d232852b8928f8f10e",
-    "XM源码/mainapp/zujian/start_stop_module.py": "73896d2b5171c5434656049a3acf673801bbc2b1cb2890dbb97ab263a1d6da40",
+    "XM源码/mainapp/zujian/start_stop_module.py": "95d93f06aab5ee320a14c03bd5fbcbe330dcbac7feec60ded1279e2cc7d5e3e6",
     "XM源码/mainapp/zujian/system_actions.py": "4f4fa7e37a5905312189c758e6a0bf7b0336495204f4cb0e806f91e8e5e3291f",
     "XM源码/mainapp/zujian/window_target_selector.py": "d3bdc7fa68165cf4cc63c1c45f722b00835ff29dab5483bd7c9edf95b7d6ac75",
     "XM源码/mainapp/zujian/window_target_store.py": "56061183405a264f89635a47decfa76105507ada0af3b496dba051a4ce489b2e",

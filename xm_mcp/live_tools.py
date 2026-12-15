@@ -97,22 +97,24 @@ def xm_run_status(name: str) -> dict[str, Any]:
     return call("run_status", name=name)
 
 
-def xm_run_workflow(name: str, revision: str, wait_ms: int = 0, breakpoints: list[int] | None = None,
-                    run_timeout_ms: int = 0) -> dict[str, Any]:
+def xm_run_workflow(name: str, revision: str, wait_ms: int = 0, breakpoints: list[int | str] | None = None,
+                    run_timeout_ms: int = 0,inputs: dict[str,Any] | None = None) -> dict[str, Any]:
     """仅在用户要求实际执行时启动已保存的指定版本。遵守热键模式和本机授权。
 
     wait_ms 仅观察（0 到 10000）。直接启动可设 breakpoints 节点列表和 run_timeout_ms 硬时限
-    （0 不限，最长 600000）。断点前暂停，查询 debug.waiting 后单步或继续。
+    （0 不限，最长 600000）。inputs 按入口声明填写，子流程断点如 2/3。在 debug.entries 查看执行编号。
     """
-    return start_run(name, revision, wait_ms, breakpoints, run_timeout_ms)
+    return start_run(name,revision,wait_ms,breakpoints,run_timeout_ms,inputs=inputs)
 
 
-def start_run(name, revision, wait_ms=0, breakpoints=None, run_timeout_ms=0, observe_target=""):
+def start_run(name,revision,wait_ms=0,breakpoints=None,run_timeout_ms=0,observe_target="",inputs=None):
     if not 0 <= wait_ms <= 10000:
         raise ValueError("wait_ms 应在 0 到 10000 之间。")
     doc = documents.read(workflow.library(), name, revision)
     warnings = check_existing(name, doc.graph)
     options = {}
+    if inputs is not None:
+        options["inputs"] = inputs
     if observe_target:
         options["observe_target"] = observe_target
     if breakpoints:
@@ -149,10 +151,12 @@ def xm_run_logs(name: str, session_id: str = "", after: int = 0, limit: int = 10
     return call("logs", name=name, session_id=session_id, after=after, limit=limit, kind=kind, node_id=node_id)
 
 
-def xm_debug_control(name: str, session_id: str, action: Literal["pause", "resume", "step", "breakpoints"],
-                     node_ids: list[int] | None = None) -> dict[str, Any]:
-    """控制 MCP 直接启动的会话。下张卡前暂停、继续、单步放行一个等待卡片或替换断点列表。
+def xm_debug_control(name: str,session_id: str,
+                     action: Literal["pause","resume","step","step_into","step_over","step_out","breakpoints"],
+                     node_ids: list[int | str] | None = None, invocation_id: str | None = None) -> dict[str,Any]:
+    """控制同次运行，指定 debug.entries 里的 invocation_id 防止误操作。支持进入、跨过、跳出及更新断点。
 
     动作执行中不会强制打断。等待超过 120 秒将取消会话，暂停期间计时仍继续。
     """
-    return call("debug_control", name=name, session_id=session_id, action=action, node_ids=node_ids or [])
+    return call("debug_control",name=name,session_id=session_id,action=action,node_ids=node_ids or [],
+                invocation_id=invocation_id)

@@ -35,8 +35,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:606",
-    "XM源码/mainapp/script_engine/models.py:79",
+    "XM源码/mainapp/ui.py:611",
+    "XM源码/mainapp/script_engine/models.py:82",
     "XM源码/mainapp/script_engine/services/recognition.py:834",
     "XM源码/mainapp/script_engine/services/recognition.py:2672"
   ],
@@ -464,6 +464,17 @@
       },
       "when": "多点取色且有预览图",
       "meaning": "编辑器保留预览，图像采用 PNG 的 Base64 文本。"
+    },
+    "bindings": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/interface_editor.py:267"
+        ]
+      },
+      "meaning": "可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。"
     },
     "绑定目标窗口": {
       "status": "已验证",

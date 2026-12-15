@@ -107,7 +107,9 @@ def isolate(tmp):
     timer_overlay.TimerOverlayWindow.start = forbidden
     from mainapp.zujian.stability import StabilityDialog
     from mainapp.zujian.scenes import SceneDialog
+    from mainapp.zujian.calls import CallDialog,ReturnDialog,ProgressDialog
     classes = {
+        "调用":CallDialog,"返回":ReturnDialog,"进度":ProgressDialog,
         "场景": SceneDialog,
         "稳定": StabilityDialog,
         "启停": start_stop_module.StartStopModuleSettingsDialog,
@@ -145,6 +147,8 @@ class Sample:
 @contextmanager
 def sample_panel(cls, spec, params, bound=False):
     import shiboken6
+    if spec.name=="调用":
+        params = {"workflow_id":"bag",**params}
     if spec.name=="场景" and not params.get("candidates"):
         params = {**params,"candidates":[dict(branch_id="b_net",scene_id="network")]}
     node = Sample(spec, params)
@@ -229,6 +233,9 @@ OPTIONS = {
            ("字体粗细", "timer_weight_combo", {"action_type_combo": "构建计时器"})],
 }
 LIMITS = {
+    "调用": "使用合成 ID 检查调用设置写回。独立测试覆盖版本与返回映射。",
+    "返回": "面板重载无契约的结束卡。带输出示例另做虚拟会话测试。",
+    "进度": "检查计数模式和检查点写回，不执行外部动作。",
     "场景": "面板使用合成候选，不读取个人场景库，不取帧。另用样例 15 测试冲突和重排。",
     "稳定": "保存重载设置和阈值。帧差与时间由虚拟样本单独验证。",
     "启停": "仅保存热键类别，未注册或监听实际热键。",
@@ -326,6 +333,11 @@ def probe_modes(spec, cls, result):
             bound = (attr == BACKEND.get(kind) and text == "后台模式") or text == "绑定窗口"
             check(f"{field}={value}", {**conditions, attr: value}, {field: value}, bound=bound)
 
+    if kind=="调用":
+        check("总超时",{},{"timeout_ms":500},initial={"timeout_ms":500})
+    if kind=="进度":
+        check("业务计数",{},{"amount":3},initial={"amount":3})
+        check("仅通过检查点",{},{"checkpoint_id":"home"},initial={"operation":"checkpoint","checkpoint_id":"home"})
     if kind=="场景":
         for key,value in (("on_no_match","unknown"),("poll_ms",240),("cooldown_ms",500)):
             check(key, {}, {key:value},initial={key:value})

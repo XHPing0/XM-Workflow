@@ -194,4 +194,4 @@ class DebugTests(unittest.TestCase):
                     if "fallback" in case:
                         self.assertEqual(report["nodes"]["4"]["last"]["used_fallback"], case["fallback"])
                     count += 1
-        self.assertEqual(count, 28)
+        self.assertEqual(count, 31)

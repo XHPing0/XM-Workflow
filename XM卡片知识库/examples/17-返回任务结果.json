@@ -1,0 +1,84 @@
+{
+  "title": "返回任务结果",
+  "description": "结束本次任务并交回状态。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "返回任务结果",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "返回",
+        "card_id": "C002",
+        "workflow": "返回任务结果",
+        "params": {
+          "result": "已完成",
+          "values": {
+            "成功": true
+          }
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {
+      "contract": {
+        "outputs": [
+          {
+            "name": "成功",
+            "type": "boolean"
+          }
+        ],
+        "results": [
+          "已完成"
+        ]
+      }
+    }
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/contracts.py:1"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "返回布尔值",
+        "inputs": {},
+        "expected_actions": [],
+        "outputs": {
+          "成功": true
+        },
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

@@ -574,7 +574,8 @@ def _bundle_yolo_model(yolo_ref: str, yolo_engine: str, card_tag: str,
 
 def collect_referenced_resources(snapshot: Mapping[str, Any], script_dir: str,
                                  script_name: str,
-                                 on_log: Callable[[str], None] = lambda s: None
+                                 on_log: Callable[[str], None] = lambda s: None,
+                                 *, fallback=True
                                  ) -> List[Tuple[str, str]]:
     
 
@@ -746,7 +747,7 @@ def collect_referenced_resources(snapshot: Mapping[str, Any], script_dir: str,
     result = [(src, rel) for src, rel in collected.items()]
 
 
-    if not result:
+    if not result and fallback:
         for sub in (_afd('73QqyUhizcsmjaZm'), _afd('71IBy0lTzcsmjaZm')):
             d = os.path.join(script_dir, sub)
             if os.path.isdir(d) and os.listdir(d):
@@ -814,6 +815,9 @@ def _x5b66(py_exe: str, staging_dir: str, build_dir: str,
     if os.path.isfile(_xc111):
         args.append(_afd('J8LjR6+BRxHNRU2tQlPDEQ9GuXMHw1oJcZI=').format(_xc111))
     args += list(_x59b8)
+    args += ["--include-module=mainapp.zujian.interface_editor",
+             "--include-module=mainapp.xm_control.scene_probe",
+             "--include-module=mainapp.xm_control.stepping"]
     if need_ocr:
         args += list(_xc967)
     _yin_dir = os.path.join(staging_dir, _afd('Z479QKCVWA=='), _afd('Rob2'), _afd('c4b6XqiL'))
@@ -1048,7 +1052,10 @@ def build_package(
     try:
         from mainapp.script_engine.compiler import compile_workflow
         for entry in scripts:
-            compile_workflow(entry[_afd('eYH1XrKNRxI=')], entry[_afd('ZI75Sw==')], entry[_afd('eYzmR7GRdwLXGg==')])
+            from mainapp.script_engine.bundle import prepare
+            plan = compile_workflow(entry["snapshot"],entry["name"],entry["script_dir"])
+            if plan.children or plan.scene_refs:
+                entry["snapshot"],entry["_frozen_assets"] = prepare(plan)
     except Exception as exc:
         result[_afd('b53mQbM=')] = str(exc)
         on_log(L(_afd('eoTLQq6CdxDfBE2qTEmLKBtIvTIxxlhA')).format(e=exc))
@@ -1142,15 +1149,19 @@ def build_package(
     for entry in scripts:
         s_name = str(entry[_afd('ZI75Sw==')])
         per_root = os.path.join(data_dir, s_name) if multi else data_dir
-        resources = collect_referenced_resources(
-            entry[_afd('eYH1XrKNRxI=')], entry[_afd('eYzmR7GRdwLXGg==')], s_name, on_log)
+        resources = entry.get("_frozen_assets")
+        if resources is None:
+            resources = collect_referenced_resources(entry["snapshot"],entry["script_dir"],s_name,on_log)
         for src, rel in resources:
             dst = os.path.join(per_root, *rel.split(_afd('JQ==')))
             try:
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.copy2(src, dst)
             except Exception as exc:
-                on_log(L(_afd('eoTLQq6CdwXRGF2RS1yHGyJPuSo=')).format(src=src, e=exc))
+                on_log(L(_afd('eoTLQq6CdwXRGF2RS1yHGyJPuSo=')).format(src=src,e=exc))
+                if "_frozen_assets" in entry:
+                    result["error"] = f"依赖复制失败 {rel}　{exc}"
+                    return result
 
 
 

@@ -71,14 +71,28 @@ class ScriptSession:
         env: RuntimeEnvironment,
         emitter: Optional[EventEmitter] = None,
         workers: int = 8,
+        *, parent=None, parent_token=None, inputs=None, call_id="", call_node="", deadline=None,
     ) -> None:
         self.plan = plan
         self.executor = executor
         self.env = env
         self.emitter = emitter or EventEmitter()
         self.session_id = uuid.uuid4().hex
-        self.clock = telemetry.RunClock()
-        self.framehub = FrameHub(self.clock.start)
+        from .call_state import Group
+        self.parent = parent
+        self.root = parent.root if parent else self
+        self.path = parent.path+str(call_node)+"/" if parent else ""
+        self.call_id = call_id
+        self.call_stack = (*parent.call_stack,call_id) if parent else ()
+        self.clock = parent.clock if parent else telemetry.RunClock()
+        self.framehub = parent.framehub if parent else FrameHub(self.clock.start)
+        self.inputs = {} if inputs is None else inputs
+        self.returned = None
+        self.hard_ms = 0
+        self.started = 0
+        self.deadline = deadline
+        self.deadline_expired = False
+        self.group = parent.group if parent else Group(self)
         self.scene_cooldowns = {}
         self.current_scene = {}
         self._workers = max(1, int(workers))
@@ -87,7 +101,7 @@ class ScriptSession:
         self._generation = 0
         self._outstanding = 0
         self._pool: Optional[concurrent.futures.ThreadPoolExecutor] = None
-        self._token = _SessionCancellationToken()
+        self._token = parent_token.child() if parent_token else _SessionCancellationToken()
         self._done = threading.Event()
         self._failure: Optional[BaseException] = None
         self._loop_counters: Dict[Tuple[str, str, str, str], int] = {}
@@ -152,6 +166,8 @@ class ScriptSession:
         with self._lock:
             if self._state != SessionState.IDLE:
                 raise RuntimeError(_afd('L7+yU8AvHjOTOkvfOkeZIk4ycGTFemiMKL+lAMYuE3Y='))
+            from . import call_state
+            call_state.start(self)
             self._state = SessionState.VALIDATING
             self._emit(_afd('L66gVMw='), state=SessionState.VALIDATING)
             start_id = self.plan.start_node_id
@@ -186,7 +202,7 @@ class ScriptSession:
                 try:
                     future = self._pool.submit(
                         self._measure_activation, time.perf_counter_ns(), target_node, target_port,
-                        RuntimeContext.empty(), token, generation,
+                        RuntimeContext(variables=self.inputs), token, generation,
                         None, start_id,
                     )
                 except BaseException as exc:
@@ -403,6 +419,8 @@ class ScriptSession:
             except Exception:
                 scope.emit("node_failed", **scope.evidence())
                 raise
+            finally:
+                args[2].detach()
 
     def _run_activation(
         self,
@@ -469,7 +487,7 @@ class ScriptSession:
             else:
                 self._emit_system_timer_event(node, input_port)
                 result = self._execute_node(node, current, token)
-            output_context = current
+            output_context = current.assign(result.assignments,result.cleared) if result.assignments or result.cleared else current
             rewritten = {}
             for port, packet in result.packets.items():
                 exact = replace(packet, source_node=node.node_id, source_port=port)
@@ -490,6 +508,8 @@ class ScriptSession:
                            details={_afd('ObagUNolFEydKA=='): _node_ms})
             except Exception:
                 pass
+            if node.node_type==NodeType.RETURN and self.returned is not None:
+                return
             token.throw_if_cancelled()
 
             # 只有"从循环体外部"重新进入该节点才作废循环进度: 节点自身的重试回边
@@ -785,8 +805,19 @@ class ScriptSession:
         context: RuntimeContext,
         token: CancellationToken,
     ) -> NodeExecutionResult:
+        if node.params.get("bindings"):
+            from .contracts import bind
+            node = bind(node,context.variables)
         request = self._request(node, context, token)
-        return self.executor.execute(request)
+        from .dependencies import writes
+        if not writes(node.node_type,node.params):
+            return self.executor.execute(request)
+        try:
+            return self.executor.execute(request)
+        finally:
+            with self.group.lock:
+                self.current_scene = {}
+                self.group.last_scene = {}
 
     def _request(self, node: NodePlan, context: RuntimeContext, token: CancellationToken) -> ExecutionRequest:
         condition_context = [context]
@@ -882,6 +913,7 @@ class ScriptSession:
                     result = self._evaluate_source(source, context, token)
                 finally:
                     token.cancel(_afd('LLuzQcQlBHaCe1aQIFuWPk41YyXae2iKOb4='))
+                    token.detach()
                 if not bool(result.matched):
                     return ParameterPacket.negative_parameter_source()
 
@@ -911,6 +943,9 @@ class ScriptSession:
     def _evaluate_source(self, source, context, token):
         with telemetry.invocation(self, source, role="condition") as scope:
             try:
+                if source.params.get("bindings"):
+                    from .contracts import bind
+                    source = bind(source,context.variables)
                 result = self.executor.evaluate_condition(self._request(source, context, token))
             except CancelledError:
                 raise
@@ -1156,6 +1191,7 @@ class ScriptSession:
                 finally:
                     try:
                         token.cancel(_afd('KL+zTcAuEWeZNEvfNkGQOAVwcSvYaw=='))
+                        token.detach()
                     except Exception:
                         pass
                 if matched:
@@ -1278,7 +1314,7 @@ class ScriptSession:
             if session_id != self.session_id or generation != self._generation:
                 return
             if error is not None and isinstance(error, CancelledError):
-                if not self._stop_requested:
+                if not self._stop_requested and self.returned is None:
                     self._stop_requested = True
                     if self._failure is None:
                         self._failure = error
@@ -1352,7 +1388,12 @@ class ScriptSession:
         threading.Thread(target=self._finalize, daemon=True).start()
 
     def _finalize(self) -> None:
-        self.framehub.close()
+        for handle in tuple(self._loop_term_stop):
+            self._stop_term_watcher(handle)
+        if self.parent:
+            self._token.detach()
+        else:
+            self.framehub.close()
         pool = self._pool
         if pool is not None:
             try:
@@ -1367,7 +1408,7 @@ class ScriptSession:
                 pass
 
             try:
-                rsvc = getattr(services, _afd('Lr+iT84uGWeZNEugJkyHLQczcA=='), None)
+                rsvc = None if self.parent else getattr(services, "recognition_service",None)
                 if rsvc is not None and hasattr(rsvc, _afd('P7akQdsfE3uRNUKaClqBOho1')):
                     rsvc.clear_change_state()
             except Exception:
@@ -1378,7 +1419,7 @@ class ScriptSession:
             elif (
                 self._stop_requested
                 or self._state == SessionState.STOPPING
-                or self._token.is_cancelled
+                or self._token.is_cancelled and self.returned is None
                 or self._failure is not None and isinstance(self._failure, CancelledError)
             ):
                 final_state = SessionState.STOPPED
@@ -1405,15 +1446,28 @@ class ScriptSession:
             details = dict(details)
         seq, t_ms = self.clock.stamp()
         current = telemetry.active.get()
+        if self.parent:
+            details = dict({"call_id":self.call_id,"parent_session_id":self.parent.session_id,
+                            "child_session_id":self.session_id,"workflow_id":self.plan.workflow_id,
+                            "workflow_revision":self.plan.revision,"call_stack":list(self.call_stack),
+                            "node_path":self.path},**details)
+            if kind=="edge_traversed":
+                for endpoint in ("source_node","target_node"):
+                    if endpoint in details:
+                        details[endpoint] = self.path+str(details[endpoint])
+            if kind=="state":
+                kind = "call.state"
+                details["child_state"] = state
+            state = self.root._state
         self.emitter.emit(
             EngineEvent(
                 seq=seq, t_ms=t_ms,
                 invocation_id=current.id if current and current.session is self else None,
                 kind=kind,
-                script_name=self.plan.script_name,
-                session_id=self.session_id,
+                script_name=self.root.plan.script_name,
+                session_id=self.root.session_id,
                 state=state if state is not None else self._state,
-                node_id=None if node is None else node.node_id,
+                node_id=None if node is None else self.path+str(node.node_id),
                 card_id=None if node is None else node.card_id,
                 input_port=input_port,
                 message=message,

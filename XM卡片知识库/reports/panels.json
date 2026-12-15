@@ -1,4 +1,101 @@
 {
+  "调用": {
+    "defaults": {
+      "workflow_id": "bag",
+      "inputs": {},
+      "outputs": {},
+      "results": [],
+      "timeout_ms": 30000,
+      "retries": 0,
+      "retry_delay_ms": 250
+    },
+    "inputs": [
+      "入口",
+      "循环"
+    ],
+    "outputs": [
+      "出口",
+      "失败",
+      "超时"
+    ],
+    "checks": [
+      {
+        "name": "默认写回与重载",
+        "ok": true
+      },
+      {
+        "name": "总超时",
+        "ok": true,
+        "changes": {
+          "timeout_ms": 500
+        }
+      }
+    ],
+    "enums": {},
+    "limitations": [
+      "使用合成 ID 检查调用设置写回。独立测试覆盖版本与返回映射。"
+    ]
+  },
+  "返回": {
+    "defaults": {
+      "result": "",
+      "values": {}
+    },
+    "inputs": [
+      "入口"
+    ],
+    "outputs": [],
+    "checks": [
+      {
+        "name": "默认写回与重载",
+        "ok": true
+      }
+    ],
+    "enums": {},
+    "limitations": [
+      "面板重载无契约的结束卡。带输出示例另做虚拟会话测试。"
+    ]
+  },
+  "进度": {
+    "defaults": {
+      "key": "完成次数",
+      "operation": "increment",
+      "amount": 1
+    },
+    "inputs": [
+      "入口",
+      "循环"
+    ],
+    "outputs": [
+      "出口",
+      "未验证"
+    ],
+    "checks": [
+      {
+        "name": "默认写回与重载",
+        "ok": true
+      },
+      {
+        "name": "业务计数",
+        "ok": true,
+        "changes": {
+          "amount": 3
+        }
+      },
+      {
+        "name": "仅通过检查点",
+        "ok": true,
+        "changes": {
+          "operation": "checkpoint",
+          "checkpoint_id": "home"
+        }
+      }
+    ],
+    "enums": {},
+    "limitations": [
+      "检查计数模式和检查点写回，不执行外部动作。"
+    ]
+  },
   "场景": {
     "defaults": {
       "candidates": [

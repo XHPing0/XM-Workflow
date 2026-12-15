@@ -6,8 +6,15 @@ from mainapp.script_engine.cancellation import CancelledError
 
 
 class StepGate:
-    def __init__(self, graph, breakpoints, pause_timeout=120):
+    def __init__(self, graph, breakpoints, pause_timeout=120, plan=None):
         self.eligible = {str(n["id"]) for n in graph["nodes"] if n["type"] not in ("启停", "中转")}
+        if plan:
+            from mainapp.script_engine.dependencies import traverse
+            for path,child in traverse(plan):
+                self.eligible.update(path+"/"+k for k,n in child.nodes.items() if n.node_type not in ("启停","中转"))
+        self.entries = []
+        self.bypass = ""
+        self.reason = ""
         self.condition = Condition()
         self.waiting = []
         self.permit = None
@@ -23,43 +30,65 @@ class StepGate:
         return keys
 
     def before_node(self, node, token):
-        key = str(node.node_id)
+        from mainapp.script_engine import telemetry
+        scope = telemetry.active.get()
+        context = getattr(scope,"session",None)
+        key = getattr(context,"path","")+str(node.node_id)
+        ident = getattr(scope,"id",None) or key
         with self.condition:
             if key in self.breakpoints:
                 self.paused = True
-            if not self.paused:
+                self.bypass = ""
+                self.reason = "breakpoint"
+            if not self.paused or self.bypass and key.startswith(self.bypass):
                 return
+            entry = dict(node_id=key,invocation_id=ident,call_id=getattr(context,"call_id",""),
+                         call_stack=list(getattr(context,"call_stack",())),name=getattr(getattr(context,"plan",None),"script_name",""))
             self.waiting.append(key)
-            deadline = monotonic() + self.pause_timeout
+            self.entries.append(entry)
+            deadline = monotonic()+self.pause_timeout
             try:
-                while self.paused and self.permit != key:
+                while self.paused and self.permit!=ident:
                     token.throw_if_cancelled()
-                    if monotonic() >= deadline:
+                    if monotonic()>=deadline:
                         self.expired = True
                         raise CancelledError("断点等待超时，会话已停止。")
-                    self.condition.wait(.05)
+                    self.condition.wait(.025)
                 token.throw_if_cancelled()
-                if self.permit == key:
+                if self.permit==ident:
                     self.permit = None
             finally:
                 self.waiting.remove(key)
+                self.entries.remove(entry)
+                if self.permit==ident:
+                    self.permit = None
 
     def snapshot(self):
         with self.condition:
             return {"paused": self.paused, "waiting": list(self.waiting), "expired": self.expired,
-                    "breakpoints": sorted(self.breakpoints), "pause_timeout_s": self.pause_timeout}
+                    "breakpoints": sorted(self.breakpoints), "pause_timeout_s": self.pause_timeout,
+                    "entries":list(self.entries),"reason":self.reason if self.paused else ""}
 
-    def control(self, action, node_ids):
+    def control(self, action, node_ids=(), invocation_id=None):
         with self.condition:
-            if action == "pause":
-                self.paused = True
-            elif action == "resume":
-                self.paused = False
-                self.permit = None
-            elif action == "step":
+            if action=="pause":
+                self.paused,self.permit,self.bypass,self.reason = True,None,"","user"
+            elif action=="resume":
+                self.paused,self.permit,self.bypass,self.reason = False,None,"",""
+            elif action in ("step","step_into","step_over","step_out"):
                 if not self.paused or not self.waiting or self.permit is not None:
                     raise ValueError("还没有卡片停在断点，请先查询运行状态。")
-                self.permit = self.waiting[0]
+                target = self.entries[0] if invocation_id is None else next(
+                    (e for e in self.entries if str(e["invocation_id"])==str(invocation_id)),None)
+                if target is None:
+                    raise ValueError("SESSION_MISMATCH 等待中的执行实例已变化")
+                key = target["node_id"]
+                if action=="step_out" and "/" not in key:
+                    raise ValueError("当前位于根工作流，不能跳出")
+                self.bypass = (key+"/" if action=="step_over" else
+                               key.rsplit("/",1)[0]+"/" if action=="step_out" else "")
+                self.reason = "step"
+                self.permit = target["invocation_id"]
             elif action == "breakpoints":
                 self.breakpoints = self._validate(node_ids)
             else:

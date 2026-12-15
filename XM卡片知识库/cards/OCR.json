@@ -33,11 +33,11 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:605",
-    "XM源码/mainapp/script_engine/models.py:78",
+    "XM源码/mainapp/ui.py:610",
+    "XM源码/mainapp/script_engine/models.py:81",
     "XM源码/mainapp/script_engine/services/recognition.py:1498",
-    "XM源码/mainapp/script_engine/services/recognition.py:3350",
-    "XM源码/mainapp/script_engine/executors/default.py:186",
+    "XM源码/mainapp/script_engine/services/recognition.py:3354",
+    "XM源码/mainapp/script_engine/executors/default.py:189",
     "XM源码/mainapp/script_engine/time_parameters.py:234"
   ],
   "status": "已验证",
@@ -247,7 +247,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3354",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3358",
             "expression": "params.get('匹配文本', params.get('期望文本', ''))"
           }
         ]
@@ -399,7 +399,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:197",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:200",
             "fallback": false
           }
         ]
@@ -425,7 +425,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:210",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:213",
             "fallback": "前台模式"
           }
         ]
@@ -455,7 +455,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:213",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:216",
             "fallback": "普通键鼠"
           }
         ]
@@ -471,6 +471,17 @@
       "engineDefault": "普通键鼠",
       "when": "正则点击=true",
       "meaning": "后台模式仅使用普通键鼠。"
+    },
+    "bindings": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/interface_editor.py:267"
+        ]
+      },
+      "meaning": "可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。"
     },
     "绑定目标窗口": {
       "status": "已验证",
@@ -585,7 +596,7 @@
     "匹配文本": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:3355",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:3359",
           "expression": "params.get('期望文本', '')"
         }
       ]
@@ -593,7 +604,7 @@
     "期望文本": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:3355",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:3359",
           "fallback": ""
         }
       ]

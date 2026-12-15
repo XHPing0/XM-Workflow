@@ -17,6 +17,8 @@ _FIELDS = frozenset("""
     source generation width height dpi coord_space dip_to_px operator hits progress reason
     effective negated output_port held_ms ocr_length first_frame_id change_ratio changed mode
     scene_id branch_id revision priority retry_count
+    call_id parent_session_id child_session_id workflow_id workflow_revision workflow_name node_path
+    started_ms remaining_ms attempt stubbed child_state verified key value previous advanced checkpoint_id progress_seq
 """.split())
 
 
@@ -33,6 +35,8 @@ def _safe_fields(raw):
 
 def _details(raw):
     fields = _safe_fields(raw)
+    if isinstance(raw.get("call_stack"),(list,tuple)):
+        fields["call_stack"] = [str(k)[:64] for k in raw["call_stack"][:9]]
     if "scene_id" in fields:
         for key,size in (("point",2),("box",4)):
             value = raw.get(key)

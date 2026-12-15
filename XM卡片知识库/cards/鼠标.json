@@ -34,8 +34,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:609",
-    "XM源码/mainapp/script_engine/models.py:82",
+    "XM源码/mainapp/ui.py:614",
+    "XM源码/mainapp/script_engine/models.py:85",
     "XM源码/mainapp/script_engine/services/input_actions.py:795",
     "XM源码/mainapp/zujian/mouse_actions.py:1989"
   ],
@@ -676,7 +676,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:241",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:244",
             "fallback": false
           }
         ]
@@ -831,6 +831,17 @@
         "stable_threshold": "number"
       },
       "nestedSource": "XM源码/mainapp/zujian/post_wait.py:35"
+    },
+    "bindings": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/interface_editor.py:267"
+        ]
+      },
+      "meaning": "可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。"
     },
     "绑定目标窗口": {
       "status": "已验证",

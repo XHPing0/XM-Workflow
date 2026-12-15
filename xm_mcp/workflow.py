@@ -70,7 +70,35 @@ class Scene(Input):
     negate: list[bool] | None = None
 
 
-class Settings(Input):
+class WorkflowField(Input):
+    name: str
+    type: Literal["string","integer","float","boolean","point","rect","value","reference"]
+    required: bool = True
+    default: Any = None
+    description: str = ""
+    sensitive: bool = False
+
+
+class Contract(Input):
+    inputs: list[WorkflowField] = Field(default_factory=list,max_length=64)
+    outputs: list[WorkflowField] = Field(default_factory=list,max_length=64)
+    results: list[str] = Field(default_factory=list,max_length=32)
+
+
+class Module(Input):
+    isolated: bool = False
+    name: str
+    graph: dict[str,Any]
+    revision: str | None = None
+
+
+class RuntimeSettings(Input):
+    contract: Contract = Field(default_factory=Contract)
+    timeout_ms: int = Field(default=0,ge=0,le=86400000)
+    modules: list[Module] = Field(default_factory=list,max_length=128,description="随图保存的独立依赖快照。引用工作流库时省略。")
+
+
+class Settings(RuntimeSettings):
     workflow_id: str | None = Field(None,description="工作流稳定标识。新建可留空，不以名称跨图引用。")
     scenes: list[Scene] = Field(default_factory=list, max_length=512)
 
@@ -196,7 +224,7 @@ def initialize_nodes(name, nodes, ids):
 def _normalize(name: str, spec: Graph):
     graph = spec.model_dump(by_alias=True)
     graph["settings"] = spec.settings.model_dump(exclude_unset=True,exclude_none=True)
-    if graph["settings"].get("scenes"):
+    if graph["settings"] or any(n["type"] in ("调用","返回","进度") for n in graph["nodes"]):
         graph["settings"].setdefault("workflow_id","wf_"+secrets.token_hex(16))
     json.dumps(graph, allow_nan=False)
     initialize_nodes(name, graph["nodes"], set())
@@ -226,6 +254,17 @@ def validate_graph(name: str, graph: dict, *, layout=False):
         plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
     except GraphCompileError as exc:
         raise ValueError("\n".join(_diagnostic(i, fixes) for i in exc.issues)) from exc
+    if plan.children:
+        from mainapp.script_engine.dependencies import traverse
+        for path,sub in traverse(plan):
+            nested = sub.snapshot
+            for node in nested.get("nodes",[]):
+                node.setdefault("params",{})
+            problems,hints = check_params(nested)
+            packet_errors,packet_hints = check_parameters(nested)
+            if problems or packet_errors:
+                raise ValueError(f"子工作流 {path} {sub.script_name}　"+"，".join(problems+packet_errors))
+            warnings.extend(f"子工作流 {path} {tip}" for tip in hints+packet_hints)
     errors, extra = check_parameters(graph)
     warnings.extend(extra)
     for issue in plan.warnings:
@@ -238,7 +277,7 @@ def validate_graph(name: str, graph: dict, *, layout=False):
 
 
 def project_needed(graph):
-    return any(n.get("type")=="场景" and any(isinstance(item,dict) and item.get("source_id")
+    return any(n.get("type")=="调用" or n.get("type")=="场景" and any(isinstance(item,dict) and item.get("source_id")
                for item in n.get("params",{}).get("candidates",[]) or [])
                for n in graph.get("nodes",[]))
 

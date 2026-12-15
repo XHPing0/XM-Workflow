@@ -3182,6 +3182,10 @@ def _x2d38(params: Mapping[str, Any], env: RuntimeEnvironment,
             subfolder = _afd('K1eIxM6RS9FPakC+')
         saved_path = str(it.get(_afd('vbtrRBZu3TiR5w=='), "") or "").strip()
         path = ""
+        if saved_path and script_dir and not os.path.isabs(saved_path):
+            rel = os.path.normpath(saved_path)
+            if rel.startswith("图片存储"+os.sep):
+                saved_path = os.path.join(script_dir,rel)
         if saved_path:
             attempted.append(saved_path)
             if os.path.exists(saved_path):

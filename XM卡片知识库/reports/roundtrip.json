@@ -174,5 +174,38 @@
     "notes": [
       "复制本图场景、重排候选及改名后核对内部连线。"
     ]
+  },
+  {
+    "file": "examples/16-同步调用背包模块.json",
+    "title": "同步调用背包模块",
+    "ok": true,
+    "nodes": 4,
+    "edges": 3,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": []
+  },
+  {
+    "file": "examples/17-返回任务结果.json",
+    "title": "返回任务结果",
+    "ok": true,
+    "nodes": 2,
+    "edges": 1,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": []
+  },
+  {
+    "file": "examples/18-检查点与计数.json",
+    "title": "检查点与计数",
+    "ok": true,
+    "nodes": 3,
+    "edges": 2,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": []
   }
 ]

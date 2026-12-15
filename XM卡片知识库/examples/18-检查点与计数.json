@@ -1,0 +1,96 @@
+{
+  "title": "检查点与计数",
+  "description": "业务步骤完成后记录次数并设置检查点，未确认的场景不计数。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "检查点与计数",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "进度",
+        "card_id": "C002",
+        "workflow": "检查点与计数",
+        "params": {
+          "key": "次数",
+          "amount": 1,
+          "checkpoint_id": "首次完成"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "进度",
+        "card_id": "C003",
+        "workflow": "检查点与计数",
+        "params": {
+          "key": "次数",
+          "amount": 1,
+          "require_scene": "结算"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/call_state.py:1"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "无结算不增加",
+        "inputs": {},
+        "expected_actions": [],
+        "progress": {
+          "次数": 1
+        },
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

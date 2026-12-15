@@ -111,11 +111,12 @@ def select_scene(services,request):
             scope.emit("scene.sample",**result,simulated=simulated)
 
     if simulated:
+        path = scope.session.path+key if scope else key
         result = virtual(services.scene_samples(key,selector.interval),definitions,selector,request.token,emit,
-                         services.scene_until.get(key,0))
+                         services.scene_until.get(path,0))
         if result["matched"]:
-            services.scene_until[key] = services.scene_now[key]+params.get("cooldown_ms",0)
-        services.scene_results.append(dict(result,node_id=key,simulated=True))
+            services.scene_until[path] = services.scene_now[path]+params.get("cooldown_ms",0)
+        services.scene_results.append(dict(result,node_id=path,simulated=True))
     elif scope is not None and hasattr(services,"recognition_service"):
         result = live(request,definitions,selector,scope,emit)
     else:
@@ -128,5 +129,7 @@ def select_scene(services,request):
             scope.emit("scene.enter",**result,simulated=simulated)
         else:
             scope.session.current_scene = {}
+        with scope.session.group.lock:
+            scope.session.group.last_scene = dict(scope.session.current_scene)
         scope.emit("scene.end",**result,simulated=simulated)
     return NodeExecutionResult((result["output_port"],),matched=result["matched"],details=result)

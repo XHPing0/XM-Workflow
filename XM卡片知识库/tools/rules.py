@@ -82,7 +82,7 @@ def ports():
     for specs in (ui, engine):
         for spec in specs.values():
             spec.pop("source", None)
-    if ui.keys() != engine.keys() or len(ui) != 15:
+    if ui.keys() != engine.keys() or len(ui) != 18:
         raise ValueError("卡片清单已改变，请复核端口表和容器规则")
     # 当前扩展会同时更新两个注册表。要求两份赋值都在，再覆盖原始声明。
     for token in ["inputs=('入口', '参数')", "ui.NODE_SPECS['延迟'].inputs = ['入口', '参数']"]:
@@ -96,7 +96,7 @@ def ports():
         usable = {side: [port for port in ui[name][side] if port in engine[name][side]]
                   for side in ["inputs", "outputs"]}
         matrix[name] = dict(ui=ui[name], engine=engine[name], common=usable,
-                            dynamic=name in ["组合", "顺序", "场景"])
+                            dynamic=name in ["组合", "顺序", "场景", "调用"])
     return document(
         "端口名称与双端声明",
         "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
@@ -106,6 +106,7 @@ def ports():
         [
             section("按方向选择端口",
                     "启停从「启动」发出流程信号。普通步骤由「入口」接收，动作完成后由「出口」继续。",
+                    "调用卡按 results 生成「结果·编号」，未单列的业务结果走出口，失败和超时单独分流。返回卡结束本次调用。进度卡未验证时不计数。",
                     "场景按候选的 branch_id 生成「场景·编号」，并有未知画面、超时、采集失败三个固定出口。改名或重排不改变连线。",
                     "稳定卡成功走出口，超时走超时，窗口不可用走采集失败。鼠标和键盘启用 post_wait 后同样增加超时与采集失败出口。",
                     "识别卡命中走「正则」，未命中走「负则」。这里表示两条控制分支，与正则表达式语法无关。",
@@ -117,12 +118,13 @@ def ports():
                     "「侦测」保存为「变化」，方向侦测可开启输出中心坐标，经参数线传给鼠标。"),
         ],
         status="已验证", cards=matrix,
-        kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环", "场景·<branch_id>", "未知画面", "超时", "采集失败"],
+        kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环", "场景·<branch_id>","结果·<result>","失败","未验证", "未知画面", "超时", "采集失败"],
                "data": ["参数"], "condition": ["条件"]},
         conflicts=[])
 
 
 FIXES = {
+    "invalid_dependency": ("依赖、输入输出或检查点无效", "检查调用路径、直接启动入口、参数类型、版本、素材及递归诊断。"),
     "invalid_combination": ("组合设置无效", "核对成员数量、反向标志、阈值、确认帧和顺序窗口。"),
     "invalid_stability": ("画面稳定等待配置无效", "核对有效范围、变化与稳定阈值、目标引用及后置参数。"),
     "invalid_scene": ("候选或场景引用无效", "核对 settings.scenes、来源工作流、分支编号和使用的版本。"),
@@ -219,7 +221,7 @@ def connections():
         ],
         allowed_targets={"启动": ["入口"], "出口": ["入口", "循环"], "正则": ["入口", "循环"],
                          "负则": ["入口", "循环"], "参数": ["参数"], "条件": ["条件"],
-                         **{name:["入口","循环"] for name in ("超时","采集失败","未知画面","场景·<branch_id>")}},
+                         **{name:["入口","循环"] for name in ("超时","采集失败","未知画面","场景·<branch_id>","结果·<result>","失败","未验证")}},
         edge_key=["from.node", "from.port", "to.node", "to.port"],
         diagnostic_counts=counts, diagnostics=issues)
 
@@ -424,6 +426,11 @@ def workflow_format():
                     "card_id 是可见短标识。编辑器新建时生成四位大写字母或数字，载入缺失或重复的标识时重新生成。成员ID 是成员标识数组。两者都不能替代节点 id 作为边端点。",
                     "groups 存放画布编组，child_node_ids 引用节点，child_group_ids 和 parent_group_id 引用编组。组合与顺序则是节点。保留 settings 和已有附加字段。",
                     "磁盘 .af 由编辑器编码保存。仅把 JSON 文件改成 .af 后缀无法得到有效工作流。"),
+            section("子工作流与进度",
+                    "settings.workflow_id 为稳定标识，settings.contract 声明 inputs、outputs、results。直接启动的已保存图可作调用目标。设置 timeout_ms 可限制整次运行。",
+                    "调用使用 workflow_id，可用 revision 锁定目标版本。按名称传入字面量、var 变量或 progress 计数，返回值映射到调用图局部变量。失败或超时清空本次目标变量。",
+                    "最多嵌套 8 层。运行前检查完整调用链、资源和外部动作授权。进度按根会话保存，require_scene 需要最近一次场景验证，外部动作后须重新判断。",
+                    "settings.modules 是独立导出的模块快照，资源按模块隔离。直接使用工作流库时省略 modules，以便后续运行使用已保存的最新版本。"),
             section("卡片局部复制",
                     "卡片剪贴板用 af_card_clipboard=1 和 cards。复制时第一张卡为相对原点，dx、dy 是其余卡片的偏移。粘贴需要活动工作流，优先读取专用 MIME，缺少该格式时可读取普通文本。",
                     "扩展只复制两端都在选区内的边。edges 的 node 为 cards 数组的零基整数下标，source_node_id 保存源节点标识供终止引用重映射。",

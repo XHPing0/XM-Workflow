@@ -548,10 +548,15 @@ _x6de8 = {
 
 
 def _extra_flow(name):
-    return name in ("未知画面","超时","采集失败") or str(name).startswith("场景·")
+    return (name in ("未知画面","超时","采集失败","失败","未验证") or
+            str(name).startswith(("场景·","结果·")))
 
 
 def _semantic_color(name):
+    if name in ("失败","未验证"):
+        return QColor("#d95b55")
+    if str(name).startswith("结果·"):
+        return QColor("#237dc3")
     if name == "未知画面":
         return QColor("#8c7ac2")
     if str(name).startswith("场景·"):
@@ -610,6 +615,9 @@ NODE_SPECS = {
     _afd('1WggiqvV'): NodeSpec(_afd('1WggiqvV'), [_afd('1VYzh5vp')], [_afd('1VQsh5vp')], {}),
     "稳定": NodeSpec("稳定", ["入口", "循环"], ["出口", "超时", "采集失败"], {}),
     "场景": NodeSpec("场景", ["入口","循环"], ["未知画面","超时","采集失败"], {}),
+    "调用": NodeSpec("调用", ["入口","循环"], ["出口","失败","超时"], {}),
+    "返回": NodeSpec("返回", ["入口"], [], {}),
+    "进度": NodeSpec("进度", ["入口","循环"], ["出口","未验证"], {}),
     _afd('1W4Dh5z8'): NodeSpec(_afd('1W4Dh5z8'), [_afd('1VYzh5vp'), _afd('1k43hq/8'), _afd('1W08hZrl')], [_afd('1VQsh5vp')], {}),
     _afd('12Atha/V'): NodeSpec(_afd('12Atha/V'), [_afd('1VYzh5vp'), _afd('1k43hq/8')], [_afd('1VQsh5vp')], {}),
     _afd('12gSh4TC'): NodeSpec(_afd('12gSh4TC'), [_afd('1VYzh5vp'), _afd('1VwUhIH6'), _afd('1W08hZrl')], [_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VwUhIH6'), _afd('1k43hq/8')], {}),
@@ -2888,6 +2896,9 @@ class NodeItem(QGraphicsItem):
             elif name == _afd('2Uc4hY/S'):
                 from mainapp.zujian.keyboard_actions import show_keyboard_actions_editor
                 QTimer.singleShot(0, lambda: show_keyboard_actions_editor(vw, self))
+            elif name in ("调用","返回","进度"):
+                from mainapp.zujian.calls import show_editor
+                QTimer.singleShot(0, lambda: show_editor(vw,self))
             elif name == "场景":
                 from mainapp.zujian.scenes import show_editor
                 QTimer.singleShot(0, lambda: show_editor(vw, self))
@@ -2986,7 +2997,7 @@ class NodeItem(QGraphicsItem):
             old_ports = []
 
         spec_name = str(getattr(self.spec, _afd('XrL7Bw=='), "") or "")
-        is_composite = spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')} or spec_name in ("键盘","鼠标","场景")
+        is_composite = spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')} or spec_name in ("键盘","鼠标","场景","调用")
         saved_edges = {}
         seen = set()
         for p in list(old_ports):
@@ -3049,6 +3060,9 @@ class NodeItem(QGraphicsItem):
         f.setPointSize(9)
         in_names = list(getattr(self.spec, _afd('Wb3mF2A5'), []) or [])
         out_names = list(getattr(self.spec, _afd('X6biEmE+jg=='), []) or [])
+        if spec_name == "调用":
+            from mainapp.script_engine.contracts import result_ports
+            out_names = list(result_ports(getattr(self,"params",{})))
         if spec_name == "场景":
             from mainapp.script_engine.scenes import ports
             out_names = list(ports(getattr(self,"params",{})))
@@ -5126,6 +5140,9 @@ class GraphScene(QGraphicsScene):
                 _afd('Q6H1PWMlj+oQforT'): str(getattr(node, _afd('R7zkCXImkvYpfITJfw=='), "") or "").strip(),
                 _afd('Q6H1PXIlkeUTYJY='): self._card_local_folders_of(node),
             })
+            if spec_name in ("调用","返回","进度") or p.get("bindings"):
+                from mainapp.script_engine.dependencies import copy_settings
+                out[-1]["module_settings"] = copy_settings(getattr(self,"workflow_settings",{}),spec_name,p)
             if spec_name == "场景":
                 ids = {r.get("scene_id") for r in p.get("candidates",[]) if not r.get("source_id")}
                 out[-1]["local_scenes"] = [s for s in getattr(self,"workflow_settings",{}).get("scenes",[])
@@ -5227,6 +5244,9 @@ class GraphScene(QGraphicsScene):
                     continue
                 src_params = item.get(_afd('QLLkA3k5'), {}) or {}
                 p = deepcopy(src_params) if isinstance(src_params, dict) else {}
+                if spec_name in ("调用","返回","进度") or p.get("bindings"):
+                    from mainapp.script_engine.dependencies import paste_settings
+                    paste_settings(self,item.get("module_settings",{}))
                 if spec_name=="场景":
                     from mainapp.script_engine.scenes import paste
                     paste(self,p.get("candidates",[]),item.get("local_scenes",[]))
@@ -6532,7 +6552,7 @@ class GraphScene(QGraphicsScene):
                         pass
         except Exception:
             pass
-        if node.spec.name == "场景" or node.params.get("post_wait"):
+        if node.spec.name in ("场景","调用") or node.params.get("post_wait"):
             node.build_ports()
         self.addItem(node)
         if isinstance(initial_params, dict) and initial_params:
@@ -8173,7 +8193,7 @@ class GraphScene(QGraphicsScene):
             self.next_id = max(self.next_id, node.node_id + 1)
             node.setPos(QPointF(float(n.get(_afd('SA=='), 0)), float(n.get(_afd('SQ=='), 0))))
             node.params = dict(n.get(_afd('QLLkA3k5'), {}))
-            if node.spec.name == "场景" or node.params.get("post_wait"):
+            if node.spec.name in ("场景","调用") or node.params.get("post_wait"):
                 node.build_ports()
             try:
                 node.refresh_loop_param_label()
@@ -9792,6 +9812,9 @@ class ComponentLibraryWidget(QWidget):
             _afd('2UQii47eGDrA+lo7'): _afd('1WggiqvV'),
             "等待画面稳定": "稳定",
             "多场景识别": "场景",
+            "调用工作流": "调用",
+            "返回工作流结果": "返回",
+            "记录任务进度": "进度",
             _afd('12Atha/VGxL79lg4'): _afd('12Atha/V'),
             _afd('2Uc4hY/SGxL79lg4'): _afd('2Uc4hY/S'),
             _afd('2W82hLTNGxL79lg4'): _afd('2W82hLTN'),
@@ -9804,6 +9827,9 @@ class ComponentLibraryWidget(QWidget):
             _afd('2UQii47eGDrA+lo7'),
             "等待画面稳定",
             "多场景识别",
+            "调用工作流",
+            "返回工作流结果",
+            "记录任务进度",
             _afd('2XEKip34GxzX9l4S'),
             _afd('f5DEhInrGTrA'),
             _afd('1UgohZ3NGxzX9l4S'),
@@ -14826,7 +14852,16 @@ class MainWindow(QMainWindow):
 
         try:
             from mainapp.script_engine.compiler import compile_workflow
-            compile_workflow(snapshot, active_str, script_dir)
+            from mainapp.zujian.interface_editor import ask_inputs
+            from mainapp.script_engine.dependencies import traverse
+            prepared = compile_workflow(snapshot, active_str, script_dir)
+            for _,child in traverse(prepared):
+                if child.script_name in self.script_dirty and self._script_needs_save(child.script_name):
+                    raise ValueError(f"子工作流 {child.script_name} 尚未保存，请先核对并保存修改。")
+            run_values = ask_inputs(self,prepared)
+            if run_values is None:
+                self._engine_lock_canvas(False)
+                return
         except self._engine_graph_compile_error_cls as exc:
             self._show_compile_errors(exc)
             try:
@@ -14872,7 +14907,8 @@ class MainWindow(QMainWindow):
             preload_dialog.setLabelText(label)
             QApplication.processEvents()
         try:
-            session = manager.run_script(snapshot, active_str, script_dir, _preload_progress)
+            session = manager.run_script(snapshot,active_str,script_dir,_preload_progress,
+                                         inputs=run_values,prepared=prepared)
             preload_dialog.close()
             if session is None:
 

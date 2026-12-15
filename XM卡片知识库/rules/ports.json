@@ -7,12 +7,12 @@
     ".xm_analysis/decoded/mainapp/ui.py:6023",
     ".xm_analysis/decoded/mainapp/ui.py:9736",
     "XM源码/mainapp/script_engine/models.py:21",
-    "XM源码/mainapp/script_engine/models.py:74",
-    "XM源码/mainapp/script_engine/models.py:109",
-    "XM源码/mainapp/script_engine/models.py:130",
-    "XM源码/mainapp/script_engine/models.py:177",
-    "XM源码/mainapp/script_engine/models.py:80",
-    "XM源码/mainapp/script_engine/models.py:84",
+    "XM源码/mainapp/script_engine/models.py:77",
+    "XM源码/mainapp/script_engine/models.py:115",
+    "XM源码/mainapp/script_engine/models.py:138",
+    "XM源码/mainapp/script_engine/models.py:185",
+    "XM源码/mainapp/script_engine/models.py:83",
+    "XM源码/mainapp/script_engine/models.py:87",
     "XM工作流编辑器/启动器/time_parameters.py:237",
     "XM工作流编辑器/启动器/time_parameters.py:291",
     "XM工作流编辑器/启动器/test_time_parameters.py:78",
@@ -25,6 +25,7 @@
       "title": "按方向选择端口",
       "items": [
         "启停从「启动」发出流程信号。普通步骤由「入口」接收，动作完成后由「出口」继续。",
+        "调用卡按 results 生成「结果·编号」，未单列的业务结果走出口，失败和超时单独分流。返回卡结束本次调用。进度卡未验证时不计数。",
         "场景按候选的 branch_id 生成「场景·编号」，并有未知画面、超时、采集失败三个固定出口。改名或重排不改变连线。",
         "稳定卡成功走出口，超时走超时，窗口不可用走采集失败。鼠标和键盘启用 post_wait 后同样增加超时与采集失败出口。",
         "识别卡命中走「正则」，未命中走「负则」。这里表示两条控制分支，与正则表达式语法无关。",
@@ -420,6 +421,96 @@
       },
       "dynamic": true
     },
+    "调用": {
+      "ui": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "失败",
+          "超时"
+        ]
+      },
+      "engine": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "失败",
+          "超时"
+        ]
+      },
+      "common": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "失败",
+          "超时"
+        ]
+      },
+      "dynamic": true
+    },
+    "返回": {
+      "ui": {
+        "inputs": [
+          "入口"
+        ],
+        "outputs": []
+      },
+      "engine": {
+        "inputs": [
+          "入口"
+        ],
+        "outputs": []
+      },
+      "common": {
+        "inputs": [
+          "入口"
+        ],
+        "outputs": []
+      },
+      "dynamic": false
+    },
+    "进度": {
+      "ui": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "未验证"
+        ]
+      },
+      "engine": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "未验证"
+        ]
+      },
+      "common": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "未验证"
+        ]
+      },
+      "dynamic": false
+    },
     "录制": {
       "ui": {
         "inputs": [
@@ -571,6 +662,9 @@
       "负则",
       "循环",
       "场景·<branch_id>",
+      "结果·<result>",
+      "失败",
+      "未验证",
       "未知画面",
       "超时",
       "采集失败"

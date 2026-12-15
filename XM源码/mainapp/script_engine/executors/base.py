@@ -29,6 +29,8 @@ class NodeExecutionResult:
     matched: Optional[bool] = None
     skipped: bool = False
     details: Mapping[str, Any] = field(default_factory=dict)
+    assignments: Mapping[str, Any] = field(default_factory=dict)
+    cleared: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         packet_map = dict(self.packets)

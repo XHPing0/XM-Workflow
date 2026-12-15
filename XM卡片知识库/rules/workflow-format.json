@@ -13,8 +13,8 @@
     ".xm_analysis/decoded/mainapp/ui.py:8330",
     ".xm_analysis/decoded/mainapp/ui.py:8369",
     ".xm_analysis/decoded/mainapp/ui.py:12029",
-    "XM源码/mainapp/ui.py:8040",
-    "XM源码/mainapp/ui.py:8161",
+    "XM源码/mainapp/ui.py:8060",
+    "XM源码/mainapp/ui.py:8181",
     ".xm_analysis/decoded/mainapp/group_frame.py:1666",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:38",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
@@ -44,6 +44,15 @@
         "card_id 是可见短标识。编辑器新建时生成四位大写字母或数字，载入缺失或重复的标识时重新生成。成员ID 是成员标识数组。两者都不能替代节点 id 作为边端点。",
         "groups 存放画布编组，child_node_ids 引用节点，child_group_ids 和 parent_group_id 引用编组。组合与顺序则是节点。保留 settings 和已有附加字段。",
         "磁盘 .af 由编辑器编码保存。仅把 JSON 文件改成 .af 后缀无法得到有效工作流。"
+      ]
+    },
+    {
+      "title": "子工作流与进度",
+      "items": [
+        "settings.workflow_id 为稳定标识，settings.contract 声明 inputs、outputs、results。直接启动的已保存图可作调用目标。设置 timeout_ms 可限制整次运行。",
+        "调用使用 workflow_id，可用 revision 锁定目标版本。按名称传入字面量、var 变量或 progress 计数，返回值映射到调用图局部变量。失败或超时清空本次目标变量。",
+        "最多嵌套 8 层。运行前检查完整调用链、资源和外部动作授权。进度按根会话保存，require_scene 需要最近一次场景验证，外部动作后须重新判断。",
+        "settings.modules 是独立导出的模块快照，资源按模块隔离。直接使用工作流库时省略 modules，以便后续运行使用已保存的最新版本。"
       ]
     },
     {

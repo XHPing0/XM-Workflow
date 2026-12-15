@@ -4,7 +4,9 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.11.0**　保存并退出旧编辑器，完整解压 [v2.11.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.11.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.11.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.11.0/XM-Workflow-MCP-v2.11.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v2.12.0**　保存并退出旧编辑器，完整解压 [v2.12.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.12.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.12.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.12.0/XM-Workflow-MCP-v2.12.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+
+**调用与调试**　先用 `xm_list_subworkflows` 检查可调用性、ID、版本、接口和依赖。`xm_scenario("16")` 包含独立示例，17、18 分别展示返回和进度。工作流设置补丁可显式更新 contract、timeout_ms 或 modules。`xm_run_workflow` 支持 inputs。`xm_simulate_workflow` 可传 `call_stubs={"2":[{"status":"completed","result":"完成","outputs":{"count":3}}]}`，报告标注 stubbed。`xm_run_status`、日志和时间线保留调用路径，单步操作使用当前 session_id 与 invocation_id。
 
 **场景库**　`xm_scenario("15")` 展示网络弹窗与奖励同帧时的分支。用 `xm_list_scenes` 传 name、query、cursor、limit 检查来源、版本、资源和引用。用 `xm_test_scene` 传已授权的 target_id、frame_id、name、scene_id、revision 或直接传 definition 草稿。传 candidates 可测试冲突。长任务用 action=start，随后持 job_id 和 target_id 查询 status 或 cancel。单帧待确认会返回 needs_more_frames。过期帧返回 FRAME_UNAVAILABLE，不自动截图。
 
@@ -42,16 +44,16 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 py -3.11 .\install_mcp.py
 ```
 
-脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。57 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
+脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。58 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
 
 > [!TIP]
 > **也可以把这段话直接发给 AI 智能体**
 >
-> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 57 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
+> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 58 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
 
 ### 验证与排查
 
-看到“57 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 15 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
+看到“58 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
 
 | 遇到的情况 | 处理方法 |
 | --- | --- |
@@ -105,7 +107,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 | 工具 | 用途 |
 | --- | --- |
-| `xm_catalog` | 可按用途、别名和字段检索 15 类卡片、8 份知识库规则、1 份白盒规则和 15 个场景 |
+| `xm_catalog` | 可按用途、别名和字段检索 18 类卡片、8 份知识库规则、1 份白盒规则和 18 个场景 |
 | `xm_ask_capability` | 说明当前缺口、原生替代和局限，先问用户是否为 XM 加入一项原生功能 |
 | `xm_card` | 查指定卡片的内部类型、参数、端口、示例和已知冲突 |
 | `xm_rule` | 查连线、条件、参数、循环、容器、资源、端口或工作流格式 |
@@ -129,7 +131,8 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_run_status` | 查询状态与会话标识 |
 | `xm_stop_workflow` | 停止指定会话或取消热键等待 |
 | `xm_run_logs` | 按工作流、会话、事件类型、节点或游标查询内存日志 |
-| `xm_debug_control` | 暂停、单步、继续或替换当前会话的断点 |
+| `xm_list_subworkflows` | 读取可调用的已保存工作流、输入输出、依赖、版本与不可用原因 |
+| `xm_debug_control` | 暂停、单步进入、跨过、跳出、继续或替换当前会话的断点 |
 | `xm_simulate_workflow` | 对新图运行原生调度和模拟识别，不落盘 |
 | `xm_diagnose_workflow` | 分析已有图与指定运行记录，对照预期定位偏差 |
 | `xm_repair_workflow` | 预览或提交确定性修复，不启动工作流 |
@@ -212,7 +215,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 - 只在用户明确要求真实运行时使用 `mode="live"`。自动调试限直接启动。热键模式请用单独的运行、观察、停止工具。
 - 单次运行可在 `xm_run_workflow` 传 `breakpoints=[2,4]`，指定实际可执行的流程卡片。设置 `run_timeout_ms` 可让编辑器到时请求停止，0 为不限，最长 600000 毫秒。该参数和只控制查询等待的 `wait_ms` 独立。
-- 查看 `xm_run_status` 的 `debug.waiting`。向 `xm_debug_control` 传入同一名称、`session_id` 和 `action`。可选 `pause`、`step`、`resume`、`breakpoints`，最后一种用 `node_ids` 替换断点。单步只放行一个等待卡片，已经开始的并行卡片仍可能执行。断点作用于流程入口，容器内部、参数中转和单独的条件求值不单步。计时不会冻结，单次停留超过 120 秒会取消会话。
+- 查看 `xm_run_status` 的 `debug.waiting`。向 `xm_debug_control` 传入同一名称、`session_id` 和 `action`。用 `breakpoints` 和 `node_ids` 替换断点，子图位置如 `2/3`。暂停后使用当前 `debug.entries` 等待项的 `invocation_id` 执行 `step_into`、`step_over` 或 `step_out`，跨过仍尊重内部断点。另可选 `pause`、`step` 和 `resume`。已经开始的并行卡片仍可能执行。容器内部、参数中转和单独的条件求值不单步。单次停留超过 120 秒会取消会话。
 - 日志在编辑器内存中保留最近 4096 条事件。传入 `name` 和 `session_id`，用 `after=next_cursor` 分页。保留卡片 ID、错误信息、分支、延迟和耗时等摘要，不记录原始截图、输入内容或整份参数。错误消息可能含文件路径。若 `truncated` 为真，记录可能不完整，不能据此推断总执行次数。
 - `xm_diagnose_workflow` 不传会话时只检查文件。指定 `session_id` 或 `latest` 查看运行结果。只有同一版本且有可核实记录的会话才能据此自动修改文件。手动运行的日志可用于分析。
 

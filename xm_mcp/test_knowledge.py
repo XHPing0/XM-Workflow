@@ -8,9 +8,9 @@ from xm_mcp import knowledge
 class KnowledgeTests(unittest.TestCase):
     def test_catalog_lookup(self):
         index = knowledge.catalog()
-        self.assertEqual(len(index["cards"]), 15)
+        self.assertEqual(len(index["cards"]), 18)
         self.assertEqual(len(index["rules"]), 9)
-        self.assertEqual(len(index["scenarios"]), 15)
+        self.assertEqual(len(index["scenarios"]), 18)
         self.assertIn("OCR", knowledge.catalog("读字")["cards"])
         self.assertIn("图片", knowledge.catalog("yolo")["cards"])
         self.assertIn("延迟", knowledge.catalog("抖动最小值")["cards"])
@@ -35,7 +35,7 @@ class KnowledgeTests(unittest.TestCase):
                 self.assertNotIn("XM源码/", encoded)
                 self.assertNotIn("snippetCompilation", encoded)
                 count += len(data["fields"])
-        self.assertEqual(count, 248)
+        self.assertEqual(count, 274)
         self.assertEqual(knowledge.card("等待画面稳定")["ports"]["common"]["outputs"], ["出口","超时","采集失败"])
         self.assertEqual(knowledge.card("组合")["fields"]["operator"]["enum"],
                          ["all", "any", "at_least", "sequence"])

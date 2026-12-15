@@ -285,6 +285,11 @@ class StartStopModuleSettingsDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.setContentsMargins(0, 0, 0, 0)
         btn_row.setSpacing(6)
+        from .interface_editor import edit_contract
+        self.interface_button = QPushButton("输入与返回")
+        self.interface_button.setAutoDefault(False)
+        self.interface_button.clicked.connect(lambda: edit_contract(self,self._node_item))
+        btn_row.addWidget(self.interface_button)
         btn_row.addStretch(1)
         self.btn_apply = QPushButton(L(_afd('PatMw3g3Ic7T')))
         self.btn_apply.setFixedWidth(72)

@@ -208,6 +208,12 @@ def _card(kind, p, loc, errors, warnings):
     elif any(p.get(key) == "后台模式" for key in ("输入模式", "识别模式", "识图模式", "正则点击输入模式")):
         warnings.append(f"{loc} 后台模式需要在运行环境中绑定有效窗口")
 
+    if kind in ("调用","返回","进度"):
+        from mainapp.script_engine.contracts import call_options, validate_return, progress_options
+        try:
+            {"调用":call_options,"返回":validate_return,"进度":progress_options}[kind](p)
+        except ValueError as exc:
+            errors.append(f"{loc} {exc}")
     if kind=="场景":
         from mainapp.script_engine.scenes import validate
         try:

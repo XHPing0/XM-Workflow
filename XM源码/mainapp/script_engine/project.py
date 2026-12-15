@@ -10,7 +10,12 @@ from typing import Mapping
 
 from . import scenes
 
-EDITABLE = frozenset({'scenes','workflow_id'})
+EDITABLE = frozenset({'scenes','workflow_id','contract','modules','timeout_ms'})
+
+
+def fingerprint(graph):
+    from json import dumps
+    return sha256(dumps(graph,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()).hexdigest()
 
 
 def workflow_id(name, graph):
@@ -48,6 +53,43 @@ class Project:
         self.failed = []
         self.by_id = defaultdict(list)
         self.loaded = False
+        self.embedded = {}
+        self.selected = {}
+        self.plans = {}
+        self.compiled = 0
+
+    def mount(self,settings,directory):
+        from mainapp.xm_control.documents import validate_name
+        modules = settings.get("modules",[])
+        if not isinstance(modules,list) or len(modules)>128:
+            raise ValueError("settings.modules 应为最多 128 个随图保存的依赖")
+        seen = set()
+        for module in modules:
+            scenes.strict(module,{"name","graph","revision","isolated"},"模块快照")
+            name,graph = module.get("name"),module.get("graph")
+            validate_name(name)
+            if not isinstance(graph,dict) or not isinstance(graph.get("settings",{}),dict):
+                raise ValueError(f"模块 {name} 缺少图或设置")
+            if not all(isinstance(graph.get(k),list) for k in ("nodes","edges")):
+                raise ValueError(f"模块 {name} 缺少节点或连线")
+            key = scenes.identifier(graph.get("settings",{}).get("workflow_id"),"模块 workflow_id")
+            digest = fingerprint(graph)
+            if module.get("revision",digest)!=digest:
+                raise ValueError(f"REVISION_CONFLICT 模块 {name} 快照校验失败")
+            if key in seen or key in self.embedded and self.embedded[key].graph!=graph:
+                raise ValueError(f"模块 {key} 有重复或冲突版本")
+            seen.add(key)
+            source = Path(directory or ".")
+            if module.get("isolated"):
+                from .bundle import folder
+                from mainapp.xm_control.documents import _regular
+                source = source/folder(key)
+                if source.is_absolute():
+                    for entry in (source.parent,source):
+                        _regular(entry,folder=True)
+            self.embedded[key] = Entry(name,deepcopy(graph),source,digest)
+            if len(self.embedded)>128:
+                raise ValueError("嵌套模块超过 128 项")
 
     def scan(self):
         if self.loaded:
@@ -68,12 +110,19 @@ class Project:
         return self
 
     def resolve(self, key):
-        choices = self.scan().by_id.get(key,())
-        if not choices:
-            raise ValueError(f"工作流 ID {key} 不存在或读取失败")
-        if len(choices)!=1:
-            raise ValueError(f"工作流 ID {key} 重复，需核对 {', '.join(e.name for e in choices)}")
-        return choices[0]
+        if key in self.embedded:
+            selected = self.embedded[key]
+        else:
+            choices = self.scan().by_id.get(key,())
+            if not choices:
+                raise ValueError(f"工作流 ID {key} 不存在或读取失败")
+            if len(choices)!=1:
+                raise ValueError(f"工作流 ID {key} 重复，需核对 {', '.join(e.name for e in choices)}")
+            selected = choices[0]
+        previous = self.selected.setdefault(key,selected)
+        if (previous.directory,previous.revision)!=(selected.directory,selected.revision):
+            raise ValueError(f"同一运行中的工作流 {key} 存在不同来源或版本")
+        return selected
 
     def refs(self):
         all_refs = defaultdict(list)

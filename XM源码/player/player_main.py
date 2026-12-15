@@ -1352,7 +1352,7 @@ class PlayerWindow(object):
 
 
 
-    _DATA_MARKERS = (_afd('ysf9jJCubmgWVPAE'), _afd('yuHWjpGfbmgWVPAE'), _afd('dhMPJP+BKiAQOg=='))
+    _DATA_MARKERS = (_afd('ysf9jJCubmgWVPAE'), _afd('yuHWjpGfbmgWVPAE'), _afd('dhMPJP+BKiAQOg=='), "依赖", "YOLO模型")
 
     def _resolve_script_dir(self) -> str:
         
@@ -2324,7 +2324,11 @@ class PlayerWindow(object):
         snapshot = self._prepare_snapshot()
         try:
             from mainapp.script_engine.compiler import compile_workflow
-            compile_workflow(snapshot, self.script_name, self.script_dir)
+            from mainapp.zujian.interface_editor import ask_inputs
+            prepared = compile_workflow(snapshot,self.script_name,self.script_dir)
+            run_values = ask_inputs(self.window,prepared)
+            if run_values is None:
+                return
         except Exception as exc:
             self._log(self.T(_afd('XzAcB3ZO1Kbh3ALFmLs+nVnrCdkDzgo=')).format(e=exc))
             self._set_state(self.T(_afd('XzAcGG1I/6DR1xPFmLsF')), _afd('ST0qB3xN'))
@@ -2391,7 +2395,7 @@ class PlayerWindow(object):
         self._suppress_script_start = _from_btn
         try:
             session = self._manager.run_script(
-                snapshot, self.script_name, self.script_dir, _prog)
+                snapshot,self.script_name,self.script_dir,_prog,inputs=run_values,prepared=prepared)
         except Exception as exc:
             progress.close()
             self._suppress_script_start = False

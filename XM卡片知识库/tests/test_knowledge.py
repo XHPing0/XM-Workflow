@@ -149,6 +149,8 @@ class KnowledgeTests(unittest.TestCase):
                     if match:
                         member=n['params']['成员'][int(match[1])-1]
                         self.assertIn(match[2],CARDS[member]['ports']['common'][kind])
+                    elif kind=="outputs" and n["type"]=="调用" and port.startswith("结果·"):
+                        self.assertIn(port[3:],n["params"]["results"])
                     elif kind=="outputs" and n["type"]=="场景" and port.startswith("场景·"):
                         self.assertIn(port[3:],{r["branch_id"] for r in n["params"]["candidates"]})
                         names = {s["scene_id"] for s in graph["settings"]["scenes"]}

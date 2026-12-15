@@ -30,6 +30,9 @@ class NodeType:
     DELAY = _afd('XfPs6yhd')
     STABILITY = "稳定"
     SCENE = "场景"
+    CALL = "调用"
+    RETURN = "返回"
+    PROGRESS = "进度"
     RECORDING = _afd('XfXP5h90')
     SYSTEM = _afd('X/vh5Cxd')
     COMPOSITE = _afd('X/Pe5gdK')
@@ -44,7 +47,7 @@ class NodeType:
         CHANGE,
         KEYBOARD,
         MOUSE,
-        DELAY, STABILITY, SCENE,
+        DELAY, STABILITY, SCENE, CALL, RETURN, PROGRESS,
         RECORDING,
         SYSTEM,
         COMPOSITE,
@@ -83,6 +86,9 @@ _x4860: Tuple[Tuple[str, Tuple[str, ...], Tuple[str, ...]], ...] = (
     (NodeType.DELAY, (_afd('Xc3/5hhh'),), (_afd('Xc/g5hhh'),)),
     (NodeType.STABILITY, ("入口", "循环"), ("出口", "超时", "采集失败")),
     (NodeType.SCENE, ("入口", "循环"), ("未知画面", "超时", "采集失败")),
+    (NodeType.CALL, ("入口","循环"), ("出口","失败","超时")),
+    (NodeType.RETURN, ("入口",), ()),
+    (NodeType.PROGRESS, ("入口","循环"), ("出口","未验证")),
     (NodeType.RECORDING, (_afd('Xc3/5hhh'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.SYSTEM, (_afd('Xc3/5hhh'), _afd('XtX75yx0')), (_afd('Xc/g5hhh'),)),
     (NodeType.COMPOSITE, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XcfY5QJy'), _afd('XtX75yx0'))),
@@ -121,6 +127,8 @@ _xab8e: _afd('3CE5d8yxCV3bUS0vXEc=') = {
     _afd('XcfY5QJy'): PortKind.DATA,
     _afd('XtX75yx0'): PortKind.CONDITION,
     _afd('Xfbw5Blt'): PortKind.CONTROL,
+    "失败": PortKind.CONTROL,
+    "未验证": PortKind.CONTROL,
     "未知画面": PortKind.CONTROL,
     "超时": PortKind.CONTROL,
     "采集失败": PortKind.CONTROL,
@@ -158,7 +166,7 @@ def parse_member_index(port_name: str) -> Optional[int]:
 
 def port_kind_for(port_name: str) -> Optional[str]:
     base = strip_member_prefix(port_name)
-    if base.startswith("场景·"):
+    if base.startswith(("场景·","结果·")):
         return PortKind.CONTROL
     return _xab8e.get(base)
 
@@ -180,6 +188,9 @@ def resolve_node_ports(node_type: str, params: Mapping[str, Any]) -> Tuple[Tuple
         return ((), ())
     inputs = list(spec.inputs)
     outputs = list(spec.outputs)
+    if spec.name == NodeType.CALL:
+        from .contracts import result_ports
+        outputs = list(result_ports(params))
     if spec.name == NodeType.SCENE:
         from .scenes import ports
         outputs = list(ports(params))
@@ -316,7 +327,13 @@ class ExecutionPlan:
     warnings: Tuple[CompileIssue, ...]
     settings: Mapping[str, Any] = field(default_factory=dict)
     scene_refs: Mapping[str, Mapping] = field(default_factory=dict)
-
+    workflow_id: str = ""
+    revision: str = ""
+    children: Mapping[str, Any] = field(default_factory=dict)
+    checkpoints: Mapping[str, str] = field(default_factory=dict)
+    snapshot: Mapping[str, Any] = field(default_factory=dict, repr=False)
+    depth: int = 0
+    writes: bool = False
 
     loop_body_edges: Mapping[str, Tuple[EdgePlan, ...]] = field(default_factory=dict)
 

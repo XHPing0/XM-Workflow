@@ -65,6 +65,13 @@ def case(label, values, actions, **checks):
     return {'case': label, 'inputs': values, 'expected_actions': actions, **checks}
 
 
+def demo_module():
+    module = graph("整理背包",[("返回",dict(result="完成",values={"count":{"var":"n"}}))],[])
+    module["settings"] = dict(workflow_id="bag",contract=dict(inputs=[dict(name="n",type="integer",default=1)],
+        outputs=[dict(name="count",type="integer")],results=["完成"]))
+    return dict(name="整理背包",graph=module)
+
+
 def catalog():
     extract = ocr('', 操作模式='提取文字', 参数传出=True, 传输结果文本=True)
     mouse = '鼠标', {'执行方式': '单击', '按键': '左键', '使用传入参数': True}
@@ -169,6 +176,22 @@ def catalog():
         dict(scene_id=sid,name=name,revision=1,assets=[],target_profile={},
              recognizers=[dict(type='颜色',params=dict(坐标=point,颜色=tint))])
         for sid,name,point,tint in (('network','断线提示','125,100','#E99836'),('reward','领取奖励','180,140','#12AB34'))]
+    add('同步调用背包模块','把 3 传给整理背包，只有完成分支经过检查点，主图返回接收的数量。',
+        [('调用',dict(workflow_id='bag',inputs={'n':3},outputs={'count':'数量'},results=['完成'])),
+         ('进度',dict(key='已整理',operation='increment',amount=1,checkpoint_id='整理完成')),
+         ('返回',dict(values={'count':{'var':'数量'}}))],
+        [edge(2,'结果·完成',3),edge(3,'出口',4)],
+        [case('父子返回',{},[],outputs={'count':3},progress={'已整理':1})],
+        ['executors/calls.py:1','dependencies.py:1'])
+    examples[-1][0]['graph']['settings'] = dict(modules=[demo_module()],
+           contract=dict(outputs=[dict(name='count',type='integer')]))
+    add('返回任务结果','结束本次任务并交回状态。',[('返回',dict(result='已完成',values={'成功':True}))],[],
+        [case('返回布尔值',{},[],outputs={'成功':True})],['contracts.py:1'])
+    examples[-1][0]['graph']['settings'] = dict(contract=dict(outputs=[dict(name='成功',type='boolean')],results=['已完成']))
+    add('检查点与计数','业务步骤完成后记录次数并设置检查点，未确认的场景不计数。',
+        [('进度',dict(key='次数',amount=1,checkpoint_id='首次完成')),
+         ('进度',dict(key='次数',amount=1,require_scene='结算'))],[edge(2,'出口',3)],
+        [case('无结算不增加',{},[],progress={'次数':1})],['call_state.py:1'])
     return examples
 
 
@@ -281,6 +304,9 @@ def simulate(plan, spec, scratch):
     details = [e.details for e in events if e.kind == 'node_finished']
     ctx = (plan.script_name, spec, service.actions, details)
     require(session.state == 'COMPLETED', (ctx, events[-6:]))
+    for field in ('outputs','progress'):
+        if field in spec:
+            require(session.group.summary().get(field)==spec[field],ctx)
     require(service.actions == spec['expected_actions'], ctx)
     require(set(spec['inputs']) == set(service.calls), (ctx, service.calls))
     if 'count' in spec:

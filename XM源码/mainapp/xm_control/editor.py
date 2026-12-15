@@ -32,7 +32,7 @@ def external_actions(graph):
             types.update(params.get("成员", []))
         else:
             types.add(kind)
-    return sorted(types - {"延迟", "中转"})
+    return sorted(types - {"延迟","中转","调用","返回","进度"})
 
 
 class Controls(QObject):
@@ -84,6 +84,8 @@ class Controls(QObject):
         self.perf_button.setText("运行性能")
         self.perf_button.clicked.connect(self.show_performance)
         window.status.addPermanentWidget(self.perf_button)
+        from .call_panel import install
+        install(self)
         self.indicator = QTimer(self)
         self.indicator.timeout.connect(self._pause_indicator)
         self.indicator.start(250)
@@ -163,10 +165,12 @@ class Controls(QObject):
         debug = self.gate.snapshot() if self.gate is not None and self.gate_session == session_id else None
         if debug and not active:
             debug["paused"] = False
-        return {"name": name, "session_id": session_id, "state": self.manager.state(name),
-                "active": active, "debug": debug, "timed_out": run.get("timed_out", False)}
+        session = self.manager.session_by_id(session_id)
+        summary = session.group.summary() if session else {}
+        return {**summary,"name":name,"session_id":session_id,"state":self.manager.state(name),
+                "active":active,"debug":debug,"timed_out":bool(run.get("timed_out") or summary.get("timed_out"))}
 
-    def run(self, name, revision, breakpoints=None, run_timeout_ms=0, observe_target=""):
+    def run(self,name,revision,breakpoints=None,run_timeout_ms=0,observe_target="",inputs=None):
         if not self.execution:
             raise ValueError("源码编辑模式不支持运行，请启动便携版。")
         if self.vision.recording:
@@ -182,27 +186,36 @@ class Controls(QObject):
         if self.canvas.name == name and not self.window._workflow_matches_saved(name):
             raise ValueError("当前画布有未保存的改动，请先核对。")
         self.canvas._check_cache(name)
-        gate = StepGate(doc.graph, breakpoints or [])
+        from mainapp.script_engine.compiler import compile_workflow
+        from mainapp.script_engine.dependencies import traverse
+        plan = compile_workflow(doc.graph,name,str(doc.path.parent),_revision=doc.revision)
+        gate = StepGate(doc.graph,breakpoints or [],plan=plan)
         if not 0 <= run_timeout_ms <= 600000:
             raise ValueError("运行时限应在 0 至 600000 毫秒。")
         direct = any(n["type"] == "启停" and n.get("params", {}).get("启停控制") == "直接启动"
                      for n in doc.graph["nodes"])
         if not direct and (breakpoints or run_timeout_ms):
             raise ValueError("断点和自动限时只支持直接启动模式。")
-        actions = external_actions(doc.graph)
+        graphs = [doc.graph]
+        for _,sub in traverse(plan):
+            if sub.script_name in self.window.script_dirty:
+                self.canvas._check_cache(sub.script_name)
+            graphs.append(sub.snapshot)
+        actions = sorted({action for graph in graphs for action in external_actions(graph)})
         if actions and not self.external.isChecked():
             raise ValueError("此工作流含外部操作（" + "、".join(actions) +
                              "）。请在 XM 状态栏的 MCP 菜单中开启本次运行授权。")
-        issues = run_prechecks.collect_all_problems(doc.graph)
+        issues = [problem for graph in graphs for problem in run_prechecks.collect_all_problems(graph)]
         blocking, pending = run_prechecks.split_problems(issues)
         if blocking:
             raise ValueError(run_prechecks.format_problems(blocking, "zh_CN"))
-        elevation = run_prechecks.collect_elevation_problems(doc.graph)
+        elevation = [problem for graph in graphs for problem in run_prechecks.collect_elevation_problems(graph)]
         if elevation:
             raise ValueError(run_prechecks.format_elevation_problems(elevation, "zh_CN"))
         self.window._engine_lock_canvas(True)
         try:
-            session = self.manager.run_script(doc.graph, name, str(doc.path.parent), before_node=gate.before_node)
+            session = self.manager.run_script(doc.graph,name,str(doc.path.parent),before_node=gate.before_node,
+                                              prepared=plan,inputs=inputs,hard_ms=run_timeout_ms)
         except Exception:
             self.window._engine_lock_canvas(False)
             raise
@@ -229,16 +242,19 @@ class Controls(QObject):
         if current["session_id"] == session_id and current["active"]:
             self.runs[session_id]["timed_out"] = self.manager.stop_script(name)
 
-    def debug_control(self, name, session_id, action, node_ids):
+    def debug_control(self,name,session_id,action,node_ids,invocation_id=None):
         current = self.run_status(name)
         if (not session_id or not current["active"] or not self.gate or current["session_id"] != session_id
                 or session_id != self.gate_session):
             raise ValueError("该会话没有可调试的 MCP 直接启动任务。")
-        return {"name": name, "session_id": session_id, "debug": self.gate.control(action, node_ids)}
+        return {"name":name,"session_id":session_id,"debug":self.gate.control(action,node_ids,invocation_id)}
 
     def report(self, name, session_id=""):
         result = self.trace.report(name, session_id)
         result.update(self.runs.get(result["session_id"], {}))
+        session = self.manager.session_by_id(result["session_id"])
+        if session:
+            result.update(session.group.summary())
         return result
 
     def stop(self, name, session_id=""):

@@ -204,6 +204,8 @@ def _resolve_jslz_path(script_dir: str, script_name: str,
         candidates.append(os.path.join(script_dir, _afd('iqlvZp+HHLBm76wc'), f"{safe}.jslz"))
     explicit = ensure_str(params.get(_afd('iqlvZp+HEapR75Aw'), ""), default="")
     if explicit:
+        if script_dir and not os.path.isabs(explicit) and os.path.normpath(explicit).startswith("录制存储"+os.sep):
+            explicit = os.path.join(script_dir,os.path.normpath(explicit))
         candidates.append(explicit)
     rec = params.get(_afd('iqlvZp+HEJhz7ZMa'))
     if isinstance(rec, Mapping):

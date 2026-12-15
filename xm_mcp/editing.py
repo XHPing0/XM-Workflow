@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import Field
 
-from .workflow import Edge, Graph, Input, Node, Scene, fresh_id, initialize_nodes, validate_graph
+from .workflow import Edge, Graph, Input, Node, Scene, RuntimeSettings, fresh_id, initialize_nodes, validate_graph
 from .whitebox import inspect_graph
 from mainapp.xm_control.documents import Document, fingerprint
 
@@ -31,6 +31,7 @@ class SceneChange(Input):
 
 
 class Patch(Input):
+    settings: RuntimeSettings | None = Field(None,description="工作流设置，按显式顶层字段合并。contract 和 modules 整项替换。")
     scene_changes: list[SceneChange] = Field(default_factory=list,max_length=512)
     update_nodes: list[NodeEdit] = Field(default_factory=list)
     add_nodes: list[Node] = Field(default_factory=list)
@@ -136,6 +137,11 @@ def _apply_node(node, edit: NodeEdit, ids):
 
 def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]:
     graph = deepcopy(source)
+    if patch.settings is not None:
+        from mainapp.script_engine.project import workflow_id
+        settings = graph.setdefault("settings",{})
+        settings.update(patch.settings.model_dump(exclude_unset=True,exclude_none=True))
+        settings.setdefault("workflow_id",workflow_id(name,source))
     if patch.scene_changes:
         from mainapp.script_engine import scenes
         from mainapp.script_engine.project import check_versions, workflow_id
@@ -186,12 +192,13 @@ def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]
         node = by_id[edit.id]
         previous = node["params"].get("成员ID", [])
         _apply_node(node, edit, ids)
-        if node["type"] == "场景":
+        if node["type"] in ("场景","调用"):
             from mainapp.script_engine.scenes import ports
-            remaining = set(ports(node["params"]))
+            from mainapp.script_engine.contracts import result_ports
+            remaining = set((ports if node["type"]=="场景" else result_ports)(node["params"]))
             lost = [edge_key(e) for e in edges if e["from"]["node"]==edit.id and e["from"]["port"] not in remaining]
             if lost:
-                raise ValueError(f"节点 {edit.id} 移除场景分支会断开连线 {lost}，请先用 remove_edges 明确移除")
+                raise ValueError(f"节点 {edit.id} 移除分支会断开连线 {lost}，请先用 remove_edges 明确移除")
         current = node["params"].get("成员ID", [])
         if previous and previous != current:
             for edge in edges:
@@ -235,6 +242,10 @@ def difference(before: dict, after: dict) -> dict:
     new = {n["id"]: n for n in after["nodes"]}
     a, b = (Counter(fingerprint(e) for e in graph["edges"]) for graph in (before, after))
     delta = {}
+    changes_in_settings = sorted(k for k in before.get("settings",{}).keys()|after.get("settings",{}).keys()
+                                 if before.get("settings",{}).get(k)!=after.get("settings",{}).get(k))
+    if changes_in_settings:
+        delta["settings"] = changes_in_settings
     if before.get("settings",{}).get("scenes",[]) != after.get("settings",{}).get("scenes",[]):
         from .workflow import library
         from mainapp.script_engine.project import changes, Project, workflow_id

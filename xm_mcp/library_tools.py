@@ -15,7 +15,11 @@ def xm_list_workflows(query: str = "") -> dict[str, Any]:
 
 def xm_read_workflow(name: str) -> dict[str, Any]:
     """读取磁盘 .af 的原始图、节点类型统计、校验结果和 revision。修改前先读，未保存内容须从画布读取。"""
-    return describe(documents.read(workflow.library(), name))
+    from . import subworkflows
+    doc = documents.read(workflow.library(),name)
+    info = subworkflows.describe(doc)
+    return {**describe(doc),"workflow_id":info.get("workflow_id"),"dependencies":info["dependencies"],
+            "reference_diagnostics":info["diagnostics"],"call":info}
 
 
 def xm_workflow_history(name: str) -> dict[str, Any]:

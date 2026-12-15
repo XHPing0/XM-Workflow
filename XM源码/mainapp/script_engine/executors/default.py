@@ -63,6 +63,9 @@ class DefaultNodeExecutor:
             raise NodeExecutionError(_afd('qcGjkv5BdixHUIJauLbXLgRT17wH8ipfvse6h+IFOCJQFZcWtKCZLgRDkq0='))
         if node_type == NodeType.START_STOP:
             raise NodeExecutionError(_afd('qNCugfNBdixHUIJauLbXLgRT17wH8ipfvse6h+IFOCJQFZ4Iv77XIRle17ANtipU'))
+        if node_type in (NodeType.CALL,NodeType.RETURN,NodeType.PROGRESS):
+            from .calls import dispatch
+            return dispatch(self._services,request)
         if node_type == NodeType.SCENE:
             from .scenes import select_scene
             return select_scene(self._services,request)

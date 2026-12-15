@@ -45,12 +45,12 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:604",
-    "XM源码/mainapp/script_engine/models.py:77",
+    "XM源码/mainapp/ui.py:609",
+    "XM源码/mainapp/script_engine/models.py:80",
     "XM源码/mainapp/script_engine/services/recognition.py:170",
     "XM源码/mainapp/script_engine/services/recognition.py:1089",
     "XM源码/mainapp/zujian/image_recognition.py:4095",
-    "XM源码/mainapp/script_engine/executors/default.py:186"
+    "XM源码/mainapp/script_engine/executors/default.py:189"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -366,7 +366,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:197",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:200",
             "fallback": false
           }
         ]
@@ -392,7 +392,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:210",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:213",
             "fallback": "前台模式"
           }
         ]
@@ -422,7 +422,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:213",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:216",
             "fallback": "普通键鼠"
           }
         ]
@@ -815,6 +815,17 @@
         "mode": "截图模式=YOLO模型",
         "value": true
       }
+    },
+    "bindings": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/interface_editor.py:267"
+        ]
+      },
+      "meaning": "可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。"
     },
     "绑定目标窗口": {
       "status": "已验证",

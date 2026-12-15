@@ -1,0 +1,292 @@
+{
+  "type": "进度",
+  "label": "记录任务进度",
+  "category": "流程控制",
+  "aliases": [
+    "记录任务进度",
+    "检查点",
+    "完成次数"
+  ],
+  "purpose": "记录已验证的业务进度和恢复检查点。",
+  "behavior": "仅在本次运行中有效。可要求最近确认的场景。确认失败时走未验证，不改变计数。",
+  "transfer": "返回值映射可按 progress 字段读取当前计数。",
+  "resources": "请接到任务完成信号之后，防止无效操作重复计数。",
+  "examples": {
+    "minimal": {
+      "key": "完成次数"
+    },
+    "typical": {
+      "key": "完成次数",
+      "operation": "increment",
+      "amount": 1,
+      "checkpoint_id": "下一步"
+    },
+    "invalid": {
+      "params": {
+        "key": "完成次数",
+        "operation": "increment",
+        "amount": 0
+      },
+      "reason": "增量必须为正。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:620",
+    "XM源码/mainapp/script_engine/models.py:91",
+    "XM源码/mainapp/script_engine/contracts.py:199",
+    "XM源码/mainapp/script_engine/call_state.py:37"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "出口",
+        "未验证"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "出口",
+        "未验证"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "出口",
+        "未验证"
+      ]
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "key": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:249"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:201"
+          }
+        ]
+      },
+      "uiDefault": "完成次数",
+      "meaning": "计数器名、检查点编号、前置场景编号。",
+      "requiredWhen": "始终"
+    },
+    "operation": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:249"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:202",
+            "fallback": "increment"
+          }
+        ]
+      },
+      "uiDefault": "increment",
+      "observedIn": "仅通过检查点",
+      "engineDefault": "increment",
+      "enum": [
+        "increment",
+        "set",
+        "checkpoint"
+      ]
+    },
+    "amount": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:249"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:206",
+            "fallback": 1
+          }
+        ]
+      },
+      "uiDefault": 1,
+      "observedIn": "业务计数",
+      "engineDefault": 1,
+      "uiRange": [
+        0,
+        2147483647
+      ],
+      "unit": "次"
+    },
+    "require_scene": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:251"
+        ]
+      },
+      "meaning": "计数器名、检查点编号、前置场景编号。"
+    },
+    "checkpoint_id": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:253"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:211"
+          }
+        ]
+      },
+      "observedIn": "仅通过检查点",
+      "meaning": "计数器名、检查点编号、前置场景编号。"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "XM源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {},
+  "conflicts": [],
+  "modeChanges": [],
+  "scenarios": [
+    "examples/16-同步调用背包模块.json",
+    "examples/18-检查点与计数.json"
+  ],
+  "limitations": [
+    "检查计数模式和检查点写回，不执行外部动作。"
+  ],
+  "panelChecks": 3,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "1c899156c3683ad5e90e57bc74962890989d1d26df5cb8c8dff28731594ec568",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "进度"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "fe46b8b9617ad09a2f8a5b6e86f4ab47e36bfb55d5908135b1d3296289cd90db",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "进度"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_dependency",
+          "message": "节点 2（进度）增加量必须为正整数",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "4ed7f10d4d012e1f43623f326bd2dbd61ccf5b78d6dbcc565f65f31c03c45719",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "进度"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "增量必须为正。",
+      "interpretation": "编译器拒绝。"
+    }
+  }
+}

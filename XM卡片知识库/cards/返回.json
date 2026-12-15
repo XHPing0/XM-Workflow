@@ -1,0 +1,177 @@
+{
+  "type": "返回",
+  "label": "返回工作流结果",
+  "category": "流程控制",
+  "aliases": [
+    "返回工作流结果",
+    "结束调用",
+    "输出参数"
+  ],
+  "purpose": "在本图结束处交回声明的字段和业务结果。",
+  "behavior": "定义在 settings.contract.outputs 和 results。正常返回结束当前调用，根图返回会结束根任务。",
+  "transfer": "映射支持字面值、变量与进度。敏感信息只用 reference 类型的 ref:名称。",
+  "resources": "无需外部操作。",
+  "examples": {
+    "minimal": {
+      "values": {}
+    },
+    "typical": {
+      "result": "完成",
+      "values": {
+        "count": 3
+      }
+    },
+    "invalid": {
+      "params": {
+        "values": []
+      },
+      "reason": "values 应为对象。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:619",
+    "XM源码/mainapp/script_engine/models.py:90",
+    "XM源码/mainapp/script_engine/contracts.py:186",
+    "XM源码/mainapp/script_engine/executors/calls.py:147"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口"
+      ],
+      "outputs": []
+    },
+    "engine": {
+      "inputs": [
+        "入口"
+      ],
+      "outputs": []
+    },
+    "common": {
+      "inputs": [
+        "入口"
+      ],
+      "outputs": []
+    },
+    "dynamic": false
+  },
+  "fields": {
+    "result": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:210"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:188",
+            "fallback": ""
+          }
+        ]
+      },
+      "uiDefault": "",
+      "engineDefault": "",
+      "meaning": "声明的业务结果 ID，没有声明时留空。"
+    },
+    "values": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:210"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:191",
+            "fallback": {}
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:196",
+            "fallback": {}
+          }
+        ]
+      },
+      "uiDefault": {},
+      "engineDefault": {},
+      "meaning": "与入口输出约定一致的返回值映射。"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    }
+  },
+  "readOnlyOrLegacy": {},
+  "conflicts": [],
+  "modeChanges": [],
+  "scenarios": [
+    "examples/16-同步调用背包模块.json",
+    "examples/17-返回任务结果.json"
+  ],
+  "limitations": [
+    "面板重载无契约的结束卡。带输出示例另做虚拟会话测试。"
+  ],
+  "panelChecks": 1,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "2c56cc30793f8de528734b40e9c1aa5b3c33e1a5c677d42ad9993cedabb0c789",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "返回"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "6302f47b39b594e29fec17d0c0ba9b0fcfbe9111d58c42a188041df7b0b40c34",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "返回"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_dependency",
+          "message": "节点 2（返回）values 应为对象",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "bc790f8c47f59240b6880deba86c1033fa257893394cffef7e22cddf9167ca5d",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "返回"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "values 应为对象。",
+      "interpretation": "编译器拒绝。"
+    }
+  }
+}

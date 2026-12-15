@@ -51,7 +51,7 @@ def rule():
 class ProgramUse(BaseModel):
     """一次调用中用户已确认的单项用途。不得推断同意或填入代办整个流程的程序。"""
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
-    node: str = Field(pattern=r"^[1-9][0-9]*(#[1-9][0-9]*)?$", description="节点或顺序成员，如 2、2#1。")
+    node: str = Field(pattern=r"^(?:[1-9][0-9]*/)*[1-9][0-9]*(#[1-9][0-9]*)?$",description="节点、子图节点或顺序成员，如 2、2/3、2/3#1。")
     path: str = Field(min_length=1, description="与该位置的程序路径完全一致。")
     role: Literal["requested_app", "atomic_helper"] = Field(
         description="用户点名打开的已有应用，或单独同意的单一辅助能力。不得代办业务流程。")
@@ -75,13 +75,29 @@ def _cards(graph):
             yield key, kind, p
 
 
-def inspect_graph(graph: dict) -> dict:
+def _all_cards(graph):
+    yield from _cards(graph)
+    from mainapp.script_engine.dependencies import links, walk
+    if any(links(graph)):
+        from .workflow import library
+        for prefix,entry in walk(graph,library()):
+            for node,kind,params in _cards(entry.graph):
+                yield prefix+"/"+node,kind,params
+
+
+def inspect_graph(graph: dict, *, require_resolved=False) -> dict:
     """Report evidence, not a claim about what an executable actually does."""
     programs, native = [], False
-    for position, kind, params in _cards(graph):
+    try:
+        cards = list(_all_cards(graph))
+    except (ValueError,OSError,TypeError,KeyError,AttributeError) as exc:
+        if require_resolved:
+            raise ValueError(f"白盒检查无法解析依赖 {exc}") from exc
+        return dict(status="unresolved",programs=[],guidance=str(exc)[:512])
+    for position, kind, params in cards:
         if kind == "系统" and params.get("操作类型") == "打开程序":
             programs.append({"node": position, "path": params.get("程序路径")})
-        elif kind not in ("启停", "延迟", "中转") and not (
+        elif kind not in ("启停","延迟","中转","调用","返回","进度") and not (
                 kind == "系统" and params.get("操作类型") == "构建计时器"):
             native = True
     if not programs:
@@ -96,7 +112,7 @@ def inspect_graph(graph: dict) -> dict:
 
 def require_program_uses(graph: dict, uses: list[ProgramUse] | None = None) -> dict:
     """Check the full candidate immediately before mutation, never a patch or its labels."""
-    review = inspect_graph(graph)
+    review = inspect_graph(graph,require_resolved=True)
     expected = {p["node"]: p["path"] for p in review["programs"]}
     uses = uses or []
     if len(uses) != len(expected) or {u.node: u.path for u in uses} != expected:

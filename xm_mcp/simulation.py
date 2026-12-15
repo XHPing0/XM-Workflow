@@ -5,7 +5,7 @@ from collections import Counter, deque
 import random
 from tempfile import TemporaryDirectory
 from threading import Event, Lock
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -48,7 +48,10 @@ Samples = dict[str, list[Observation]]
 class SimulatedServices:
     """Every external service terminates here. No hardware, screen or OS fallback."""
 
-    def __init__(self, samples: Samples):
+    def __init__(self, samples: Samples, stubs=None):
+        self.stubs = stubs or {}
+        self.stub_indices = Counter()
+        self.stubbed = []
         self.samples = samples
         self.calls = Counter()
         self.actions = deque(maxlen=200)
@@ -61,7 +64,27 @@ class SimulatedServices:
         self.scene_results = deque(maxlen=200)
         self.scene_now,self.scene_until = {},{}
 
+    def stub_call(self,path):
+        if path not in self.stubs:
+            return None
+        with self.lock:
+            index = self.stub_indices[path]
+            self.stub_indices[path] += 1
+            if index>=len(self.stubs[path]):
+                self.missing.add(path)
+                return {"status":"failed","reason":"stub_exhausted"}
+            reply = self.stubs[path][index]
+            self.stubbed.append(dict(node_id=path,index=index,status=reply.status))
+            return reply.model_dump()
+
+    @staticmethod
+    def qualify(node_id):
+        from mainapp.script_engine import telemetry
+        scope = telemetry.active.get()
+        return getattr(getattr(scope,"session",None),"path","")+str(node_id)
+
     def scene_samples(self,node_id,interval):
+        node_id = self.qualify(node_id)
         series = self.samples.get(node_id,[])
         start = self.calls[node_id]
         if start >= len(series):
@@ -80,6 +103,7 @@ class SimulatedServices:
 
     def stability_samples(self, node_id, params):
         from mainapp.script_engine.stability import Sample
+        node_id = self.qualify(node_id)
         series = self.samples.get(node_id, [])
         start = self.calls[node_id]
         if start >= len(series):
@@ -92,6 +116,7 @@ class SimulatedServices:
                          item.stream_id, item.valid, item.change_ratio, item.target_visible, paused=item.paused)
 
     def combo_frame(self, node_id, kinds, number, interval):
+        node_id = self.qualify(node_id)
         with self.lock:
             samples = []
             more = False
@@ -156,6 +181,7 @@ class SimulatedServices:
         return RecognitionOutcome(matched, packet, info)
 
     def recognize(self, kind, params, env, token, packet=None, *, node_id=""):
+        node_id = self.qualify(node_id)
         token.throw_if_cancelled()
         with self.lock:
             series = self.samples.get(node_id, [])
@@ -245,12 +271,18 @@ class SimulatedServices:
         pass
 
 
-def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
+class CallStub(Input):
+    status: Literal["completed","timeout","failed"]
+    outputs: dict[str,Any] = Field(default_factory=dict)
+    result: str = ""
+
+
+def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, inputs=None, stubs=None) -> dict:
     if not 100 <= timeout_ms <= 30000:
         raise ValueError("模拟时限应在 100 到 30000 毫秒之间。")
     from .workflow import project_needed, library
     plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
-    service = SimulatedServices(samples)
+    service = SimulatedServices(samples,stubs)
     emitter, trace, finished = EventEmitter(), Trace(), Event()
     emitter.subscribe(trace.observe)
 
@@ -261,7 +293,7 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
     emitter.subscribe(terminal)
     with TemporaryDirectory(prefix="xm-sim-") as scratch:
         env = RuntimeEnvironment(name, scratch, random=random.Random(158))
-        session = ScriptSession(plan, DefaultNodeExecutor(service), env, emitter)
+        session = ScriptSession(plan, DefaultNodeExecutor(service), env, emitter,inputs=inputs)
         session.start()
         timed_out = not session.wait(timeout_ms / 1000)
         if timed_out:
@@ -269,7 +301,9 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
         if not finished.wait(2):
             raise TimeoutError("模拟未能在时限内退出，请检查循环与条件依赖。")
         report = trace.report(name, session.session_id)
-    report.update(mode="simulate", timed_out=timed_out, external_actions_executed=False,
+    report.update(session.group.summary())
+    report.update(mode="simulate",timed_out=timed_out or session.group.timed_out,external_actions_executed=False,
+                  stubbed_calls=service.stubbed,
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
                   actions=list(service.actions), action_count=service.action_count,
                   evidence=list(service.evidence), combinations=list(service.combinations),
@@ -278,7 +312,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
 
 
 def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None,
-                         timeout_ms: int = 5000) -> dict[str, Any]:
+                         timeout_ms: int = 5000,inputs: dict[str,Any] | None = None,
+                         call_stubs: dict[str,list[CallStub]] | None = None) -> dict[str, Any]:
     """在内存中用 XM 引擎试跑一张新图，不保存、不操作真实设备。延迟和循环用实际时间。
 
     samples 按节点编号设置，如 {"2":[{"text":"等待"},{"text":"就绪"}],"4#1":[{"matched":true}]}。
@@ -286,10 +321,11 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     组合成员每轮同步取样，支持 valid、stream_id 和虚拟时间。combinations 列出成员结果、确认进度与出口。
     稳定及后置等待按节点提供 frame_id、t_ms、change_ratio、target_visible，首帧为基线。查看 report.stability。
     多场景请给同帧结果，例如 {"2":[{"t_ms":0,"scenes":{"b_net":true,"b_reward":true}}]}。看 report.scenes。
+    inputs 提供入口输入。子图样本按 2/3 等完整路径指定。call_stubs 如 {"2":[{"status":"completed","outputs":{"count":3}}]}。
     图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)
-    report = simulate(name, data, samples or {}, timeout_ms)
+    report = simulate(name,data,samples or {},timeout_ms,inputs=inputs,stubs=call_stubs)
     passed = (report["state"] == "COMPLETED" and not report["timed_out"] and not report["missing_samples"]
               and not report["truncated"])
     return {"passed": passed, "warnings": warnings, "report": report, "whitebox": inspect_graph(data)}

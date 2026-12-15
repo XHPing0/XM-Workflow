@@ -679,5 +679,152 @@
       "reason": "至少启用一个候选。",
       "interpretation": "编译器拒绝。"
     }
+  },
+  "调用": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "6741734bf72b4985ea107e3110a15e128366a4a98a5b553fe525b6fe8d4843a8",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "调用"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "08ca864e7ae004e7d5ca9ab4a790d037ced5c6e98a973b322cddf48cb30d1508",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "调用"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_dependency",
+          "message": "节点 2（调用）workflow_id 需要 1 至 64 位字母、数字、中文、下划线或短横线",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "d68f99e428234c2eb991035ec27242742748a231d69ae7af45fc64bdf5a282d5",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "调用"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "缺少标识，重试不能为负数。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "返回": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "2c56cc30793f8de528734b40e9c1aa5b3c33e1a5c677d42ad9993cedabb0c789",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "返回"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "6302f47b39b594e29fec17d0c0ba9b0fcfbe9111d58c42a188041df7b0b40c34",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "返回"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_dependency",
+          "message": "节点 2（返回）values 应为对象",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "bc790f8c47f59240b6880deba86c1033fa257893394cffef7e22cddf9167ca5d",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "返回"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "values 应为对象。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "进度": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "1c899156c3683ad5e90e57bc74962890989d1d26df5cb8c8dff28731594ec568",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "进度"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "fe46b8b9617ad09a2f8a5b6e86f4ab47e36bfb55d5908135b1d3296289cd90db",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "进度"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_dependency",
+          "message": "节点 2（进度）增加量必须为正整数",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "4ed7f10d4d012e1f43623f326bd2dbd61ccf5b78d6dbcc565f65f31c03c45719",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "进度"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "增量必须为正。",
+      "interpretation": "编译器拒绝。"
+    }
   }
 }

@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
 SRC = PROJECT / 'XM源码/mainapp'
 PATCH = PROJECT / 'XM工作流编辑器/启动器'
-PANELS = dict(zip('启停 中转 OCR 图片 颜色 变化 键盘 鼠标 延迟 录制 系统 组合 顺序 稳定 场景'.split(),
-    'start_stop_module data_relay ocr_recognition image_recognition color_recognition change_recognition keyboard_actions mouse_actions delay_interval script_recording system_actions ui ui stability scenes'.split()))
+PANELS = dict(zip('启停 中转 OCR 图片 颜色 变化 键盘 鼠标 延迟 录制 系统 组合 顺序 稳定 场景 调用 返回 进度'.split(),
+    'start_stop_module data_relay ocr_recognition image_recognition color_recognition change_recognition keyboard_actions mouse_actions delay_interval script_recording system_actions ui ui stability scenes calls calls calls'.split()))
 FILES = {}
 UNRESOLVED = []
 def read(name):
@@ -142,6 +142,9 @@ def reads(p,methods=None,bounds=None):
 def runtime(t):
     folder=SRC/'script_engine'
     sd=folder/'services'
+    if t in ('调用','返回','进度'):
+        yield from reads(folder/'contracts.py',{'调用':['call_options','result_ports'],
+                         '返回':['validate_return'],'进度':['progress_options']}[t])
     if t=='场景':
         yield from reads(folder/'scenes.py')
         yield from reads(folder/'executors/scenes.py')
@@ -192,7 +195,11 @@ def scan(t):
         for k,r in stores(path):
             if only is None or k in only:
                 add(k,'save',r)
-    if t not in ('组合','顺序'):
+    if t in ('调用','返回','进度'):
+        keys = {'调用':{'workflow_id','revision','inputs','outputs','results','timeout_ms','retries','retry_delay_ms'},
+                '返回':{'result','values'},'进度':{'key','operation','amount','require_scene','checkpoint_id'}}
+        save(p,keys[t])
+    elif t not in ('组合','顺序'):
         save(p)
         for k,o in reads(p):
             add(k,'uiRead',o)
@@ -208,12 +215,14 @@ def scan(t):
             save(PATCH/'number_parameters.py')
     if t in ('键盘','鼠标'):
         save(panel('post_wait'))
+    if t in ('键盘','鼠标','延迟','OCR','图片','颜色'):
+        save(panel('interface_editor'),{'bindings'})
     if t in ('OCR','图片','变化','颜色','键盘','鼠标','录制','稳定','场景'):
         save(panel('window_target_selector'))
         for k,o in reads(panel('window_target_store')):
             add(k,'engineRead',o)
     save(PATCH/'breakpoint_debug.py',{'调试断点'})
-    if t not in ('启停','中转','系统','延迟'):
+    if t not in ('启停','中转','系统','延迟','返回'):
         save(panel('loop_settings_dialog'),{'循环设置'})
     for k,o in runtime(t):
         add(k,'engineRead',o)

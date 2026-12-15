@@ -1,0 +1,365 @@
+{
+  "type": "调用",
+  "label": "调用工作流",
+  "category": "流程控制",
+  "aliases": [
+    "调用工作流",
+    "子任务",
+    "子工作流",
+    "调用栈"
+  ],
+  "purpose": "同步调用直接启动的工作流。",
+  "behavior": "按 workflow_id 解析已保存的工作流，运行前冻结版本，拒绝递归和超过八层嵌套。每次调用独立变量。",
+  "transfer": "inputs 为目标字段到常量、{var:变量名} 或 {progress:计数器} 的映射。outputs 将子图返回字段写入父图变量。失败和超时清空本次输出。",
+  "resources": "使用 xm_list_subworkflows 查 ID 和类型，示例 16 使用包内版本。只读子流程允许有限重试。",
+  "examples": {
+    "minimal": {
+      "workflow_id": "bag"
+    },
+    "typical": {
+      "workflow_id": "bag",
+      "inputs": {
+        "n": 3
+      },
+      "outputs": {
+        "count": "数量"
+      },
+      "results": [
+        "完成"
+      ]
+    },
+    "invalid": {
+      "params": {
+        "workflow_id": "",
+        "retries": -1
+      },
+      "reason": "缺少标识，重试不能为负数。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:618",
+    "XM源码/mainapp/script_engine/models.py:89",
+    "XM源码/mainapp/script_engine/contracts.py:167",
+    "XM源码/mainapp/script_engine/executors/calls.py:113"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "出口",
+        "失败",
+        "超时"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "出口",
+        "失败",
+        "超时"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "出口",
+        "失败",
+        "超时"
+      ]
+    },
+    "dynamic": true
+  },
+  "fields": {
+    "workflow_id": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:169"
+          }
+        ]
+      },
+      "uiDefault": "bag",
+      "meaning": "从 xm_list_subworkflows 获取稳定工作流编号，不能填显示名称。",
+      "requiredWhen": "始终"
+    },
+    "inputs": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ]
+      },
+      "uiDefault": {},
+      "meaning": "inputs 传值，outputs 把子图输出字段映射到当前图变量。"
+    },
+    "outputs": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:179",
+            "fallback": {}
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:182",
+            "fallback": {}
+          }
+        ]
+      },
+      "uiDefault": {},
+      "engineDefault": {},
+      "meaning": "inputs 传值，outputs 把子图输出字段映射到当前图变量。"
+    },
+    "results": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:104",
+            "fallback": []
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/contracts.py:175",
+            "fallback": []
+          }
+        ]
+      },
+      "uiDefault": [],
+      "engineDefault": [],
+      "meaning": "子图声明的业务结果编号列表，输出为 结果·编号。"
+    },
+    "timeout_ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ]
+      },
+      "uiDefault": 30000,
+      "observedIn": "总超时",
+      "uiRange": [
+        1,
+        86400000
+      ],
+      "unit": "ms"
+    },
+    "retries": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ]
+      },
+      "uiDefault": 0,
+      "uiRange": [
+        0,
+        10
+      ],
+      "unit": "次"
+    },
+    "retry_delay_ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:168"
+        ]
+      },
+      "uiDefault": 250,
+      "uiRange": [
+        0,
+        60000
+      ],
+      "unit": "ms"
+    },
+    "revision": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/calls.py:174"
+        ]
+      },
+      "meaning": "可选，锁定 64 位版本摘要。"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "XM源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {},
+  "conflicts": [],
+  "modeChanges": [],
+  "scenarios": [
+    "examples/16-同步调用背包模块.json"
+  ],
+  "limitations": [
+    "使用合成 ID 检查调用设置写回。独立测试覆盖版本与返回映射。"
+  ],
+  "panelChecks": 2,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "6741734bf72b4985ea107e3110a15e128366a4a98a5b553fe525b6fe8d4843a8",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "调用"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "08ca864e7ae004e7d5ca9ab4a790d037ced5c6e98a973b322cddf48cb30d1508",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "调用"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_dependency",
+          "message": "节点 2（调用）workflow_id 需要 1 至 64 位字母、数字、中文、下划线或短横线",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "d68f99e428234c2eb991035ec27242742748a231d69ae7af45fc64bdf5a282d5",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "调用"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "缺少标识，重试不能为负数。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "dynamicExamples": [
+    {
+      "type": "调用",
+      "params": {
+        "workflow_id": "bag",
+        "inputs": {
+          "n": 3
+        },
+        "outputs": {
+          "count": "数量"
+        },
+        "results": [
+          "完成"
+        ]
+      },
+      "outputs": [
+        "出口",
+        "结果·完成",
+        "失败",
+        "超时"
+      ]
+    }
+  ]
+}

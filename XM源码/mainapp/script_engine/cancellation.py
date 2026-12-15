@@ -102,6 +102,16 @@ class CancellationToken:
         if self.is_cancelled:
             raise CancelledError(self.reason)
 
+    def detach(self):
+        """Drop completed children without changing cancellation of active work."""
+        parent = self._parent
+        if parent is not None:
+            with parent._lock:
+                try:
+                    parent._children.remove(self)
+                except ValueError:
+                    pass
+
     def children(self) -> Iterable[_afd('KWBCJAM0WU8Icqmu6Awf3x0=')]:
         with self._lock:
             return tuple(self._children)

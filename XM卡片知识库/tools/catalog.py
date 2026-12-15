@@ -96,6 +96,23 @@ profile('场景','流程控制','多场景识别 场景库 优先级 候选 弹�
                   dict(branch_id='b_reward',scene_id='reward',priority=80)],poll_ms=200,timeout_ms=15000),
  dict(candidates=[]),'至少启用一个候选。',[('script_engine/scenes','validate'),('script_engine/executors/scenes','select_scene')])
 
+profile('调用','流程控制','调用工作流 子任务 子工作流 调用栈','同步调用直接启动的工作流。',
+ '按 workflow_id 解析已保存的工作流，运行前冻结版本，拒绝递归和超过八层嵌套。每次调用独立变量。',
+ 'inputs 为目标字段到常量、{var:变量名} 或 {progress:计数器} 的映射。outputs 将子图返回字段写入父图变量。失败和超时清空本次输出。',
+ '使用 xm_list_subworkflows 查 ID 和类型，示例 16 使用包内版本。只读子流程允许有限重试。',
+ dict(workflow_id='bag'),dict(workflow_id='bag',inputs={'n':3},outputs={'count':'数量'},results=['完成']),
+ dict(workflow_id='',retries=-1),'缺少标识，重试不能为负数。',[('script_engine/contracts','call_options'),('script_engine/executors/calls','execute_call')])
+profile('返回','流程控制','返回工作流结果 结束调用 输出参数','在本图结束处交回声明的字段和业务结果。',
+ '定义在 settings.contract.outputs 和 results。正常返回结束当前调用，根图返回会结束根任务。',
+ '映射支持字面值、变量与进度。敏感信息只用 reference 类型的 ref:名称。','无需外部操作。',
+ dict(values={}),dict(result='完成',values={'count':3}),dict(values=[]),'values 应为对象。',
+ [('script_engine/contracts','validate_return'),('script_engine/executors/calls','return_values')])
+profile('进度','流程控制','记录任务进度 检查点 完成次数','记录已验证的业务进度和恢复检查点。',
+ '仅在本次运行中有效。可要求最近确认的场景。确认失败时走未验证，不改变计数。','返回值映射可按 progress 字段读取当前计数。',
+ '请接到任务完成信号之后，防止无效操作重复计数。',dict(key='完成次数'),dict(key='完成次数',operation='increment',amount=1,checkpoint_id='下一步'),
+ dict(key='完成次数',operation='increment',amount=0),'增量必须为正。',[('script_engine/contracts','progress_options'),('script_engine/call_state','advance')])
+
+
 def annotate(t,fields,probe):
     """Describe constraints that require context beyond the literal save/load sites."""
     def put(keys, **values):
@@ -125,6 +142,25 @@ def annotate(t,fields,probe):
         put('绑定目标窗口',type='boolean',meaning='仅在目标窗口有效时与窗口信息一同保存。')
         put('目标窗口',type='object',role='环境提供',requiredWhen='绑定目标窗口=true',meaning='保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。')
         nested('目标窗口',dict(hwnd='integer',pid='integer',title='string',class_name='string',process_path='string',bound_at='string',多开='boolean'),ref(panel('window_target_store'),143))
+    if 'bindings' in fields:
+        put('bindings',type='object',meaning='可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。')
+    if t=='调用':
+        put('workflow_id',type='string',meaning='从 xm_list_subworkflows 获取稳定工作流编号，不能填显示名称。')
+        need('workflow_id','始终')
+        put('revision',type='string',meaning='可选，锁定 64 位版本摘要。')
+        put('inputs outputs',type='object',meaning='inputs 传值，outputs 把子图输出字段映射到当前图变量。')
+        put('results',type='array',meaning='子图声明的业务结果编号列表，输出为 结果·编号。')
+        number('timeout_ms',1,86400000,'ms')
+        number('retries',0,10,'次')
+        number('retry_delay_ms',0,60000,'ms')
+    if t=='返回':
+        put('values',type='object',meaning='与入口输出约定一致的返回值映射。')
+        put('result',type='string',meaning='声明的业务结果 ID，没有声明时留空。')
+    if t=='进度':
+        put('key checkpoint_id require_scene',type='string',meaning='计数器名、检查点编号、前置场景编号。')
+        need('key','始终')
+        put('operation',type='string',enum=['increment','set','checkpoint'])
+        number('amount',0,2147483647,'次')
     if t=='场景':
         put('candidates',type='array',meaning='最多 32 行。branch_id 唯一，scene_id 指向定义。可设 source_id、revision、priority、enabled、confirm_frames、hold_ms、label。')
         need('candidates','所有模式')

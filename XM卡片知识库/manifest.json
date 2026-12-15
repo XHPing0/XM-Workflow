@@ -396,6 +396,76 @@
       },
       "dynamic": true,
       "status": "已验证"
+    },
+    "调用": {
+      "label": "调用工作流",
+      "aliases": [
+        "调用工作流",
+        "子任务",
+        "子工作流",
+        "调用栈"
+      ],
+      "category": "流程控制",
+      "purpose": "同步调用直接启动的工作流。",
+      "file": "cards/调用.json",
+      "manual": "docs/调用.md",
+      "ports": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "失败",
+          "超时"
+        ]
+      },
+      "dynamic": true,
+      "status": "已验证"
+    },
+    "返回": {
+      "label": "返回工作流结果",
+      "aliases": [
+        "返回工作流结果",
+        "结束调用",
+        "输出参数"
+      ],
+      "category": "流程控制",
+      "purpose": "在本图结束处交回声明的字段和业务结果。",
+      "file": "cards/返回.json",
+      "manual": "docs/返回.md",
+      "ports": {
+        "inputs": [
+          "入口"
+        ],
+        "outputs": []
+      },
+      "dynamic": false,
+      "status": "已验证"
+    },
+    "进度": {
+      "label": "记录任务进度",
+      "aliases": [
+        "记录任务进度",
+        "检查点",
+        "完成次数"
+      ],
+      "category": "流程控制",
+      "purpose": "记录已验证的业务进度和恢复检查点。",
+      "file": "cards/进度.json",
+      "manual": "docs/进度.md",
+      "ports": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "未验证"
+        ]
+      },
+      "dynamic": false,
+      "status": "已验证"
     }
   },
   "rules": [
@@ -507,6 +577,21 @@
       "intent": "网络弹窗遮住奖励时优先处理弹窗",
       "file": "examples/15-网络提示优先.json",
       "summary": "同帧出现网络提示和奖励时，等待两次确认，只走网络分支。提示消失且奖励仍在时才走奖励。"
+    },
+    {
+      "intent": "传参并同步调用子工作流",
+      "file": "examples/16-同步调用背包模块.json",
+      "summary": "把 3 传给整理背包，只有完成分支经过检查点，主图返回接收的数量。"
+    },
+    {
+      "intent": "结束任务返回业务状态",
+      "file": "examples/17-返回任务结果.json",
+      "summary": "结束本次任务并交回状态。"
+    },
+    {
+      "intent": "只在验证成功后记录进度",
+      "file": "examples/18-检查点与计数.json",
+      "summary": "业务步骤完成后记录次数并设置检查点，未确认的场景不计数。"
     }
   ],
   "reports": [

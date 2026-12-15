@@ -36,6 +36,7 @@ OCR 模型与可用画面。后台识别需有效的窗口绑定。
 |`正则点击`|boolean |`false`|`false`|—|作为流程节点命中且取得中心时点击。画布显示出口，连线仍使用正则。|已验证|
 |`正则点击输入模式`|string |`"前台模式"`|`"前台模式"`|前台模式、后台模式|正则点击=true|已验证|
 |`正则点击注入模型`|string |`"普通键鼠"`|`"普通键鼠"`|普通键鼠、HID驱动、罗技驱动、虚拟驱动|正则点击=true 后台模式仅使用普通键鼠。|已验证|
+|`bindings`|object |—|—|—|可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。|仅源码确认|
 |`绑定目标窗口`|boolean |—|`false`|—|仅在目标窗口有效时与窗口信息一同保存。|已验证|
 |`目标窗口`|object |—|—|—|必填条件为绑定目标窗口=true 保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。 环境提供|已验证|
 |`调试断点`|boolean |—|`false`|—|在编辑器启用断点后按卡片边界暂停。 编辑器|仅源码确认|
@@ -185,9 +186,9 @@ OCR 模型与可用画面。后台识别需有效的窗口绑定。
 
 源码位置相对于 XM-Workflow。每个字段的写入、读取位置见卡片 JSON 的 evidence。
 
-- `XM源码/mainapp/ui.py:605`
-- `XM源码/mainapp/script_engine/models.py:78`
+- `XM源码/mainapp/ui.py:610`
+- `XM源码/mainapp/script_engine/models.py:81`
 - `XM源码/mainapp/script_engine/services/recognition.py:1498`
-- `XM源码/mainapp/script_engine/services/recognition.py:3350`
-- `XM源码/mainapp/script_engine/executors/default.py:186`
+- `XM源码/mainapp/script_engine/services/recognition.py:3354`
+- `XM源码/mainapp/script_engine/executors/default.py:189`
 - `XM源码/mainapp/script_engine/time_parameters.py:234`

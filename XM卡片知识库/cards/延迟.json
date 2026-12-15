@@ -32,9 +32,9 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:610",
-    "XM源码/mainapp/script_engine/models.py:83",
-    "XM源码/mainapp/script_engine/executors/default.py:128",
+    "XM源码/mainapp/ui.py:615",
+    "XM源码/mainapp/script_engine/models.py:86",
+    "XM源码/mainapp/script_engine/executors/default.py:131",
     "XM源码/mainapp/script_engine/time_parameters.py:132",
     "XM源码/mainapp/script_engine/time_parameters.py:215"
   ],
@@ -88,7 +88,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:130",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:133",
             "fallback": "固定延迟"
           },
           {
@@ -123,7 +123,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:137",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:140",
             "fallback": 0
           },
           {
@@ -158,7 +158,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:132",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:135",
             "fallback": 0
           }
         ],
@@ -193,7 +193,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:133",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:136",
             "fallback": 0
           }
         ],
@@ -283,6 +283,17 @@
         "mode": "延迟模式=参数延迟",
         "value": 1000
       }
+    },
+    "bindings": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/interface_editor.py:267"
+        ]
+      },
+      "meaning": "可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。"
     },
     "调试断点": {
       "status": "仅源码确认",

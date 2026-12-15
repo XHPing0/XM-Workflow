@@ -189,9 +189,15 @@ def apply_relay(packet: ParameterPacket, relay_params: Mapping[str, Any]) -> Par
 @dataclass(frozen=True)
 class RuntimeContext:
     _packets: Mapping[_x5517, ParameterPacket] = field(default_factory=dict)
+    variables: Mapping[str, Any] = field(default_factory=dict)
 
+    def assign(self, assignments, cleared=()):
+        local = {k:v for k,v in self.variables.items() if k not in cleared}
+        local.update(assignments)
+        return replace(self,variables=local)
     def __post_init__(self) -> None:
         object.__setattr__(self, _afd('4ZGrIAnYhfw='), MappingProxyType(dict(self._packets)))
+        object.__setattr__(self, "variables", MappingProxyType(dict(self.variables)))
 
     def has_packet(self, node_id: str, exact_output_port: str) -> bool:
         return (str(node_id), str(exact_output_port)) in self._packets
@@ -226,12 +232,12 @@ class RuntimeContext:
         new_map = dict(self._packets)
         for k, v in other._packets.items():
             new_map[k] = v
-        return replace(self, _packets=new_map)
+        return replace(self, _packets=new_map, variables={**self.variables,**other.variables})
 
     def merged_over(self, base: _afd('7JSkNwvQlMzp5LGsYFY=')) -> _afd('7JSkNwvQlMzp5LGsYFY='):
         new_map = dict(base._packets)
         new_map.update(self._packets)
-        return replace(base, _packets=new_map)
+        return replace(base, _packets=new_map, variables={**base.variables,**self.variables})
 
     def packet_count(self) -> int:
         return len(self._packets)

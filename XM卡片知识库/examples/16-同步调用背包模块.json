@@ -1,0 +1,217 @@
+{
+  "title": "同步调用背包模块",
+  "description": "把 3 传给整理背包，只有完成分支经过检查点，主图返回接收的数量。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "同步调用背包模块",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "调用",
+        "card_id": "C002",
+        "workflow": "同步调用背包模块",
+        "params": {
+          "workflow_id": "bag",
+          "inputs": {
+            "n": 3
+          },
+          "outputs": {
+            "count": "数量"
+          },
+          "results": [
+            "完成"
+          ]
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "进度",
+        "card_id": "C003",
+        "workflow": "同步调用背包模块",
+        "params": {
+          "key": "已整理",
+          "operation": "increment",
+          "amount": 1,
+          "checkpoint_id": "整理完成"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "返回",
+        "card_id": "C004",
+        "workflow": "同步调用背包模块",
+        "params": {
+          "values": {
+            "count": {
+              "var": "数量"
+            }
+          }
+        },
+        "x": 1140,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "结果·完成"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 3,
+          "port": "出口"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {
+      "modules": [
+        {
+          "name": "整理背包",
+          "graph": {
+            "nodes": [
+              {
+                "id": 1,
+                "type": "启停",
+                "card_id": "C001",
+                "workflow": "整理背包",
+                "params": {
+                  "启停控制": "直接启动"
+                },
+                "x": 0,
+                "y": 0,
+                "annotation": ""
+              },
+              {
+                "id": 2,
+                "type": "返回",
+                "card_id": "C002",
+                "workflow": "整理背包",
+                "params": {
+                  "result": "完成",
+                  "values": {
+                    "count": {
+                      "var": "n"
+                    }
+                  }
+                },
+                "x": 380,
+                "y": 0,
+                "annotation": ""
+              }
+            ],
+            "edges": [
+              {
+                "from": {
+                  "node": 1,
+                  "port": "启动"
+                },
+                "to": {
+                  "node": 2,
+                  "port": "入口"
+                },
+                "params": {}
+              }
+            ],
+            "groups": [],
+            "settings": {
+              "workflow_id": "bag",
+              "contract": {
+                "inputs": [
+                  {
+                    "name": "n",
+                    "type": "integer",
+                    "default": 1
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "count",
+                    "type": "integer"
+                  }
+                ],
+                "results": [
+                  "完成"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "contract": {
+        "outputs": [
+          {
+            "name": "count",
+            "type": "integer"
+          }
+        ]
+      }
+    }
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/executors/calls.py:1",
+    "XM源码/mainapp/script_engine/dependencies.py:1"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "父子返回",
+        "inputs": {},
+        "expected_actions": [],
+        "outputs": {
+          "count": 3
+        },
+        "progress": {
+          "已整理": 1
+        },
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

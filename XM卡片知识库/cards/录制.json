@@ -34,8 +34,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:613",
-    "XM源码/mainapp/script_engine/models.py:86",
+    "XM源码/mainapp/ui.py:621",
+    "XM源码/mainapp/script_engine/models.py:92",
     "XM源码/mainapp/script_engine/services/recording.py:175",
     "XM源码/mainapp/script_engine/services/pathfinding.py:31",
     "XM源码/mainapp/zujian/pathfinding_recording.py:1439"
@@ -93,7 +93,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recording.py:208"
+            "source": "XM源码/mainapp/script_engine/services/recording.py:210"
           },
           {
             "source": "XM源码/mainapp/script_engine/services/recording.py:183",
@@ -2531,7 +2531,7 @@
     "录制目录": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recording.py:213",
+          "source": "XM源码/mainapp/script_engine/services/recording.py:215",
           "fallback": ""
         }
       ]
