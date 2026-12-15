@@ -42,4 +42,10 @@ def create(shell, page, **kwargs):
     if page == "incidents":
         from .fusion_incidents import IncidentsPage
         return IncidentsPage(shell, **kwargs), 1
+    if page == "history":
+        from .fusion_history import HistoryPage
+        return HistoryPage(shell, **kwargs), 1
+    if page == "demo":
+        from .fusion_demo import DemoPage
+        return DemoPage(shell, **kwargs), 1
     raise ValueError(f"未知工作区 {page}")

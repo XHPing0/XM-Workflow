@@ -278,7 +278,7 @@ class IncidentsPage(Board):
     def jump(self):
         row=self.current()
         if row and self.play.isEnabled():
-            guarded(self,lambda:self.controls.recordings.open_event(row["session_id"],row))
+            self.shell.open("history",sid=row["session_id"],key=row["recording_id"],event=row)
 
     def all_events(self):
-        self.controls.recordings.show_history(self.session.currentData() or "")
+        self.shell.open("history",sid=self.session.currentData() or "")

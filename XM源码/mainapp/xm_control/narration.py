@@ -131,14 +131,14 @@ class Playback:
     def stop(self):
         self.cancel.set()
 
-    def start(self, library, key, start, end, rate=1.0):
+    def start(self, library, key, start, end, rate=1.0, volume=1.0):
         self.stop()
         self.cancel = Event()
         self.error = ""
-        Thread(target=self._play, args=(library,key,start,end,rate,self.cancel),
+        Thread(target=self._play, args=(library,key,start,end,rate,self.cancel,max(0,min(1,volume))),
                name="xm-narration-output", daemon=True).start()
 
-    def _play(self, library, key, start, end, rate, stop):
+    def _play(self, library, key, start, end, rate, stop, volume=1.):
         try:
             api = ct.WinDLL("winmm")
             handle = ct.c_void_p()
@@ -160,6 +160,9 @@ class Playback:
                             current = right
                             if not raw:
                                 continue
+                            if volume<1:
+                                from array import array
+                                raw=array("h",(round(v*volume) for v in memoryview(raw).cast("h"))).tobytes()
                             data = ct.create_string_buffer(raw)
                             header = Header(ct.addressof(data),len(raw))
                             _ok(api.waveOutPrepareHeader(handle,ct.byref(header),size))
@@ -236,7 +239,7 @@ def captions(db):
         "select data from events where track='transcript' order by t,id limit 10000")]
 
 
-def save_captions(library, key, rows, expected_revision):
+def save_captions(library, key, rows, expected_revision, *, markers=()):
     if len(rows) > 10000:
         raise ValueError("字幕超过一万条")
     with library.lock, library.open(key,write=True) as (db,info):
@@ -260,6 +263,14 @@ def save_captions(library, key, rows, expected_revision):
             payload = dict(track="transcript",kind="subtitle",t_ms=start,end_ms=end,subtitles=caption)
             db.execute("insert into events(t,track,kind,data) values(?, 'transcript','subtitle',?)",
                        (start,json.dumps(payload,ensure_ascii=False)))
+        for marker in markers:
+            at=round(float(marker["t_ms"]),3)
+            label=str(marker["label"]).strip()
+            if not info["start_ms"] <= at <= info["end_ms"] or not 0 < len(label) <= 120:
+                raise ValueError("标记时间或说明无效。")
+            entry=dict(track="marker",kind="marker",t_ms=at,label=label)
+            db.execute("insert into events(t,track,kind,data) values(?, 'marker','marker',?)",
+                       (at,json.dumps(entry,ensure_ascii=False)))
         info.update(has_transcript=bool(rows),transcript_revision=expected_revision+1)
         put_info(db,info)
         return expected_revision+1

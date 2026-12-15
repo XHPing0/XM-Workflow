@@ -656,7 +656,137 @@ class Case:
             except ValueError as exc:
                 assert "不一致" in str(exc)
         assert "相邻" in incident_context(rec.library,dict(row,event_seq=900))[2]
+        p.play.click()
+        hist=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="history"
+        self.wait(lambda:hist.transport.loaded is not None)
+        assert hist.key==rec.key and hist.transport.position==8000 and hist.notice.text().endswith("08.000")
         self.shell.back()
+        self.wait(lambda:p.play.isEnabled())
+        self.shell.back()
+        self.editor()
+
+    def history(self):
+        from mainapp.xm_control import narration,timeline
+        from mainapp.xm_control.fusion_media import parse
+        from PySide6.QtWidgets import QMessageBox
+        defaults=[]
+        date=datetime.now()
+        for i,(name,duration,rect) in enumerate((("任务巡检",42000,QRect(51,586,246,126)),
+                  ("整理背包",68000,QRect(51,416,246,126)),(self.name,20000,QRect(679,229,939,356)))):
+            frame=texture(self.atlas,"16-History.png",rect)
+            rec=self.archive(name,frame,duration,created=date.timestamp()+i*600,audio=i==2)
+            defaults.append(rec.key)
+        library=rec.library
+        library.change(rec.key,protect=True)
+        assert parse("01:15.123")==75123 and parse("5.0")==5000
+        self.shell.switch(1)
+        self.shell.center.set_active(False)
+        from mainapp.xm_control.fusion_run_feed import Snapshot
+        self.shell.center.apply(Snapshot({}))
+        self.shell.center.nav[4][0].click()
+        p=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="history"
+        self.wait(lambda:p.transport.loaded is not None and len(p.thumbs)>=3)
+        assert p.key==rec.key and p.protect.isChecked() and not p.trash.isEnabled()
+        p.strip.handles.emit(5000,15000)
+        assert p.start.value==5000 and p.end.value==15000
+        self.snap(16)
+        p.start.changed.emit(15001)
+        assert p.strip.selection==(5000,15000)
+        p.play.click()
+        self.wait(lambda:p.transport.position>5000)
+        p.play.click()
+        assert p.transport.started is None
+        p.protect.click()
+        assert p.trash.isEnabled()
+        p.audio.setChecked(True)
+        p.export.click()
+        self.wait(lambda:not p.busy and p.key!=rec.key and bool(p.key) and p.transport.loaded is not None)
+        key=p.key
+        with library.open(key) as (_,info):
+            assert info["protected"] and info["audio"] and info["start_ms"]==5000 and info["end_ms"]==15000
+            assert info["frames"]==10
+        assert not p.trash.isEnabled()
+        p.protect.click()
+        with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes):
+            p.trash.click()
+        self.wait(lambda:p.key and p.key!=key and p.transport.loaded is not None)
+        assert key not in library.sizes() and rec.key in library.sizes()
+        p.query.setText("整理背包")
+        self.wait(lambda:len(p.rows)==1 and p.key==defaults[1] and p.transport.loaded is not None)
+        p.query.clear()
+        self.wait(lambda:len(p.rows)>=3)
+        self.editor()
+
+    def demo(self):
+        from mainapp.xm_control import narration,timeline
+        from PySide6.QtWidgets import QMessageBox
+        events=[dict(kind=k,track="mouse" if k=="click" else "workflow",t_ms=t,end_ms=t+50,
+                    gesture={"point":[440,237]} if k=="click" else {}) for k,t in
+                    (("click",1100),("stability.end",5100),("click",12400),("click",15500),("click",18100))]
+        rec=self.archive(self.name,self.frame,events=events,audio=True)
+        library=rec.library
+        rows=[dict(text=text,start_ms=a*1000,end_ms=b*1000) for a,b,text in (
+            (1,4,"先打开任务列表。"),(5,9,"等页面加载完成。"),(10,15,"看到领取按钮再点击。"),
+            (15,18,"有弹窗就点确定。"),(18,20,"没有奖励就返回主页。"))]
+        narration.save_captions(library,rec.key,rows,0)
+        self.shell.switch(1)
+        page=self.shell.open("demo",key=rec.key,sid=rec.session.session_id)
+        self.wait(lambda:page.transport.loaded is not None)
+        assert len(page.cues)==5 and len(page.actions)==5 and any(page.wave.samples)
+        page.list.setCurrentRow(2)
+        page.wave.sought.emit(12400)
+        self.wait(lambda:page.transport.loaded==12000)
+        assert page.wave.selection==(10000,15000)
+        self.snap(15)
+        page.tabs.controls[1].click()
+        page.list.setCurrentRow(2)
+        assert page.transport.position==12400 and not page.add.isVisible()
+        page.tabs.controls[0].click()
+        page.list.setCurrentRow(2)
+        page.begin.changed.emit(9999)
+        assert page.cues[2]["start_ms"]==9999
+        page.end.changed.emit(400)
+        assert page.cues[2]["end_ms"]==15000
+        with patch.object(QInputDialog,"getMultiLineText",return_value=("确认领取。",True)):
+            page.edit()
+            page.add_cue()
+        assert len(page.cues)==6
+        page.remove()
+        assert len(page.cues)==5 and page.dirty
+        page.transport.seek(5200)
+        with patch.object(QInputDialog,"getText",return_value=("核对加载",True)):
+            page.marker()
+        with patch.object(page.transport.voice,"start") as output:
+            page.preview()
+            assert output.called
+            page.transport.pause()
+        self.controls.recordings.replay.grant(rec.key,"image",True)
+        page.commit()
+        assert rec.key not in self.controls.recordings.replay.permissions["image"]
+        assert not page.dirty
+        out=timeline.timeline(library,rec.key,detailed=True,tracks=["marker"])["events"]
+        assert len(out)==1 and out[0]["label"]=="核对加载"
+        with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes), \
+             patch.object(narration,"transcribe",return_value=[dict(text="本地识别结果",start_ms=6000,end_ms=13000)]):
+            page.auto.click()
+            self.wait(lambda:not page.job.future)
+        assert len(page.cues)==1 and page.dirty
+        narration.save_captions(library,rec.key,rows,2)
+        try:
+            page.commit()
+            raise AssertionError("stale cue revision")
+        except ValueError as e:
+            assert "REVISION_CONFLICT" in str(e)
+        with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes):
+            self.shell.back()
+        library.change(rec.key,protect=True)
+        page=self.shell.open("demo",key=rec.key)
+        self.wait(lambda:bool(page.data))
+        assert not page.save.isEnabled() and not page.auto.isEnabled()
+        page.remove()
+        assert len(page.cues)==5
         self.editor()
 
 def run(atlas=None,output=None,only=()):
@@ -678,7 +808,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents"]
+            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents","history","demo"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

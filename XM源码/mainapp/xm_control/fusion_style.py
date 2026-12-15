@@ -58,6 +58,8 @@ def mcp_text(controls):
 
 # Paths use a 24-unit coordinate system. Keep outlines uniform at all DPIs.
 _PATH = {
+    "headphones":"M3 17v-6a9 9 0 0118 0v6M3 13h4v8H5a2 2 0 01-2-2zM21 13h-4v8h2a2 2 0 002-2z",
+    "captions":"M3 4h18v16H3ZM7 9h3m3 0h4M7 14h7m3 0h.1",
     "grip":"M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1",
     "step-in":"M5 2h6q1 0 1 2v12m-5-5 5 5 5-5M3 18v3h18v-3",
     "step-out":"M12 16V3M7 8l5-5 5 5M3 18v3h18v-3",

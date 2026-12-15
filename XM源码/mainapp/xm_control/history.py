@@ -139,7 +139,7 @@ class Library:
             db.close()
 
     def catalog(self, *, session_id=None, status=None, has_incident=None, cursor=0, limit=50,
-                query="", source_revision="", created_from=None, created_to=None):
+                query="", source_revision="", created_from=None, created_to=None, mode=""):
         if not (type(cursor) is int and cursor >= 0 and type(limit) is int and 1 <= limit <= 200):
             raise HistoryError("INVALID_ARGUMENT", "cursor 不能为负，limit 需在 1 至 200。")
         if status and status not in STATES:
@@ -152,6 +152,8 @@ class Library:
             except (ValueError, sqlite3.Error, OSError, KeyError, TypeError, AttributeError):
                 row = dict(recording_id=key, status="failed", reason="invalid_index", protected=True)
             if session_id and row.get("session_id") != session_id or status and row["status"] != status:
+                continue
+            if mode and row.get("mode")!=mode:
                 continue
             if has_incident is not None and bool(row.get("incidents")) != has_incident:
                 continue

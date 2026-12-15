@@ -504,6 +504,9 @@ class FusionRun(QWidget):
             center.reset()
 
     def history(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("history", sid=self.data.get("session_id") or "")
         self.controls.recordings.show_history(self.data.get("session_id") or "")
 
     def incidents(self):
@@ -538,6 +541,9 @@ class FusionRun(QWidget):
                 panel.sessions.setCurrentIndex(idx)
 
     def demo(self):
+        shell = getattr(getattr(self.controls, "window", None), "fusion", None)
+        if shell:
+            return shell.open("demo")
         self.settings()
         panel = self.controls.recordings.get_panel()
         panel.sessions.setCurrentIndex(0)
