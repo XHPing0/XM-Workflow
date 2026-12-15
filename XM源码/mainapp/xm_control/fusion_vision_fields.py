@@ -348,7 +348,7 @@ class Visual:
             else:
                 f.choice("截图模式","单张截图 批量截图",rebuild=True)
                 if self.p.get("截图模式")=="批量截图":
-                    f.number("批量截图阈值",1,50,5,"截图阈值")
+                    f.number("批量截图阈值",1,50,10,"截图阈值")
                     f.number("批量截图时长",1,86400,10,"截图时长",suffix=" 秒")
                 f.line("图片范围","模板位置",hint="X,Y,宽,高")
                 f.choice("图片范围坐标系","客户区 屏幕","模板坐标")

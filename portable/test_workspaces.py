@@ -17,6 +17,8 @@ from test_fusion import Window, isolated_window, Controls, FusionShell, texture
 from mainapp.xm_control import documents
 from mainapp.qml_canvas.fusion_graph import sample_graph, position_sample
 
+from mainapp.zujian.window_target_store import load_window_bindings as READ_TEST_BINDINGS
+
 CREATE_MANAGER=Window._run_manager_ensure
 NAMES = "Editor Nodes Library Properties Recognition Window Scenes Subflows Run-center Debug Performance Triggers Watchdog Incidents Demo History Actions Routes YOLO Floating Package Settings Run-navigation Toolbox".split()
 
@@ -406,6 +408,66 @@ class Case:
         self.window._refresh_window_binding_status()
         assert self.template.save(str(self.path))
         print("PASS scoped capture: excluded, included, temporary, coordinates, inheritance, refresh, undo",flush=True)
+
+    def binding_disk(self):
+        from mainapp.xm_control.fusion_capture import Source,workflow_source
+        from mainapp.xm_control.frames import Frame
+        from mainapp.zujian import window_target_store as store
+        from types import SimpleNamespace
+        self.editor()
+        s,w=self.shell,self.window
+        w.on_save()
+        name="窗口保存验证"
+        self.create(name,sample_graph(self.path,name))
+        self.controls.canvas.open(name)
+        QTest.qWait(100)
+        path=self.root/"合成窗口绑定.json"
+        frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"测试")
+        row=dict(pid=44,hwnd=80,title="合成窗口",process_path="sample.exe",class_name="Demo",
+                 client_rect=[0,0,783,357],window_id="0",minimized=False,dpi=144)
+        provider=SimpleNamespace(options={"0":row},list_windows=lambda *a:dict(windows=[row]))
+        roi=(254,58,314,238)
+        with patch.object(store,"window_bindings_path",return_value=str(path)), \
+                patch.object(store,"load_window_bindings",READ_TEST_BINDINGS), \
+                patch.object(Source,"grab",return_value=frame),patch.object(Source,"validate",return_value=row):
+            page=s.open("window",provider=provider)
+            page.windows.setCurrentRow(0)
+            self.wait(lambda:page.frame is not None)
+            page.multi.setChecked(True)
+            page.picked(roi)
+            page.confirm_button.click()
+            assert path.is_file() and store.load_window_bindings()[0]["xm_capture"]["region"]==list(roi)
+            original=path.read_bytes()
+            node=w.scene.nodes[2]
+            s.edit_card(node)
+            s.editor.inspector.controls["范围来源"].setCurrentIndex(0)
+            w.on_save()
+            self.controls.canvas.open(self.name)
+            assert workflow_source(s) is None
+            self.controls.canvas.open(name)
+            QTest.qWait(120)
+            assert workflow_source(s).region==roi and workflow_source(s).dpi==144
+            node=w.scene.nodes[2]
+            assert node.params["范围来源"]=="跟随捕获" and not node.params.get("识别范围")
+            s.edit_card(node)
+            s.editor.inspector.more.click()
+            rec=s.pages.currentWidget()
+            self.wait(lambda:rec.frame is not None)
+            assert rec.roi.value()==roi and rec.image.image.size().toTuple()==roi[2:]
+            assert rec.image.origin==roi[:2] and not rec.temporary
+            rec.cancel()
+            s.switch(2)
+            s.tools.cards["recognition"].click()
+            rec=s.pages.currentWidget()
+            self.wait(lambda:rec.frame is not None)
+            assert rec.bounds==roi and not rec.save.isEnabled()
+            rec.cancel()
+            assert path.read_bytes()==original
+            self.controls.canvas.open(self.name)
+            s.capture_source=None
+        self.window._refresh_window_binding_status()
+        self.editor()
+        print("PASS binding file and native .af round trip, card and toolbox crop restored",flush=True)
 
     def scenes(self):
         from mainapp.script_engine import scenes
@@ -1532,6 +1594,16 @@ class Case:
                     p.advanced.click()
                     assert p.sections["高级设置"].expanded
                     assert s.page_id()=="editor" and n.params==before
+                if kind=="OCR":
+                    text_field=p.controls["识别文本"]
+                    old=text_field.text()
+                    text_field.setText("待应用的草稿")
+                    status=s.status()
+                    assert status["pending_edits"] and "待应用的草稿" not in str(status)
+                    text_field.setText(old)
+                    assert not s.status()["pending_edits"] and n.params==before
+                if kind=="变化":
+                    assert p.controls["确认帧数"].value()==n.params.get("确认帧数",3)
                 if kind in changes:
                     exercise(changes[kind],lambda control:control.setCurrentIndex((control.currentIndex()+1)%control.count()))
                 elif kind=="调用":
@@ -1581,6 +1653,19 @@ class Case:
                     for control in p.findChildren(QPushButton):
                         if control.isVisibleTo(p):
                             assert control.x()+control.width()<=control.parentWidget().width()+1,(kind,control.text())
+            # Legacy graphs may omit member settings. Opening and closing an
+            # untouched member must leave both the graph and undo stack alone.
+            n=select_card("顺序")
+            original=n.params.pop("成员设置",None)
+            p.display(n,p.kind_title,p.glyph)
+            missing=deepcopy(n.params)
+            p.show_member(0)
+            assert p.member==0 and n.params==missing
+            exercise("时长",lambda control:control.setValue(31))
+            p.show_member(None)
+            assert n.params==missing
+            if original is not None:
+                n.params["成员设置"]=original
             native.assert_not_called()
         source=Source(dict(hwnd=80,pid=44,title="合成窗口",class_name="Demo",process_path="sample.exe"),
                       [783,357],96,region=(254,58,314,238))
@@ -1748,7 +1833,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","capture","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
+            cases=["library","properties","vision","capture","binding_disk","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

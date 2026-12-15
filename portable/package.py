@@ -20,6 +20,7 @@ ASSETS_HASH = "5721be1557e2992c8bb4c36f0cb0917b8abfb0b7546b4555d9a74fa4e982b64f"
 RUNTIME_HASH = "6e91a6876538bf4599e74bbaee44d18362c2f785cb398f49e6ee9be77d2044b1"
 RUNTIME_220_HASH = "0daba8e4fb639053085747ea5ee9617df8eb612306b156f165bff982fa5ffc96"
 RUNTIME_230_HASH = "8a70547b4c0b9b9178d56eecc43260c6b4a02037bdfe3fcbeda3fbac11865012"
+RUNTIME_310_HASH = "2529ed955a644e58e9caeb69a70740a91008be1e0f3044a75eae5b24b60a49f2"
 RUNTIME_300_HASH = "c4e0cf035976081b142cbbcc94483900a449c9495b7cb1da3cc505a4ff764a6d"
 
 
@@ -54,8 +55,8 @@ def assemble(assets, deps, target):
 
 def from_runtime(archive_path, target):
     """Reuse pinned Python, packages and non-application assets only."""
-    if digest(archive_path) not in (RUNTIME_HASH, RUNTIME_220_HASH, RUNTIME_230_HASH, RUNTIME_300_HASH):
-        raise ValueError("v2.0.0、v2.2.0、v2.3.0 或 v3.0.0 便携包 SHA-256 不匹配")
+    if digest(archive_path) not in (RUNTIME_HASH, RUNTIME_220_HASH, RUNTIME_230_HASH, RUNTIME_300_HASH, RUNTIME_310_HASH):
+        raise ValueError("v2.0.0、v2.2.0、v2.3.0、v3.0.0 或 v3.1.0 便携包 SHA-256 不匹配")
     target.mkdir(parents=True, exist_ok=False)
     prefix = APP + "/runtime/"
     with ZipFile(archive_path) as z:
@@ -129,7 +130,7 @@ def archive(target, output):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("assets", type=Path, help="v3.0.0、v2.3.0、v2.2.0、v2.0.0 便携包或 v1.0.0 原始 XM.zip")
+    ap.add_argument("assets", type=Path, help="v3.1.0、v3.0.0、v2.3.0、v2.2.0、v2.0.0 便携包或 v1.0.0 原始 XM.zip")
     ap.add_argument("dependencies", nargs="?", type=Path, help="使用 v1.0.0 时提供嵌入式 Python ZIP 和 packages 的父目录")
     ap.add_argument("output", type=Path, help="新输出目录")
     args = ap.parse_args()

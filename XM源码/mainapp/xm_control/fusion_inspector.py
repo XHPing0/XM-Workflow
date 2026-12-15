@@ -216,7 +216,15 @@ class Inspector(QFrame):
     def flush(self,field):
         if self.rendering or self.committing or field not in self.pending:
             return True
-        return self.pending[field]()
+        commit,_=self.pending[field]
+        return commit()
+
+    def has_pending(self):
+        if not self.node or self.rendering or self.committing:
+            return False
+        return any(changed() for _,changed in self.pending.values()) or any(
+            isinstance(c,QAbstractSpinBox) and c.hasFocus() and c.lineEdit().isModified()
+            for c in self.controls.values())
 
     def finish(self):
         if self.rendering or self.committing or not self.node:
@@ -256,7 +264,15 @@ class Inspector(QFrame):
             self.message("卡片已更改或正在运行，请重新选择")
             return False
         p=deepcopy(self.expected)
-        target=p if self.member is None else p["成员设置"][self.member]
+        target=p
+        if self.member is not None:
+            # Opening a member of an older workflow must not populate missing
+            # defaults or add an undo command. Allocate rows on the first edit.
+            rows=p.get("成员设置") or []
+            p["成员设置"]=rows
+            while len(rows)<len(p["成员"]):
+                rows.append({})
+            target=rows[self.member]
         target.update(deepcopy(values))
         for key in remove:
             target.pop(key,None)
@@ -312,13 +328,9 @@ class Inspector(QFrame):
             items=self.expected.get("成员",[])
             if not 0<=index<len(items):
                 return
-            values=deepcopy(self.expected.get("成员设置") or [])
-            while len(values)<len(items):
-                values.append({})
-            if not isinstance(values[index],dict):
+            values=self.expected.get("成员设置") or []
+            if not isinstance(values,list) or index<len(values) and not isinstance(values[index],dict):
                 return self.message("当前成员的设置无效")
-            if values!=self.expected.get("成员设置"):
-                self.change({"成员设置":values})
         self.serial+=1
         self.member=index
         self.frame=self.source=self.result=None
@@ -364,8 +376,7 @@ class Inspector(QFrame):
 
     def _render(self,reset):
         previous=0 if reset else self.scroll.verticalScrollBar().value()
-        if self.member is not None and not (0<=self.member<len(self.expected.get("成员",()))
-                and self.member<len(self.expected.get("成员设置",()))):
+        if self.member is not None and not 0<=self.member<len(self.expected.get("成员",())):
             self.member=None
         if self.member is None:
             self.card_type=self.node.spec.name
@@ -395,7 +406,7 @@ class Inspector(QFrame):
         self.pending={}
         body=QWidget()
         body.setObjectName("inlineBody")
-        params=self.expected if self.member is None else self.expected["成员设置"][self.member]
+        params=self.params()
         form=Form(self,body,params,self.change)
         if self.member is not None:
             form.add(action(body,"返回"+self.kind_title,lambda:self.show_member(None),"left","plain"))
@@ -421,4 +432,7 @@ class Inspector(QFrame):
         self.grip.raise_()
 
     def params(self):
-        return self.expected if self.member is None else self.expected["成员设置"][self.member]
+        if self.member is None:
+            return self.expected
+        rows=self.expected.get("成员设置") or []
+        return rows[self.member] if self.member<len(rows) else {}

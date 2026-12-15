@@ -66,7 +66,7 @@ def worker(tmp,deep):
             with panel(cls,ui.NODE_SPECS[name],defaults) as (again,restored):
                 assert probe.save(again,restored)==defaults,name
                 checks+=1
-    assert seen==set(ui.NODE_SPECS) and len(seen)==18 and fields==274,(seen,fields)
+    assert seen==set(ui.NODE_SPECS) and len(seen)==18 and fields==282,(seen,fields)
     assert not errors,errors[:3]
     theme.stop()
     print(f"PASS {len(seen)} panel types, {fields} catalog fields, {checks} checks")

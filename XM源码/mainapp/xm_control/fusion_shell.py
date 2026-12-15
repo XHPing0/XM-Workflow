@@ -538,8 +538,8 @@ class FusionShell(QWidget):
         workspace = {
             "page": ("editor","run","tools")[self.tab()],
             "module": module,
-            "pending_edits": any(bool(getattr(w,"dirty",False) or getattr(w,"changes",False))
-                                 for _,_,w in self.stack),
+            "pending_edits": self.editor.inspector.has_pending() or any(
+                bool(getattr(w,"dirty",False) or getattr(w,"changes",False)) for _,_,w in self.stack),
         }
         if self.tab()==1:
             workspace.update(navigation_collapsed=self.center.collapsed,navigation_module=self.run_route())

@@ -49,6 +49,11 @@ def main(folder):
             from mainapp.xm_control.fusion_shell import FusionShell
             shell=FusionShell(bridge)
             window.resize(1280,720)
+            # FramelessWindowHint hides a window that is already on screen. Relayout
+            # before reporting state so the rail sees the real viewport width.
+            window.show()
+            app.processEvents()
+            assert shell.deck.width()==1280 and shell.isVisible()
         def no_input(*args,**kwargs):
             (folder/"unexpected_input").touch()
             raise RuntimeError("隔离测试禁止发送输入")
@@ -360,6 +365,7 @@ def main(folder):
                 (folder / "WAIT").touch()
             for name, action in (("fusion_run", lambda:shell.switch(1)),
                                  ("fusion_fold", lambda:shell.center.toggle()),
+                                 ("fusion_debug", lambda:shell.visit("debug")),
                                  ("fusion_tools", lambda:shell.switch(2)),
                                  ("fusion_prefs", lambda:shell.navigate("mcp")),
                                  ("fusion_draft", lambda:shell.pages.currentWidget().fields["点阵背景"].click()),

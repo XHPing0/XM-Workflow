@@ -194,16 +194,7 @@ def _card(kind, p, loc, errors, warnings):
     if not isinstance(kind, str) or kind not in cards:
         errors.append(f"{loc} 未知卡片类型")
         return
-    specs=cards[kind]
-    if kind in ("图片","OCR","颜色","鼠标","键盘"):
-        from mainapp.script_engine.capture_profile import WINDOW_MODES, REGION_MODES
-        specs={**specs,"窗口来源":{"type":"string","enum":WINDOW_MODES}}
-        window=specs.get("目标窗口")
-        if window:
-            specs["目标窗口"]={**window,"children":{**window["children"],"xm_capture":"object"}}
-        if kind in ("图片","OCR","颜色"):
-            specs["范围来源"]={"type":"string","enum":REGION_MODES}
-    if not _fields(p, specs, loc, errors):
+    if not _fields(p, cards[kind], loc, errors):
         return
 
     def require(key):

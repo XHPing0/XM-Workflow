@@ -151,7 +151,7 @@ def device(f,kind):
             f.number("平移像素",-20000,20000,0)
             f.number("抖动像素",0,20000,0)
             f.choice("转动模式","平滑移动 闪现")
-            f.number("平移速度",1,1000,180)
+            f.number("平移速度",1,1000,60)
             f.flag("按住左键")
             f.flag("按住右键")
         else:
@@ -162,7 +162,7 @@ def device(f,kind):
                 f.line("移动坐标",hint="X,Y")
             f.choice("移动方式","闪现 平滑",rebuild=True)
             if f.p.get("移动方式")=="平滑":
-                f.number("移动平滑度",1,1000,180)
+                f.number("移动平滑度",1,1000,60)
                 f.flag("随机轨迹")
     else:
         f.choice("按键类型","单一按键 组合按键 输入文本",rebuild=True)
@@ -295,8 +295,8 @@ def tracking(f):
     kind=f.p.get("侦测类型","图片")
     f.line("识别范围",hint="X,Y,宽,高")
     if direction:
-        f.choice("判定方向","向左 向右 向上 向下")
-        f.number("最小位移px",0,200,5,"最小位移",suffix=" px")
+        f.choice("判定方向","向左 向右 向上 向下",default="向右")
+        f.number("最小位移px",0,200,4,"最小位移",suffix=" px")
     else:
         f.choice("目标状态","新状态 目标消失 出现",rebuild=True)
     state=f.p.get("目标状态","新状态")
@@ -325,10 +325,10 @@ def tracking(f):
     legacy_window(f)
     f.line("批量截图范围","截图范围",hint="X,Y,宽,高")
     f.choice("轮询间隔ms",[(str(n)+" ms",n) for n in (50,100,200,500)],"检测间隔",200)
-    f.number("确认帧数",1,10,1)
+    f.number("确认帧数",1,10,3)
     f.choice("超时模式","无限 限时",rebuild=True)
     if f.p.get("超时模式")=="限时":
-        f.number("超时秒数",1,36000,10,"超时",suffix=" 秒")
+        f.number("超时秒数",1,36000,60,"超时",suffix=" 秒")
     f.flag("输出中心坐标")
 
 
@@ -567,7 +567,7 @@ def members(f,kind):
             f.number(key,*combination.RANGES[key],label,suffix=" ms" if key.endswith("_ms") else "")
         for i in range(total):
             def negate(value,index=i):
-                flags=list(f.panel.params().get("negate",[False]*total))
+                flags=(list(f.panel.params().get("negate") or [])+[False]*total)[:total]
                 flags[index]=value
                 return f.edit({"negate":flags})
             f.flag("negate."+str(i),f"成员 {i+1} 取反",value=(p.get("negate",[])+[False]*total)[i],change=negate)

@@ -335,6 +335,12 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(run["navigation_collapsed"])
                 await flag(folder,"fusion_fold")
                 self.assertTrue((await status())["workspace"]["navigation_collapsed"])
+                await flag(folder,"fusion_debug")
+                debug=(await status())["workspace"]
+                self.assertEqual((debug["page"],debug["module"],debug["navigation_module"]),("run","debug","debug"))
+                self.assertTrue(debug["navigation_collapsed"])
+                await flag(folder,"fusion_fold")
+                self.assertFalse((await status())["workspace"]["navigation_collapsed"])
                 await flag(folder,"fusion_tools")
                 await flag(folder,"fusion_prefs")
                 await flag(folder,"fusion_draft")

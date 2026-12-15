@@ -215,6 +215,29 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(ocr["matched"])
                 self.assertFalse(ocr["external_actions_executed"])
                 print("probe", found["point"], found["best_hit"]["score"], ocr["text"], ocr["scores"], flush=True)
+                # Reuse the same authorized frame; the crop must not change the returned origin.
+                profile=bound["capture_default"]
+                self.assertEqual(profile["xm_capture"]["size"],before["client_size"])
+                profile["xm_capture"]["region"]=[75,46,226,110]
+                inherited={"图片列表":[template],"识图模式":"后台模式","窗口来源":"工作流","范围来源":"跟随捕获"}
+                spec=graph("图片",inherited)
+                spec["settings"]={"capture_default":profile}
+                created=await call("create_workflow",name="默认捕获",graph=spec)
+                opened=await call("open_workflow",name="默认捕获")
+                self.assertEqual(opened["graph"]["settings"]["capture_default"],profile)
+                scoped=await call("test_card",**frame,card_type="图片",params=inherited,images=1)
+                self.assertEqual(scoped["region"],[75,46,226,110])
+                self.assertEqual(scoped["hit_rect"],crop["rect"])
+                self.assertFalse(scoped["external_actions_executed"])
+                inherited_bench=dict(**target,name="默认捕获",revision=created["revision"],node_id=2,
+                                     sample_refs=[before["frame_id"]],warmup=0,iterations=1)
+                scoped_bench=await call("node_benchmark",**inherited_bench)
+                self.assertEqual(scoped_bench["timings"]["samples"],1)
+                await call("node_benchmark",**inherited_bench,overrides={"识别范围":"0,0,430,240"},error="捕获区域")
+                excluded=[235,155,180,80]
+                outside=graph("图片",inherited)
+                outside["settings"]={"capture_default":{**profile,"xm_capture":{**profile["xm_capture"],"region":excluded}}}
+                excluded_doc=await call("create_workflow",name="排除目标",graph=outside)
                 actual = await call("create_workflow", name="实测模板", graph=graph("图片", lookup))
                 self.assertTrue(actual["verified"])
                 real = await call("open_workflow", name="实测模板")
@@ -239,6 +262,13 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                                         images=3)
                     self.assertEqual(native["report"]["state"], "COMPLETED")
                     self.assertEqual(native["report"]["nodes"]["2"]["hits"], 1, native["report"])
+                    for title2,doc,area,hits in (("默认捕获",created,[75,46,226,110],1),("排除目标",excluded_doc,excluded,0)):
+                        observed=await call("run_observed",**target,name=title2,revision=doc["revision"],images=3)
+                        self.assertEqual(observed["before"]["rect"],area)
+                        self.assertEqual(observed["after"]["rect"],area)
+                        self.assertEqual(observed["report"]["state"],"COMPLETED",observed["report"])
+                        self.assertEqual(observed["report"]["nodes"]["2"]["hits"],hits,observed["report"])
+                        print("workflow capture",area,"hits",hits,flush=True)
                 finally:
                     await flag(folder, "disable_recognition")
                 await flag(folder, "WAIT")

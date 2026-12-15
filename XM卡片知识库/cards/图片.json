@@ -48,7 +48,7 @@
     "XM源码/mainapp/ui.py:609",
     "XM源码/mainapp/script_engine/models.py:80",
     "XM源码/mainapp/script_engine/services/recognition.py:170",
-    "XM源码/mainapp/script_engine/services/recognition.py:1089",
+    "XM源码/mainapp/script_engine/services/recognition.py:1092",
     "XM源码/mainapp/zujian/image_recognition.py:4095",
     "XM源码/mainapp/script_engine/executors/default.py:188"
   ],
@@ -110,7 +110,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1101",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1104",
             "fallback": ""
           }
         ]
@@ -241,7 +241,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1097",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1100",
             "fallback": false
           }
         ]
@@ -266,7 +266,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1096",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1099",
             "fallback": false
           }
         ]
@@ -291,7 +291,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1098",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1101",
             "fallback": false
           }
         ]
@@ -316,7 +316,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1099",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1102",
             "fallback": false
           }
         ]
@@ -341,7 +341,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1100",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1103",
             "fallback": false
           }
         ]
@@ -455,7 +455,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3158",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3170",
             "fallback": []
           }
         ]
@@ -502,7 +502,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3167",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3179",
             "fallback": ""
           }
         ]
@@ -870,9 +870,49 @@
         "class_name": "string",
         "process_path": "string",
         "bound_at": "string",
-        "多开": "boolean"
+        "多开": "boolean",
+        "xm_capture": {
+          "type": "object",
+          "children": {
+            "size": "array",
+            "dpi": "integer",
+            "region": "array",
+            "preferred": "string"
+          }
+        }
       },
       "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "窗口来源": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:34"
+        ]
+      },
+      "enum": [
+        "工作流",
+        "独立窗口",
+        "原设置"
+      ],
+      "meaning": "工作流使用 settings.capture_default。独立窗口使用卡片的目标窗口。原设置保留原运行环境。键盘与鼠标仅在显式选择工作流时继承。"
+    },
+    "范围来源": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:40"
+        ]
+      },
+      "enum": [
+        "跟随捕获",
+        "自定义区域"
+      ],
+      "meaning": "跟随捕获时使用绑定的裁剪范围。自定义区域填写客户区物理坐标，不得越界。按点取色仅用于颜色卡，使用上一步结果需要 OCR 使用传入参数。"
     },
     "调试断点": {
       "status": "仅源码确认",

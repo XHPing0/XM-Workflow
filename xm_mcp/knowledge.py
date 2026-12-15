@@ -83,6 +83,7 @@ def catalog(query: str = "") -> dict[str, Any]:
                  for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
     guide = [whitebox.GUIDE, *index["guide"],
              "全局触发器见工作流格式与示例 19。先查 xm_list_triggers，实机执行前核对目标和已启用规则。",
+             "工作流默认窗口用 settings.capture_default，仅使用用户选定窗口的真实返回值。图片、OCR 和颜色卡可跟随捕获区域，单独指定时使用客户区物理坐标。详细规则见工作流格式。",
              "编排前检查 xm_editor_status 的 workspace。若 pending_edits 为真，先核对待应用的本机修改。回看游标不是执行位置。",
              "运行中心用 xm_run_overview 先核对会话、版本、节点、进度与瓶颈，继续查询时固定 session_id。"
              "只根据真实保留的事件和证据判断，不能用邻近帧替代识别输入。",

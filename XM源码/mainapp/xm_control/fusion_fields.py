@@ -191,7 +191,7 @@ class Form:
                     return False
                 raw=value
             return True
-        self.panel.pending[field]=commit
+        self.panel.pending[field]=(commit,lambda:read()!=raw)
         field.installEventFilter(self.panel)
         if not multiline:
             field.editingFinished.connect(lambda:self.panel.flush(field))

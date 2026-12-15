@@ -221,6 +221,22 @@ def scan(t):
         save(panel('window_target_selector'))
         for k,o in reads(panel('window_target_store')):
             add(k,'engineRead',o)
+    if t in ('图片','OCR','颜色','鼠标','键盘'):
+        path=SRC/'xm_control/fusion_vision_fields.py'
+        runtime_profile=SRC/'script_engine/capture_profile.py'
+        keys=['窗口来源']+(['范围来源'] if t in ('图片','OCR','颜色') else [])
+        for key in keys:
+            # The compact forms commit partial dictionaries through Form.edit.
+            line=min(n.lineno for n in ast.walk(tree(path)) if isinstance(n,ast.Dict)
+                     and any(constant(k)==key for k in n.keys))
+            add(key,'save',ref(path,line))
+        for n in tree(runtime_profile).body:
+            if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name):
+                marker=n.targets[0].id
+                if marker=='WINDOW_MODES':
+                    enums['窗口来源']=list(constant(n.value))
+                if marker=='REGION_MODES' and '范围来源' in keys:
+                    enums['范围来源']=list(constant(n.value))[:2]+{'图片':[],'OCR':['使用上一步结果'],'颜色':['按点取色']}[t]
     save(PATCH/'breakpoint_debug.py',{'调试断点'})
     if t not in ('启停','中转','系统','延迟','返回'):
         save(panel('loop_settings_dialog'),{'循环设置'})

@@ -142,6 +142,11 @@ def annotate(t,fields,probe):
         put('绑定目标窗口',type='boolean',meaning='仅在目标窗口有效时与窗口信息一同保存。')
         put('目标窗口',type='object',role='环境提供',requiredWhen='绑定目标窗口=true',meaning='保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。')
         nested('目标窗口',dict(hwnd='integer',pid='integer',title='string',class_name='string',process_path='string',bound_at='string',多开='boolean'),ref(panel('window_target_store'),143))
+    if '窗口来源' in fields:
+        put('窗口来源',type='string',meaning='工作流使用 settings.capture_default。独立窗口使用卡片的目标窗口。原设置保留原运行环境。键盘与鼠标仅在显式选择工作流时继承。')
+        fields['目标窗口']['children']['xm_capture']={'type':'object','children':dict(size='array',dpi='integer',region='array',preferred='string')}
+    if '范围来源' in fields:
+        put('范围来源',type='string',meaning='跟随捕获时使用绑定的裁剪范围。自定义区域填写客户区物理坐标，不得越界。按点取色仅用于颜色卡，使用上一步结果需要 OCR 使用传入参数。')
     if 'bindings' in fields:
         put('bindings',type='object',meaning='可选。允许用入口变量或前序调用输出覆盖受支持字段，按字段名映射变量名。禁止动态程序路径。')
     if t=='调用':

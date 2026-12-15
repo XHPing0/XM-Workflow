@@ -137,9 +137,9 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:10769",
+          "XM源码/mainapp/ui.py:10771",
           "XM源码/mainapp/ui.py:3366",
-          "XM源码/mainapp/ui.py:10617",
+          "XM源码/mainapp/ui.py:10619",
           "XM源码/mainapp/ui.py:1429",
           "XM源码/mainapp/ui.py:1558",
           "XM源码/mainapp/ui.py:1592",
@@ -173,7 +173,7 @@
           "XM源码/mainapp/ui.py:3370",
           "XM源码/mainapp/ui.py:6271",
           "XM源码/mainapp/ui.py:6417",
-          "XM源码/mainapp/ui.py:10616",
+          "XM源码/mainapp/ui.py:10618",
           "XM源码/mainapp/ui.py:1701",
           "XM源码/mainapp/ui.py:6179",
           "XM源码/mainapp/ui.py:6341"
@@ -211,7 +211,7 @@
           "XM源码/mainapp/ui.py:1819",
           "XM源码/mainapp/ui.py:6181",
           "XM源码/mainapp/ui.py:6343",
-          "XM源码/mainapp/ui.py:10632",
+          "XM源码/mainapp/ui.py:10634",
           "XM源码/mainapp/ui.py:1532"
         ]
       },
@@ -245,7 +245,7 @@
           "XM源码/mainapp/ui.py:6350",
           "XM源码/mainapp/ui.py:1522",
           "XM源码/mainapp/ui.py:1894",
-          "XM源码/mainapp/ui.py:8075"
+          "XM源码/mainapp/ui.py:8077"
         ]
       },
       "meaning": "按成员位置对齐。端口从 #1 开始编号。"

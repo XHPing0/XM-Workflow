@@ -37,8 +37,8 @@
   "sources": [
     "XM源码/mainapp/ui.py:611",
     "XM源码/mainapp/script_engine/models.py:82",
-    "XM源码/mainapp/script_engine/services/recognition.py:834",
-    "XM源码/mainapp/script_engine/services/recognition.py:2681"
+    "XM源码/mainapp/script_engine/services/recognition.py:837",
+    "XM源码/mainapp/script_engine/services/recognition.py:2693"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -95,7 +95,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:837",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:840",
             "fallback": "前台模式"
           }
         ]
@@ -125,7 +125,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:840",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:843",
             "fallback": "单点取色"
           }
         ]
@@ -155,7 +155,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:843",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:846",
             "fallback": false
           }
         ]
@@ -180,7 +180,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:850",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:853",
             "expression": "params.get('识别坐标', '')"
           }
         ]
@@ -299,7 +299,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:869",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:872",
             "fallback": ""
           }
         ]
@@ -325,7 +325,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:851",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:854",
             "expression": "params.get('色值', '')"
           }
         ]
@@ -352,7 +352,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:845",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:848",
             "fallback": 0
           }
         ],
@@ -381,7 +381,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:846",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:849",
             "fallback": 0
           }
         ],
@@ -410,7 +410,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:847",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:850",
             "fallback": 0
           }
         ],
@@ -519,9 +519,50 @@
         "class_name": "string",
         "process_path": "string",
         "bound_at": "string",
-        "多开": "boolean"
+        "多开": "boolean",
+        "xm_capture": {
+          "type": "object",
+          "children": {
+            "size": "array",
+            "dpi": "integer",
+            "region": "array",
+            "preferred": "string"
+          }
+        }
       },
       "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "窗口来源": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:34"
+        ]
+      },
+      "enum": [
+        "工作流",
+        "独立窗口",
+        "原设置"
+      ],
+      "meaning": "工作流使用 settings.capture_default。独立窗口使用卡片的目标窗口。原设置保留原运行环境。键盘与鼠标仅在显式选择工作流时继承。"
+    },
+    "范围来源": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:40"
+        ]
+      },
+      "enum": [
+        "跟随捕获",
+        "自定义区域",
+        "按点取色"
+      ],
+      "meaning": "跟随捕获时使用绑定的裁剪范围。自定义区域填写客户区物理坐标，不得越界。按点取色仅用于颜色卡，使用上一步结果需要 OCR 使用传入参数。"
     },
     "调试断点": {
       "status": "仅源码确认",
@@ -589,7 +630,7 @@
     "识别坐标": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:850",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:853",
           "fallback": ""
         }
       ]
@@ -597,7 +638,7 @@
     "色值": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:851",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:854",
           "fallback": ""
         }
       ]

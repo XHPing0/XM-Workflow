@@ -2,6 +2,9 @@
   "title": "工作流图、卡片剪贴板和整工作流复制",
   "summary": "完整图的连线引用节点 id，卡片剪贴板的连线引用从 0 开始的数组下标，整工作流剪贴板还携带源目录和文件清单。",
   "sources": [
+    "XM源码/mainapp/script_engine/capture_profile.py:32",
+    "XM源码/mainapp/script_engine/capture_profile.py:106",
+    "XM源码/mainapp/xm_control/fusion_vision_fields.py:21",
     ".xm_analysis/decoded/mainapp/ui.py:5055",
     ".xm_analysis/decoded/mainapp/ui.py:5165",
     ".xm_analysis/decoded/mainapp/ui.py:5207",
@@ -13,8 +16,8 @@
     ".xm_analysis/decoded/mainapp/ui.py:8330",
     ".xm_analysis/decoded/mainapp/ui.py:8369",
     ".xm_analysis/decoded/mainapp/ui.py:12029",
-    "XM源码/mainapp/ui.py:8062",
-    "XM源码/mainapp/ui.py:8183",
+    "XM源码/mainapp/ui.py:8064",
+    "XM源码/mainapp/ui.py:8185",
     ".xm_analysis/decoded/mainapp/group_frame.py:1666",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:38",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
@@ -49,6 +52,14 @@
         "card_id 是可见短标识。编辑器新建时生成四位大写字母或数字，载入缺失或重复的标识时重新生成。成员ID 是成员标识数组。两者都不能替代节点 id 作为边端点。",
         "groups 存放画布编组，child_node_ids 引用节点，child_group_ids 和 parent_group_id 引用编组。组合与顺序则是节点。保留 settings 和已有附加字段。",
         "磁盘 .af 由编辑器编码保存。仅把 JSON 文件改成 .af 后缀无法得到有效工作流。"
+      ]
+    },
+    {
+      "title": "默认窗口与识别范围",
+      "items": [
+        "settings.capture_default 可用 xm_bind_window 返回的 capture_default，保留 hwnd、pid、title、class_name 和 process_path，xm_capture 包含 size、dpi、preferred 和 region。保存工作流需显式确认写入。仅绑定 MCP 不会修改工作流。",
+        "region 为 [x,y,宽,高]，使用窗口内容的物理像素。图片、OCR、颜色卡的窗口来源可选工作流、独立窗口或原设置，已有独立绑定优先。键鼠卡只有显式选择工作流时才继承。",
+        "范围来源可选跟随捕获或自定义区域。原有识别范围继续使用，越界需重新选择。按点取色与使用上一步结果仅限对应卡片。部分预览的坐标不从零重新编号。"
       ]
     },
     {

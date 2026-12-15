@@ -124,6 +124,7 @@ def ports():
 
 
 FIXES = {
+    "invalid_capture": ("默认捕获设置或卡片识别范围无效", "检查绑定窗口、尺寸、DPI 和客户区坐标，选择跟随捕获或在选区内重新框选。"),
     "invalid_dependency": ("依赖、输入输出或检查点无效", "检查调用路径、直接启动入口、参数类型、版本、素材及递归诊断。"),
     "invalid_combination": ("组合设置无效", "核对成员数量、反向标志、阈值、确认帧和顺序窗口。"),
     "invalid_stability": ("画面稳定等待配置无效", "核对有效范围、变化与稳定阈值、目标引用及后置参数。"),
@@ -389,7 +390,7 @@ def resources():
                     "OCR 使用传入矩形时取其四个数字，并按当前窗口计算屏幕位置。不同窗口间不要直接转用客户区坐标。",
                     "记录制作时屏幕分辨率、DPI 缩放、目标客户区尺寸及截图裁剪范围。当前编辑器和播放器初始化均清除缩放，不能假设自动适配新分辨率。换环境应重新标定并检查范围是否越界。"),
             section("窗口选择",
-                    "「绑定目标窗口」为布尔开关，「目标窗口」为选择器保存的对象。卡片绑定有效时覆盖本次执行环境的目标。未启用时选择器会移除这两个键。",
+                    "「绑定目标窗口」为布尔开关，「目标窗口」为选择器保存的对象。独立绑定优先使用卡片的目标。设置工作流默认窗口时，未独立绑定的图片、OCR、颜色卡可继承默认捕获区域。",
                     "选择器保存的窗口信息需含正整数 hwnd。运行时还要解析或重新匹配窗口，缺失绑定可能触发预检查或运行错误。使用编辑器重新选择窗口，勿将其他机器的句柄当作通用默认值。"),
             section("工作流目录与资源",
                     "工作流目录包含 .af、图片存储和录制存储等内容。迁移时带上工作流文件夹，保留原有卡片子目录和资源引用。",
@@ -415,7 +416,9 @@ def workflow_format():
     return document(
         "工作流图、卡片剪贴板和整工作流复制",
         "完整图的连线引用节点 id，卡片剪贴板的连线引用从 0 开始的数组下标，整工作流剪贴板还携带源目录和文件清单。",
-        refs((UI, 5055, 5165, 5207, 5755, 7998, 8117, 8152, 8166, 8330, 8369, 12029),
+        refs((ALT+"script_engine/capture_profile.py","def normalize(","def resolve("),
+             (ALT+"xm_control/fusion_vision_fields.py","def window_fields("),
+             (UI, 5055, 5165, 5207, 5755, 7998, 8117, 8152, 8166, 8330, 8369, 12029),
              (ALT + "ui.py", "def serialize(self, workflow_name", "def deserialize(self, data"), (SNAPSHOT + "group_frame.py", 1666),
              (COMPILER, 38, 85, 520), (CLIP, 8, 20, 46, 78, 95, 148, 166, 193, 209, 222),
              (EXT + "test_workflow_clipboard.py", 100, 132, 146, 160),
@@ -429,6 +432,10 @@ def workflow_format():
                     "card_id 是可见短标识。编辑器新建时生成四位大写字母或数字，载入缺失或重复的标识时重新生成。成员ID 是成员标识数组。两者都不能替代节点 id 作为边端点。",
                     "groups 存放画布编组，child_node_ids 引用节点，child_group_ids 和 parent_group_id 引用编组。组合与顺序则是节点。保留 settings 和已有附加字段。",
                     "磁盘 .af 由编辑器编码保存。仅把 JSON 文件改成 .af 后缀无法得到有效工作流。"),
+            section("默认窗口与识别范围",
+                    "settings.capture_default 可用 xm_bind_window 返回的 capture_default，保留 hwnd、pid、title、class_name 和 process_path，xm_capture 包含 size、dpi、preferred 和 region。保存工作流需显式确认写入。仅绑定 MCP 不会修改工作流。",
+                    "region 为 [x,y,宽,高]，使用窗口内容的物理像素。图片、OCR、颜色卡的窗口来源可选工作流、独立窗口或原设置，已有独立绑定优先。键鼠卡只有显式选择工作流时才继承。",
+                    "范围来源可选跟随捕获或自定义区域。原有识别范围继续使用，越界需重新选择。按点取色与使用上一步结果仅限对应卡片。部分预览的坐标不从零重新编号。"),
             section("子工作流与进度",
                     "settings.workflow_id 为稳定标识，settings.contract 声明 inputs、outputs、results。直接启动的已保存图可作调用目标。设置 timeout_ms 可限制整次运行。",
                     "调用使用 workflow_id，可用 revision 锁定目标版本。按名称传入字面量、var 变量或 progress 计数，返回值映射到调用图局部变量。失败或超时清空本次目标变量。",

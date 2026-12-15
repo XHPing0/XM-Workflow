@@ -94,7 +94,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:801",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:804",
             "fallback": "前台模式"
           }
         ]
@@ -117,7 +117,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:798",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:801",
             "fallback": "单击"
           }
         ]
@@ -151,7 +151,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:824",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:827",
             "fallback": false
           }
         ]
@@ -176,7 +176,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:825",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:828",
             "fallback": false
           }
         ]
@@ -197,7 +197,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:800",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:803",
             "fallback": "普通键鼠"
           }
         ]
@@ -224,7 +224,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:799",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:802",
             "fallback": "左键"
           }
         ]
@@ -266,7 +266,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:806",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:809",
             "expression": "params.get('延迟ms', 0)"
           }
         ],
@@ -298,7 +298,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:807",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:810",
             "fallback": 0
           }
         ],
@@ -330,7 +330,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:809",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:812",
             "fallback": 0
           }
         ],
@@ -362,7 +362,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:808",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:811",
             "fallback": 0
           }
         ],
@@ -394,7 +394,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:821",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:824",
             "fallback": 0
           }
         ],
@@ -426,7 +426,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:822",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:825",
             "fallback": 0
           }
         ],
@@ -458,7 +458,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:819",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:822",
             "fallback": "平滑移动"
           }
         ]
@@ -489,7 +489,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:820",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:823",
             "fallback": 60
           }
         ],
@@ -523,7 +523,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:843",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:846",
             "fallback": ""
           }
         ]
@@ -550,7 +550,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:810",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:813",
             "fallback": 0
           }
         ],
@@ -581,7 +581,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:811",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:814",
             "expression": "rand_x_min"
           }
         ],
@@ -613,7 +613,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:812",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:815",
             "fallback": 0
           }
         ],
@@ -644,7 +644,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:813",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:816",
             "expression": "rand_y_min"
           }
         ],
@@ -702,7 +702,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:814",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:817",
             "fallback": "闪现"
           }
         ]
@@ -732,7 +732,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:817",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:820",
             "fallback": 60
           }
         ],
@@ -766,7 +766,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/input_actions.py:818",
+            "source": "XM源码/mainapp/script_engine/services/input_actions.py:821",
             "fallback": false
           }
         ]
@@ -886,9 +886,34 @@
         "class_name": "string",
         "process_path": "string",
         "bound_at": "string",
-        "多开": "boolean"
+        "多开": "boolean",
+        "xm_capture": {
+          "type": "object",
+          "children": {
+            "size": "array",
+            "dpi": "integer",
+            "region": "array",
+            "preferred": "string"
+          }
+        }
       },
       "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "窗口来源": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/xm_control/fusion_vision_fields.py:34"
+        ]
+      },
+      "enum": [
+        "工作流",
+        "独立窗口",
+        "原设置"
+      ],
+      "meaning": "工作流使用 settings.capture_default。独立窗口使用卡片的目标窗口。原设置保留原运行环境。键盘与鼠标仅在显式选择工作流时继承。"
     },
     "调试断点": {
       "status": "仅源码确认",
@@ -980,7 +1005,7 @@
     "延迟ms": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/input_actions.py:806",
+          "source": "XM源码/mainapp/script_engine/services/input_actions.py:809",
           "fallback": 0
         }
       ]

@@ -87,6 +87,22 @@ def xm_list_templates(query: str = "", limit: int = 50) -> dict[str, Any]:
     return _call("templates", query=query, limit=limit)
 
 
+def _effective(kind,params,*,target_id=None,settings=None):
+    """Freeze a profile for this read-only probe without editing the stored card."""
+    from mainapp.script_engine.capture_profile import resolve
+    if settings is None and (params.get("窗口来源")=="工作流" or
+            params.get("范围来源")=="跟随捕获" and not params.get("绑定目标窗口")):
+        if target_id is None:
+            raise ValueError("缺少已授权目标窗口。")
+        settings=_call("capture_settings",target_id=target_id)
+    effective=resolve(kind,params,settings or {})
+    if effective is not params and effective.get("绑定目标窗口"):
+        effective["窗口来源"]="独立窗口"
+        if effective.get("识别范围"):
+            effective["范围来源"]="自定义区域"
+    return effective
+
+
 def _check(card_type, params):
     if card_type == "图片" and "YOLO模型" in (params.get("截图模式"), params.get("识别引擎")):
         raise ValueError("单卡测试支持模板图片。YOLO 请使用已配置的实机工作流。")
@@ -100,8 +116,10 @@ def xm_test_card(target_id: str, frame_id: str, card_type: Literal["图片", "OC
                  params: dict[str, Any]) -> CallToolResult:
     """在指定真实画面上单独测试模板图片、OCR 或颜色卡，params 按 xm_card 填写。
     返回匹配、候选分数、文字或色差以及标注图。黄色为范围，绿色为命中。只读取库内模板。
+    窗口来源为工作流时读取当前画布的默认选区，目标必须与已授权窗口一致。不会改变绑定。
     不触发正则点击、后续卡片或任何输入。OCR 返回范围中心，非单字定位。
     """
+    params=_effective(card_type,params,target_id=target_id)
     warnings = _check(card_type, params)
     result = _job("test", target_id, frame_id=frame_id, card_type=card_type, params=params)
     return _media({**result, "warnings": warnings})
@@ -127,6 +145,7 @@ def xm_tune_card(target_id: str, card_type: Literal["图片", "OCR", "颜色"], 
     图片用单模板相似度百分比，颜色用各通道统一容差，OCR 用范围各边扩展像素（负数内缩）。
     可指定至多 12 个候选值。先新图复测，再把建议合入 xm_update_workflow 的 update_nodes[].params。
     """
+    params=_effective(card_type,params,target_id=target_id)
     warnings = _check(card_type, params)
     result = _job("tune", target_id, card_type=card_type, params=params,
                   frame_ids=[s.frame_id for s in samples], expected=[s.matched for s in samples],
@@ -148,9 +167,8 @@ def xm_optimize_node(name: str, revision: str, node_id: int, target_id: str, sam
     ids = [s.frame_id for s in samples + validation]
     if len(validation) > 8 or len(ids) != len(set(ids)):
         raise ValueError("复验图最多 8 张，且不能重复使用同一画面。")
-    from mainapp.script_engine.capture_profile import resolve
     kind=node["type"]
-    params=resolve(kind,node["params"],doc.graph.get("settings",{}))
+    params=_effective(kind,node["params"],settings=doc.graph.get("settings",{}))
     tuning = xm_tune_card(target_id, kind, params, samples, candidates)
     changes = tuning["recommended_changes"]
     result = {"name": name, "revision": revision, "node_id": node_id, "tuning": tuning, "validation": [],
@@ -169,6 +187,8 @@ def xm_optimize_node(name: str, revision: str, node_id: int, target_id: str, sam
         return {**result, "reason": "独立画面复验未通过，保留原文件。"}
     if live_tools.cancelled():
         raise RuntimeError("已取消调参，未写入。")
+    if "识别范围" in changes and node["params"].get("范围来源")=="跟随捕获":
+        changes={**changes,"范围来源":"自定义区域"}
     patch = Patch(update_nodes=[NodeEdit(id=node_id, params=changes)])
     update = xm_update_workflow(name, revision, patch, apply=apply, program_uses=program_uses)
     result.update(update, can_apply=True, independently_tested=bool(validation))
@@ -179,7 +199,7 @@ def xm_run_observed(name: str, revision: str, target_id: str, rect: list[int] | 
                     timeout_ms: int = 10000,settle_ms: int = 250,tolerance: int = 12,
                     enabled_triggers: list[str] | None = None) -> CallToolResult:
     """仅在明确要求实机观察运行时使用。对指定窗口截图，按原有绑定真实运行一次已保存的直接启动流程，
-    再截图并对比。启用触发器时需明确传入 enabled_triggers 并共用该目标。普通流程按原有绑定执行。
+    再截图并对比。设置了默认窗口的图只观察该窗口的捕获区域，可用 rect 指定更小范围。启用触发器时需明确传入 enabled_triggers 并共用该目标。普通流程按原有绑定执行。
     超时 100 至 30000 毫秒，结束后等待 0 至 5000 毫秒。不自动重试，失败时先查询会话状态。
     """
     if not (100 <= timeout_ms <= 30000 and 0 <= settle_ms <= 5000 and 0 <= tolerance <= 255):
@@ -188,14 +208,21 @@ def xm_run_observed(name: str, revision: str, target_id: str, rect: list[int] | 
     if not any(n["type"] == "启停" and n.get("params", {}).get("启停控制") == "直接启动"
                for n in doc.graph["nodes"]):
         raise ValueError("自动观察仅支持直接启动。热键工作流请分别截图和比较。")
-    before = _job("capture", target_id, rect=rect)
+    default=doc.graph.get("settings",{}).get("capture_default")
+    options={}
+    if default is not None:
+        from mainapp.script_engine.capture_profile import normalize,rectangle
+        options["profile"]=normalize(default)
+        area=options["profile"]["xm_capture"]["region"]
+        rect=list(rectangle(rect if rect is not None else area,area))
+    before = _job("capture", target_id, rect=rect,**options)
     pictures = [before.pop("png")]
     result = {"name": name, "revision": revision, "before": before, "executed": None, "compared": False}
     try:
         report = debug_tools._live(doc,timeout_ms,result,observe_target=target_id,enabled_triggers=enabled_triggers)
         result["report"] = report
         time.sleep(settle_ms / 1000)
-        after = _job("capture", target_id, rect=rect)
+        after = _job("capture", target_id, rect=rect,**options)
         pictures.append(after.pop("png"))
         result["after"] = after
         diff = _job("compare", target_id, before_id=before["frame_id"], after_id=after["frame_id"],

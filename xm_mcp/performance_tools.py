@@ -40,6 +40,9 @@ def xm_node_benchmark(name: str, revision: str, node_id: int, target_id: str, sa
     if not 1 <= len(sample_refs) <= 12 or not 0 <= warmup <= 50 or not 1 <= iterations <= 1000:
         raise ValueError("请提供 1 到 12 个样本，预热 0 到 50 次，测试 1 到 1000 次。")
     params = {**node["params"], **changes}
+    if "识别范围" in changes and params.get("范围来源")=="跟随捕获":
+        params["范围来源"]="自定义区域"
+    params=vision_tools._effective(kind,params,settings=doc.graph.get("settings",{}))
     warnings = vision_tools._check(kind, params)
     result = vision_tools._job("benchmark", target_id, frame_ids=sample_refs, params=params, card_type=kind,
                                warmup=warmup, iterations=iterations, expected=expected)

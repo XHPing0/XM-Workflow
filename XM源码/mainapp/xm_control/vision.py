@@ -139,6 +139,15 @@ class Vision:
                 self._cancel_job()
             return {"cancelled": True}
         self.targets.check(target_id)
+        if operation=="capture_settings":
+            from mainapp.script_engine.capture_profile import normalize
+            entry=self.controls.window.scene.workflow_settings.get("capture_default")
+            if not entry:
+                raise ValueError("当前工作流未设置默认窗口。")
+            selected=normalize(entry)
+            if any(selected[k]!=self.targets.item[k] for k in ("hwnd","pid","title","class_name")):
+                raise ValueError("工作流默认窗口与当前授权目标不一致。")
+            return {"capture_default":selected}
         if operation == "sample":
             return frames.sample(self.frames.get(args["frame_id"]), args["points"])
         if operation == "demo":
@@ -162,7 +171,17 @@ class Vision:
             return partial(test_once,self.root,self.frames.get(args["frame_id"]),args["candidates"],cancel,self.probe), False
         if operation == "capture":
             previous = self.frames.get(args["frame_id"]) if args.get("frame_id") is not None else None
-            return partial(_capture, self.hub, self.targets.item, self.targets.size, self.targets.dpi,
+            item=self.targets.item
+            if args.get("profile") is not None:
+                from mainapp.script_engine.capture_profile import normalize,rectangle
+                selected=normalize(args["profile"])
+                conf=selected["xm_capture"]
+                if (any(selected[k]!=item[k] for k in ("hwnd","pid","title","class_name")) or
+                        self.targets.size!=conf["size"] or self.targets.dpi!=conf["dpi"]):
+                    raise ValueError("工作流窗口或缩放与当前授权目标不一致，请重新绑定。")
+                rectangle(args.get("rect"),conf["region"])
+                item=selected
+            return partial(_capture, self.hub, item, self.targets.size, self.targets.dpi,
                            args.get("rect"), previous), False
         if operation == "compare":
             return partial(frames.compare, self.frames.get(args["before_id"]), self.frames.get(args["after_id"]),
@@ -187,6 +206,9 @@ class Vision:
                 if not isinstance(selected,dict) or selected.get("hwnd") != self.targets.item["hwnd"] or any(
                         selected.get(k) and selected[k] != self.targets.item[k] for k in ("pid", "class_name", "title")):
                     raise ValueError("卡片绑定的目标与截图窗口不一致。")
+                profile=selected.get("xm_capture")
+                if profile and (profile["size"]!=self.targets.size or profile["dpi"]!=self.targets.dpi):
+                    raise ValueError("捕获尺寸或 DPI 已变化，请重新绑定。")
             if operation == "test":
                 return partial(self.probe.test, self.frames.get(args["frame_id"]), kind, params), False
             samples = [self.frames.get(key) for key in args["frame_ids"]]

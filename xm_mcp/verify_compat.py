@@ -18,6 +18,7 @@ from xm_mcp.test_stdio import session,example
 from xm_mcp.toolset import VERSION,TOOL_NAMES
 
 BASELINE = "b472bfdf4126296b2ac4175a2b4aa947ba28d289"
+PRE_INLINE = "c0cf5ec9fb09242157cf38a1fb72cb460eb75f15"
 PRE_FUSION = "b323eb9b8012f71e874e347f77ba81e78bf582f1"
 PRE_INTEGRATION = "ed6aa45a2ce40d01c87d462553b9513341abc1ed"
 
@@ -121,6 +122,10 @@ async def verify(folder):
     unpack(recent, PRE_INTEGRATION)
     prior=folder/"融合前"
     unpack(prior,PRE_FUSION)
+    fused=folder/"属性改版前"
+    unpack(fused,PRE_INLINE)
+    async with connect(fused,library) as last:
+        pre_inline=await schemas(last)
     async with connect(prior,library) as last:
         pre_fusion=await schemas(last)
         assert len(pre_fusion)==62
@@ -202,7 +207,7 @@ for name,graph in json.load(sys.stdin).items():
                     assert "capture_default" not in spec.get("required",())
                     spec["properties"].pop("capture_default")
                     additions+=1
-        assert additions and legacy==pre_fusion,"unexpected change to existing MCP inputs"
+        assert additions and legacy==pre_fusion==pre_inline,"unexpected change to existing MCP inputs"
         print("v3.0/v3.1 ->",VERSION,"all 62 input schemas compatible, optional capture_default",additions,flush=True)
         schemas_checked = verify_fields(previous,updated)
         old_count = verify_fields(pre_integration, updated)
@@ -274,11 +279,12 @@ for name,graph in json.load(sys.stdin).items():
         assert all(path.read_bytes()==data for path,data in originals.items())
         print(len(variants)+1,"old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.")
     for variable, expected in (("XM_TEST_RUNTIME", VERSION), ("XM_PREVIOUS_RUNTIME", "2.14.0"),
-                               ("XM_PRE_FUSION_RUNTIME","3.0.0")):
+                               ("XM_PRE_FUSION_RUNTIME","3.0.0"),("XM_PRE_INLINE_RUNTIME","3.1.0")):
         if os.environ.get(variable):
             await check_live_versions(recent, os.environ[variable], expected)
             if expected != "2.14.0":
                 await check_live_versions(prior,os.environ[variable],expected)
+                await check_live_versions(fused,os.environ[variable],expected)
 
 
 if __name__=="__main__":

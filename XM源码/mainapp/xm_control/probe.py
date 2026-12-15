@@ -154,6 +154,14 @@ class Probe:
         if any(params.get(k) == "屏幕" for k in ("识别范围坐标系", "图片范围坐标系")):
             raise ValueError("单卡测试使用客户区物理坐标，请先转换屏幕坐标。")
         region = _region(frame, params)
+        target=params.get("目标窗口")
+        if params.get("绑定目标窗口") and isinstance(target,dict) and "xm_capture" in target:
+            from mainapp.script_engine.capture_profile import normalize,rectangle,check_points
+            area=normalize(target)["xm_capture"]["region"]
+            if region:
+                rectangle(region,area)
+            elif kind=="颜色":
+                check_points(params.get("坐标"),area)
         if kind == "颜色":
             data = _colors(frame, params, region)
         elif kind not in ("图片", "OCR") or not region:

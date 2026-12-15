@@ -343,6 +343,9 @@ class RecognitionPage(Draft):
                 if i<len(items):
                     items[i]["name"]=Inspector.parts(items[i])[0]+f"-{v}"
             p["图片列表"]=items[self.selection:self.selection+1] if testing else items
+        if testing and self.temporary:
+            p.pop("目标窗口",None)
+            p["绑定目标窗口"]=False
         return p
 
     def default_source(self):
@@ -428,7 +431,8 @@ class RecognitionPage(Draft):
         self.frame=frame
         self.bounds=tuple(frames.box(source.region if source and source.region else None,frame.rect))
         if replace_range or (self.temporary and temporary is None):
-            self.scope.setCurrentIndex(1)
+            if self.scope.currentIndex()!=3:
+                self.scope.setCurrentIndex(1)
             self.roi_changed.add(self.kind)
             for other in KINDS:
                 if other!=self.kind:
@@ -464,6 +468,16 @@ class RecognitionPage(Draft):
     def activate(self,visible):
         if not visible:
             self.stop()
+            return
+        if self.frame is None and not getattr(self,"opened_once",False):
+            self.opened_once=True
+            try:
+                entry=profiles.target(self.original,self.host.scene.workflow_settings)
+            except ValueError as exc:
+                return self.error(str(exc))
+            if entry:
+                self.capture()
+
     def zoom_view(self):
         self.image.zoom=self.zoom.currentData()
         self.image.update()

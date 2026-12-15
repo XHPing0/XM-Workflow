@@ -1,6 +1,6 @@
 {
   "title": "连接约束和编译诊断",
-  "summary": "流程、参数、条件各自连线。收录编译器和延迟扩展声明的 38 种错误、8 种警告及修复建议。",
+  "summary": "流程、参数、条件各自连线。收录编译器和延迟扩展声明的 39 种错误、8 种警告及修复建议。",
   "sources": [
     ".xm_analysis/decoded/mainapp/ui.py:6023",
     ".xm_analysis/decoded/mainapp/ui.py:8174",
@@ -98,7 +98,7 @@
     "to.port"
   ],
   "diagnostic_counts": {
-    "error": 38,
+    "error": 39,
     "warning": 8
   },
   "diagnostics": [
@@ -108,7 +108,7 @@
       "cause": "控制图出现无法定位边的环",
       "fix": "检查控制路径，移除误连，重建有明确循环口的回路。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:874"
+        "XM源码/mainapp/script_engine/compiler.py:889"
       ]
     },
     {
@@ -117,7 +117,7 @@
       "cause": "参数依赖形成环",
       "fix": "从实际数据源单向传递，删除回到上游的参数线。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:1044"
+        "XM源码/mainapp/script_engine/compiler.py:1059"
       ]
     },
     {
@@ -136,6 +136,16 @@
       "fix": "至少添加一个允许的成员或删除空容器。",
       "sources": [
         "XM源码/mainapp/script_engine/compiler.py:244"
+      ]
+    },
+    {
+      "code": "invalid_capture",
+      "severity": "error",
+      "cause": "默认捕获设置或卡片识别范围无效",
+      "fix": "检查绑定窗口、尺寸、DPI 和客户区坐标，选择跟随捕获或在选区内重新框选。",
+      "sources": [
+        "XM源码/mainapp/script_engine/compiler.py:573",
+        "XM源码/mainapp/script_engine/compiler.py:602"
       ]
     },
     {
@@ -163,8 +173,8 @@
       "cause": "依赖、输入输出或检查点无效",
       "fix": "检查调用路径、直接启动入口、参数类型、版本、素材及递归诊断。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:743",
-        "XM源码/mainapp/script_engine/compiler.py:1134"
+        "XM源码/mainapp/script_engine/compiler.py:758",
+        "XM源码/mainapp/script_engine/compiler.py:1149"
       ]
     },
     {
@@ -262,7 +272,7 @@
       "cause": "候选或场景引用无效",
       "fix": "核对 settings.scenes、来源工作流、分支编号和使用的版本。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:748"
+        "XM源码/mainapp/script_engine/compiler.py:763"
       ]
     },
     {
@@ -271,7 +281,7 @@
       "cause": "工作流设置类型错误",
       "fix": "settings 应为对象。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:737"
+        "XM源码/mainapp/script_engine/compiler.py:752"
       ]
     },
     {
@@ -289,7 +299,7 @@
       "cause": "画面稳定等待配置无效",
       "fix": "核对有效范围、变化与稳定阈值、目标引用及后置参数。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:761"
+        "XM源码/mainapp/script_engine/compiler.py:776"
       ]
     },
     {
@@ -298,7 +308,7 @@
       "cause": "循环口来源不合法",
       "fix": "只用出口、正则、负则、超时或采集失败返回循环口。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:820"
+        "XM源码/mainapp/script_engine/compiler.py:835"
       ]
     },
     {
@@ -307,7 +317,7 @@
       "cause": "循环输入未形成回路",
       "fix": "确保来源在循环头下游。首次进入应接入口。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:938"
+        "XM源码/mainapp/script_engine/compiler.py:953"
       ]
     },
     {
@@ -316,7 +326,7 @@
       "cause": "连线端点字段缺失",
       "fix": "为 from 和 to 分别补齐 node 与 port。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:639"
+        "XM源码/mainapp/script_engine/compiler.py:654"
       ]
     },
     {
@@ -334,7 +344,7 @@
       "cause": "节点没有类型",
       "fix": "填写注册表中的 type。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:570"
+        "XM源码/mainapp/script_engine/compiler.py:579"
       ]
     },
     {
@@ -343,8 +353,8 @@
       "cause": "需要数据但没有相应参数线",
       "fix": "向具体参数口接入一条数据线，容器按成员编号检查。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:769",
-        "XM源码/mainapp/script_engine/compiler.py:800"
+        "XM源码/mainapp/script_engine/compiler.py:784",
+        "XM源码/mainapp/script_engine/compiler.py:815"
       ]
     },
     {
@@ -353,7 +363,7 @@
       "cause": "图中缺少启停",
       "fix": "完整工作流补一个启停并连接启动端口。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:604"
+        "XM源码/mainapp/script_engine/compiler.py:619"
       ]
     },
     {
@@ -362,7 +372,7 @@
       "cause": "同一参数输入有多个来源",
       "fix": "每个精确输入口仅保留一个来源。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:776"
+        "XM源码/mainapp/script_engine/compiler.py:791"
       ]
     },
     {
@@ -371,7 +381,7 @@
       "cause": "存在多个启停",
       "fix": "保留一个启停，从同一启动端口分出需要的流程。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:610"
+        "XM源码/mainapp/script_engine/compiler.py:625"
       ]
     },
     {
@@ -380,7 +390,7 @@
       "cause": "启停没有发出流程线",
       "fix": "从启动连到第一步的入口。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:860"
+        "XM源码/mainapp/script_engine/compiler.py:875"
       ]
     },
     {
@@ -389,7 +399,7 @@
       "cause": "两端种类不一致",
       "fix": "流程、参数、条件三类线分别连接。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:698"
+        "XM源码/mainapp/script_engine/compiler.py:713"
       ]
     },
     {
@@ -407,7 +417,7 @@
       "cause": "类型未注册",
       "fix": "将面板标签换成内部类型，例如把侦测写为变化。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:577"
+        "XM源码/mainapp/script_engine/compiler.py:586"
       ]
     },
     {
@@ -416,7 +426,7 @@
       "cause": "连线起点不存在",
       "fix": "检查 from.node 是否引用有效节点 id。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:663"
+        "XM源码/mainapp/script_engine/compiler.py:678"
       ]
     },
     {
@@ -425,7 +435,7 @@
       "cause": "起点没有指定输出",
       "fix": "按引擎和画布共有输出重新连线，核实成员编号。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:677"
+        "XM源码/mainapp/script_engine/compiler.py:692"
       ]
     },
     {
@@ -434,7 +444,7 @@
       "cause": "连线终点不存在",
       "fix": "检查 to.node 是否引用有效节点 id。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:670"
+        "XM源码/mainapp/script_engine/compiler.py:685"
       ]
     },
     {
@@ -443,7 +453,7 @@
       "cause": "终点没有指定输入",
       "fix": "检查目标类型及其动态输入，保留编号后的空格。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:686"
+        "XM源码/mainapp/script_engine/compiler.py:701"
       ]
     },
     {
@@ -461,7 +471,7 @@
       "cause": "同一组节点和端口重复连线",
       "fix": "合并配置并只保留一条，后续重复线会被跳过。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:649"
+        "XM源码/mainapp/script_engine/compiler.py:664"
       ]
     },
     {
@@ -470,7 +480,7 @@
       "cause": "节点完全没有连线",
       "fix": "判断是否专供循环终止引用，否则补线或移除。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:1062"
+        "XM源码/mainapp/script_engine/compiler.py:1077"
       ]
     },
     {
@@ -479,7 +489,7 @@
       "cause": "控制环中的边未指向循环口",
       "fix": "核对整条回路。保留正常前向入口，只把需要计次的返回线接到循环口。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:890"
+        "XM源码/mainapp/script_engine/compiler.py:905"
       ]
     },
     {
@@ -488,8 +498,8 @@
       "cause": "循环缺少有效限制",
       "fix": "在回边写入方式及正值，否则不额外重复。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:834",
-        "XM源码/mainapp/script_engine/compiler.py:967"
+        "XM源码/mainapp/script_engine/compiler.py:849",
+        "XM源码/mainapp/script_engine/compiler.py:982"
       ]
     },
     {
@@ -498,8 +508,8 @@
       "cause": "终止目标不存在",
       "fix": "重新指定同一图中侦测节点的 id，或停用终止检测。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:999",
-        "XM源码/mainapp/script_engine/compiler.py:1023"
+        "XM源码/mainapp/script_engine/compiler.py:1014",
+        "XM源码/mainapp/script_engine/compiler.py:1038"
       ]
     },
     {
@@ -508,8 +518,8 @@
       "cause": "终止目标不支持判断",
       "fix": "选择图片、OCR、颜色、变化或组合。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:1006",
-        "XM源码/mainapp/script_engine/compiler.py:1030"
+        "XM源码/mainapp/script_engine/compiler.py:1021",
+        "XM源码/mainapp/script_engine/compiler.py:1045"
       ]
     },
     {
@@ -518,7 +528,7 @@
       "cause": "节点无法由启动流程到达",
       "fix": "检查控制路径，并区分仅供条件、参数或终止引用的节点。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:1094"
+        "XM源码/mainapp/script_engine/compiler.py:1109"
       ]
     },
     {
@@ -527,7 +537,7 @@
       "cause": "编译器未确认当前分支能取得数据",
       "fix": "检查生产者到消费者的流程路径及按需识别来源，确认各分支都能提供同类型数据。",
       "sources": [
-        "XM源码/mainapp/script_engine/compiler.py:1242"
+        "XM源码/mainapp/script_engine/compiler.py:1257"
       ]
     }
   ]
