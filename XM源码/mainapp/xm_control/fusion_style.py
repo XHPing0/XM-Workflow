@@ -58,6 +58,15 @@ def mcp_text(controls):
 
 # Paths use a 24-unit coordinate system. Keep outlines uniform at all DPIs.
 _PATH = {
+    "calendar":"M5 4h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M3 10h18M8 2v5m8-5v5m-8 8h1m4 0h1",
+    "bag":"M4 8h16l2 11q0 2-2 2H4q-2 0-2-2ZM8 8V5q0-3 4-3t4 3v3M3 13h18m-14-1v3m10-3v3",
+    "home":"M3 11l9-8 9 8v10h-6v-7H9v7H3Z",
+    "box-rect":"M4 4H20V20H4ZM3 3H5V5H3ZM19 3H21V5H19ZM3 19H5V21H3ZM19 19H21V21H19Z",
+    "road":"M3 18a3 3 0 116 0 3 3 0 01-6 0M15 6a3 3 0 116 0 3 3 0 01-6 0M8 16l8-8",
+    "eraser":"M3 14L14 3q1-1 2 0l5 5q1 1 0 2L11 20H7l-4-4q-1-1 0-2M8 9l8 8m-6 3h11",
+    "pen":"M3 21l4-12 11-6 3 3-6 11zM3 21l8-8m0-2a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0",
+    "wall":"M4 3h16q1 0 1 2v14q0 2-1 2H4q-1 0-1-2V5q0-2 1-2M3 10l7-7m-7 14L17 3M7 21L21 7M14 21l7-7",
+    "map-pin":"M20 10q0 5-8 12Q4 15 4 10a8 8 0 1116 0M9 10a3 3 0 116 0 3 3 0 01-6 0",
     "headphones":"M3 17v-6a9 9 0 0118 0v6M3 13h4v8H5a2 2 0 01-2-2zM21 13h-4v8h2a2 2 0 002-2z",
     "captions":"M3 4h18v16H3ZM7 9h3m3 0h4M7 14h7m3 0h.1",
     "grip":"M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1",

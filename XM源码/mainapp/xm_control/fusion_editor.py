@@ -169,8 +169,17 @@ class Library(QFrame):
     def resizeEvent(self, event):
         width, height = self.width(), self.height()
         half = width//2
+        tight=width<255
         for i, b in enumerate(self.tabs):
-            b.setGeometry(17+i*half, 4, half-32, 55)
+            b.setGeometry((6 if tight else 17)+i*half,4,half-(12 if tight else 32),55)
+            b.setStyleSheet("font-size:15px" if tight else "")
+            b.setIconSize(QSize(16,16) if tight else QSize(25,25))
+        for item in self.cards.values():
+            item.setStyleSheet("font-size:15px;padding-left:5px" if tight else "")
+            item.setIconSize(QSize(18,18) if tight else QSize(26,26))
+            item.setFixedHeight(32 if tight else 44)
+        self.query.setStyleSheet("font-size:14px;padding:0 3px" if tight else "")
+        self.prefs.setStyleSheet("font-size:15px" if tight else "")
         self.stack.setGeometry(18, 71, width-33, height-139)
         self.query.setGeometry(2, 5, width-39, 42)
         self.scroller.setGeometry(0, 65, width-33, height-211)
@@ -217,6 +226,8 @@ class Library(QFrame):
             return False
 
     def insert(self, key):
+        if self.host.fusion.page_id()=="actions" and not self.host.fusion.switch(0):
+            return
         self.highlight(self.active_key, force=True)
         if not self.ready():
             return

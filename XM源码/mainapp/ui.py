@@ -12995,7 +12995,8 @@ class MainWindow(QMainWindow):
             return None
         cfg = self._run_manager_config()
         try:
-            overlay = mod.RunManagerOverlay(cfg)
+            workspace = getattr(self, "fusion", None)
+            overlay = workspace.manager_overlay(cfg) if workspace else mod.RunManagerOverlay(cfg)
         except Exception:
             return None
         overlay.on_toggle = self._run_manager_toggle
@@ -16958,7 +16959,8 @@ class MainWindow(QMainWindow):
             pass
 
     def on_pack_to_exe(self):
-        
+        if getattr(self, "fusion", None):
+            return self.fusion.open("package")
         try:
             from mainapp.zujian.package_dialog import PackageExeDialog
             dlg = PackageExeDialog(self)

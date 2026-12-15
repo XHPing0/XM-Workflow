@@ -48,4 +48,16 @@ def create(shell, page, **kwargs):
     if page == "demo":
         from .fusion_demo import DemoPage
         return DemoPage(shell, **kwargs), 1
+    if page == "actions":
+        from .fusion_actions import ActionsPage
+        return ActionsPage(shell, **kwargs), 0
+    if page == "routes":
+        from .fusion_routes import RoutePage
+        return RoutePage(shell, **kwargs), 0
+    if page == "yolo":
+        from .fusion_yolo import YoloPage
+        return YoloPage(shell, **kwargs), shell.tab()
+    if page == "package":
+        from .fusion_package import PackagePage
+        return PackagePage(shell, **kwargs), shell.tab()
     raise ValueError(f"未知工作区 {page}")

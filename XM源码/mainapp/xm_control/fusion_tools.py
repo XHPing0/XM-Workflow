@@ -437,15 +437,15 @@ class FusionTools(QWidget):
             elif key in ("settings", "mcp"):
                 self.navigate(key)
             elif key == "manager":
-                window.on_run_manager()
+                shell.show_manager() if shell else window.on_run_manager()
             elif key == "history":
-                self.controls.recordings.show_history()
+                shell.open("history") if shell else self.controls.recordings.show_history()
             elif key == "window":
                 window.on_window_bind()
             elif key == "yolo":
-                window.on_yolo_train()
+                shell.open("yolo") if shell else window.on_yolo_train()
             elif key == "package":
-                window.on_pack_to_exe()
+                shell.open("package") if shell else window.on_pack_to_exe()
             elif key in ("recognition", "actions", "routes"):
                 node = _pick_card(self.controls, key)
                 if node is None:
@@ -454,6 +454,8 @@ class FusionTools(QWidget):
                     self.navigate("editor")
                 if key == "recognition":
                     open_recognition(self.controls, node)
+                elif shell:
+                    shell.edit_card(node)
                 elif key == "routes":
                     from mainapp.zujian.pathfinding_recording import show_pathfinding_recording_editor
                     editor = show_pathfinding_recording_editor(window.view, node)

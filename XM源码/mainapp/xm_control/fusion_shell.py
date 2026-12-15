@@ -376,6 +376,9 @@ class FusionShell(QWidget):
             self.message("当前卡片不可编辑")
             return
         route = {"鼠标":"properties","场景":"scenes","调用":"subflows","图片":"recognition","OCR":"recognition","颜色":"recognition"}.get(node.spec.name)
+        if node.spec.name=="录制":
+            from mainapp.script_engine.services.pathfinding import is_pathfinding_card
+            route="routes" if is_pathfinding_card(node.params) else "actions"
         if route:
             self.open(route, node=node)
         else:
@@ -430,6 +433,15 @@ class FusionShell(QWidget):
             self.center.follow(name)
             self.switch(1)
 
+    def manager_overlay(self, cfg):
+        from .fusion_floating import create_overlay
+        return create_overlay(self.host,cfg)
+
+    def show_manager(self):
+        self.host._run_manager_show()
+        if self.host._run_manager_overlay is None:
+            self.message("无法显示运行管理")
+
     def file_menu(self):
         w = self.host
         menu = QMenu(self)
@@ -458,8 +470,10 @@ class FusionShell(QWidget):
         align.addActions([w.act_align_left, w.act_align_right, w.act_align_top, w.act_align_bottom,
                           w.act_align_hcenter, w.act_align_vcenter, w.act_arrange_h, w.act_arrange_v])
         menu.addSeparator()
+        menu.addAction("打包为 EXE", lambda: self.open("package"))
         menu.addAction("运行中心", lambda: self.switch(1))
-        menu.addAction("运行管理", w.on_run_manager)
+        menu.addAction("显示运行管理", self.show_manager)
+        menu.addAction("运行管理设置", w.on_run_manager)
         menu.addMenu("任务与调试").addActions(self.controls.task_menu.actions())
         menu.addAction("画面录制", self.controls.recordings.show)
         menu.addMenu("MCP 与录制").addActions(self.controls.button.menu().actions())

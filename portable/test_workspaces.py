@@ -18,6 +18,7 @@ from test_fusion import Window, isolated_window, Controls, FusionShell, texture
 from mainapp.xm_control import documents
 from mainapp.qml_canvas.fusion_graph import sample_graph, position_sample
 
+CREATE_MANAGER=Window._run_manager_ensure
 NAMES = "Editor Nodes Library Properties Recognition Window Scenes Subflows Run-center Debug Performance Triggers Watchdog Incidents Demo History Actions Routes YOLO Floating Package Settings Run-navigation Toolbox".split()
 
 
@@ -789,6 +790,339 @@ class Case:
         assert len(page.cues)==5
         self.editor()
 
+    def actions(self):
+        from mainapp.zujian import draft_jslz,script_recording
+        from PySide6.QtCore import QPointF
+        from unittest.mock import Mock
+        self.editor()
+        node=self.window.scene.add_node("录制",QPointF(1100,280),self.name)
+        self.window.view._open_node_editor(node.node_id)
+        assert self.shell.page_id()=="actions"
+        p=self.shell.pages.currentWidget()
+        actions=[dict(type=t,time_ms=at,x=1060,y=790,button=b,vk=vk) for t,at,b,vk in (
+            ("mouse_move",0,"",0),("mouse_down",320,"left",0),("mouse_up",370,"left",0),
+            ("key_down",870,"",27),("key_up",960,"",27))]
+        config=dict(mode="键盘 + 鼠标",coord="相对窗口",scope="绑定窗口")
+        p.load(actions,config,dict(window_rect=[100,100,1900,1080]))
+        p.table.setCurrentCell(1,0)
+        assert p.x_value.value()==960 and p.hold.value()==50
+        self.snap(17)
+        assert len(p.rows)==5
+        p.x_value.setValue(966)
+        p.hold.setValue(72)
+        assert p.events[2]["x"]==1066 and p.events[-1]["time_ms"]==982
+        p.undo.click()
+        assert p.events[-1]["time_ms"]==960
+        p.erase.click()
+        assert len(p.events)==3
+        p.undo.click()
+        assert p.events[2]["x"]==1066
+        p.table.setCurrentCell(2,0)
+        p.hold.setValue(650)
+        assert p.events[3]["time_ms"]==1020 and p.events[-1]["time_ms"]==1110
+        p.table.setCurrentCell(4,0)
+        p.vk.setValue(65)
+        assert [e["vk"] for e in p.events[-2:]]==[65,65]
+        p.erase.click()
+        assert len(p.events)==3
+        p.undo.click()
+        p.undo.click()
+        assert [e["vk"] for e in p.events[-2:]]==[27,27]
+        p.table.setCurrentCell(0,0)
+        with patch.object(QInputDialog,"getInt",return_value=(20,True)):
+            p.add_wait()
+        assert p.rows[1][2]=="wait" and p.hold.value()==340
+        p.undo.click()
+        assert len(p.rows)==5
+        target=Path(draft_jslz.card_draft_path_for(node,"test"))
+        assert target.is_relative_to(self.root/self.name),target
+        def exercise(widget):
+            assert widget._recorder.get_event_count()==5
+            assert widget._apply_changes_to_draft()
+            return 0
+        with patch.object(QInputDialog,"getText",return_value=("test",True)), \
+             patch.object(script_recording.ScriptRecordingDialog,"exec",new=exercise):
+            p.native("settings")
+            p.save()
+            assert self.shell.page_id()=="editor" and node.params["录制数据名"]=="test"
+            assert self.shell.editor.library.parent() is self.shell.editor
+            obj=draft_jslz.decode_jslz(target.read_bytes())
+            assert obj["events"][2]["x"]==1066 and obj["events"][-1]["time_ms"]==1110
+            p=self.shell.open("actions",node=node)
+            assert p.rows[1][3][-1]=="966, 690"
+            original=target.read_bytes()
+            target.write_bytes(original+b"changed")
+            try:
+                p.save()
+                raise AssertionError("outdated draft overwritten")
+            except ValueError as e:
+                assert "已经更改" in str(e)
+            target.write_bytes(original)
+            p.cancel()
+        self.editor()
+
+    def routes(self):
+        from mainapp.zujian import draft_jslz,pathfinder_core
+        from mainapp.script_engine.services.pathfinding import PARAM_KIND,CARD_KIND
+        from mainapp.xm_control.fusion_routes import TOOL_OBSTACLE,TOOL_POINT,TOOL_ROAD
+        from PySide6.QtCore import QPointF
+        self.editor()
+        node=self.window.scene.add_node("录制",QPointF(1430,280),self.name,initial_params={PARAM_KIND:CARD_KIND})
+        self.window.view._open_node_editor(node.node_id)
+        assert self.shell.page_id()=="routes"
+        p=self.shell.pages.currentWidget()
+        terrain=texture(self.atlas,"18-Routes.png",QRect(18,233,590,354))
+        path=self.path.parent/"底图.png"
+        assert terrain.save(str(path))
+        p.load(path)
+        e=p.editor
+        h,w=e._bgr.shape[:2]
+        def pt(x,y):
+            return QPointF(x*w,y*h)
+        p.layer(TOOL_ROAD)
+        e.on_canvas_press(pt(.32,.68))
+        for x,y in ((.40,.775),(.51,.81),(.60,.76),(.72,.75),(.82,.80)):
+            e.on_canvas_move(pt(x,y))
+        e.on_canvas_release(pt(.82,.80))
+        p.layer(TOOL_OBSTACLE)
+        e.on_canvas_press(pt(.78,.56))
+        e.on_canvas_move(pt(.84,.51))
+        e.on_canvas_release(pt(.84,.51))
+        e._flush()
+        assert e._obstacle.any()
+        p.layer(TOOL_POINT)
+        for name,x,y in (("村口",.40,.775),("石桥",.60,.76),("广场",.82,.80)):
+            e.on_canvas_press(pt(x,y))
+            e.names[e._points[-1]]=name
+        e._add_point(10,10)
+        p.revert()
+        assert len(e._points)==3
+        e._set_start(.32*w,.68*h,"")
+        p.mode=TOOL_ROAD
+        p.choose(0)
+        p.refresh_modes()
+        p.sync()
+        self.snap(18)
+        p.move(0,1)
+        assert e.names[e._points[0]]=="石桥"
+        p.revert()
+        assert e.names[e._points[0]]=="村口"
+        e._apply_crop(19,13,w-20,h-14)
+        e._flush()
+        assert e._obstacle.shape==e._bgr.shape[:2]
+        assert e._align["image_xy"]==[.32*w-19,.68*h-13]
+        first=e._points[0]
+        assert e.names[first]=="村口"
+        route_dir=Path(draft_jslz.card_draft_dir_for(node))
+        assert route_dir.is_relative_to(self.root/self.name),route_dir
+        with patch.object(QInputDialog,"getText",return_value=("路网",True)):
+            p.save()
+        assert self.shell.page_id()=="editor" and (route_dir/"路网.bmp").is_file()
+        rd=pathfinder_core.RecData.load(str(route_dir/"路网.pfz"))
+        assert rd.marks[0]["label"]=="村口" and len(rd.marks)==3
+        assert node.params["寻路录制路径"]==str(route_dir/"路网.pfz")
+        self.shell.edit_card(node)
+        p=self.shell.pages.currentWidget()
+        assert p.editor._points[0]==first and p.editor.names[first]=="村口"
+        assert p.editor._obstacle.any()
+        p.cancel()
+        self.editor()
+
+    def yolo(self):
+        from mainapp.zujian import yolo_dataset as yd
+        from mainapp.zujian import yolo_workbench
+        from PySide6.QtWidgets import QMessageBox
+        wd=self.root/"yolo-fixture"
+        wd.mkdir(exist_ok=True)
+        with patch.object(yd,"yolo_root",return_value=str(wd)), \
+             patch.object(yolo_workbench.YoloWorkbenchDialog,"probe_kit_async",return_value=None):
+            ds=yd.YoloDataset("任务奖励")
+            assert ds.save_classes(["领取按钮","奖励弹窗"])
+            for i in range(20):
+                name=f"img-{i:02d}.jpg"
+                assert self.frame.save(ds.image_path(name))
+                if i<12:
+                    assert ds.write_labels(name,[(0,.523,.695,.246,.15)])
+            self.shell.switch(2)
+            self.shell.tools.launch("yolo")
+            self.check()
+            assert self.shell.page_id()=="yolo"
+            p=self.shell.pages.currentWidget()
+            assert p.workbench.ds.name=="任务奖励" and p.mode==1
+            p.go(11)
+            self.app.processEvents()
+            assert p.progress.value()==60 and len(p.canvas.boxes())==1
+            self.snap(19)
+            assert len(p.eyes)==1
+            p.eyes[0].click()
+            assert p.canvas.hidden=={0}
+            p.eyes[0].click()
+            p.go(12)
+            p.tool(1)
+            p.categories.setCurrentRow(1)
+            a=p.canvas._img_to_widget(120,100).toPoint()
+            b=p.canvas._img_to_widget(330,205).toPoint()
+            QTest.mousePress(p.canvas,Qt.LeftButton,pos=a)
+            QTest.mouseMove(p.canvas,b)
+            QTest.mouseRelease(p.canvas,Qt.LeftButton,pos=b)
+            assert p.dirty and len(p.canvas.boxes())==1
+            assert p.save() and ds.read_labels(p.names[12])[0][0]==1
+            assert p.progress.value()==65
+            p.go(13)
+            p.background.click()
+            assert p.save() and ds.has_label(p.names[13]) and not ds.read_labels(p.names[13])
+            p.go(14)
+            ds.write_labels(p.names[14],[])
+            try:
+                p.save()
+                raise AssertionError("stale labels overwritten")
+            except ValueError as exc:
+                assert "已改变" in str(exc)
+            p.tabs.controls[0].click()
+            self.check()
+            assert p.current_page==0 and p.workbench.pages[0].isVisible()
+            self.snap("YOLO-Dataset",small=False)
+            p.tabs.controls[2].click()
+            self.check()
+            assert p.mode==2 and p.current_page>=1
+            self.snap("YOLO-Training",small=False)
+            p.tabs.controls[1].click()
+            self.check()
+            assert p.mode==1
+            self.editor()
+
+    def floating(self):
+        from PySide6.QtWidgets import QWidget,QLabel
+        from PySide6.QtGui import QPixmap
+        from mainapp.zujian import run_manager as rm
+        from mainapp.xm_control.fusion_floating import Panel
+        self.editor()
+        real=CREATE_MANAGER(self.window)
+        assert real and isinstance(real.panel,Panel)
+        cfg=dict(rm.DEFAULT_CONFIG,宽度=658,行高=72,字体大小=21,圆角=25,不透明度=98,强调色="#4e5eff")
+        overlay=self.shell.manager_overlay(cfg)
+        bg=QWidget()
+        bg.resize(1672,941)
+        art=QLabel(bg)
+        art.setGeometry(bg.rect())
+        art.setScaledContents(True)
+        # Keep the translucent overlay as a real top-level. Offscreen Qt cannot capture
+        # multiple windows together, so place its Qt-rendered grab over the fixture.
+        art.setPixmap(QPixmap.fromImage(self.frame))
+        calls=[]
+        overlay.on_toggle=lambda s:calls.append(s)
+        overlay.on_start_all=lambda:calls.append("run")
+        overlay.on_stop_all=lambda:calls.append("stop")
+        rows=[dict(name=self.name,state="running",active=True,elapsed=84),
+              dict(name="背包整理",state="armed",active=True,elapsed=0),
+              dict(name="返回主页",state="idle",active=False,elapsed=0)]
+        overlay.set_rows(rows)
+        bg.show()
+        overlay.show()
+        QTest.qWait(110)
+        panel=overlay.panel
+        assert panel.width()==658 and len(panel.rows)==3 and panel.active_count==1
+        view=QLabel(bg)
+        view.setGeometry(945-overlay._margin,104-overlay._margin,overlay.width(),overlay.height())
+        view.setPixmap(overlay.grab())
+        view.show()
+        self.snap(20,bg,small=False)
+        panel.rows[self.name].start.click()
+        panel.all.click()
+        panel.stop.click()
+        assert calls==[self.name,"run","stop"]
+        overlay.set_preview(True,rows)
+        panel.all.click()
+        panel.stop.click()
+        panel.rows[self.name].start.click()
+        assert len(calls)==3
+        overlay.set_rows(rows[:2])
+        overlay.set_preview(False)
+        assert len(panel.rows)==2 and panel.active_count==1
+        height=panel.height()
+        panel.fold.click()
+        assert panel.height()<height
+        panel.fold.click()
+        assert panel.height()==height
+        for width in (220,315,475,760):
+            overlay.apply_config(dict(cfg,宽度=width,最大高度=365))
+            overlay.set_rows([dict(name=f"流程{i}",state="idle") for i in range(12)])
+            self.app.processEvents()
+            assert panel.width()==width and panel.height()<=365
+            assert panel.scroll.verticalScrollBar().maximum()>0
+            assert not panel.title.geometry().intersects(panel.pin.geometry())
+            overlay.apply_config(dict(cfg,宽度=width,最大高度=140))
+            self.app.processEvents()
+            assert panel.height()<=140 and panel.scroll.height()>=52
+        overlay.set_locked(True)
+        assert overlay.is_locked()
+        overlay.hide()
+        overlay.deleteLater()
+        bg.close()
+        bg.deleteLater()
+        self.check()
+
+    def package(self):
+        from mainapp.zujian import app_settings,build_kit,package_builder
+        from PySide6.QtWidgets import QMessageBox
+        self.editor()
+        with patch.object(app_settings,"settings_folder",return_value=str(self.root.parent/"test-settings")), \
+             patch.object(app_settings,"update_setting"),patch.object(package_builder,"build_package") as compile_exe:
+            self.window.on_pack_to_exe()
+            assert self.shell.page_id()=="package"
+            p=self.shell.pages.currentWidget()
+            self.wait(lambda:p.jobs.future is None)
+            if self.name in self.window.script_dirty:
+                assert not p.valid and "先保存" in p.checks[0][1].text()
+                self.window.act_save.trigger()
+                self.wait(lambda:p.jobs.future is None)
+            assert p.valid, [v.toolTip() for _,v in p.checks]
+            assert not p.start.isEnabled() and not p.dlg.ready
+            p.output.setText(str(self.root.parent/"XM"/"输出"))
+            p.res.setCurrentText("1920 × 1080")
+            p.dpi.setCurrentText("100%")
+            with patch.object(build_kit,"check_env",return_value={"ok":True,"detail":"测试用编译环境"}):
+                p.dlg.edit_env_path.setText(str(self.root.parent/"kit"))
+                p.retry.click()
+                self.wait(p.start.isEnabled)
+                p.output.setText(r"D:\XM\输出")
+                self.shell.notice.hide()
+                self.snap(21)
+                p.output.setText(str(self.root.parent/"XM"/"输出"))
+                assert p.lines[0].text()==self.name+".exe"
+                assert p.lines[1].text()==self.name+"_数据"
+                p.fold.click()
+                assert not p.lines[0].isVisible()
+                p.fold.click()
+                p.mode.controls[1].click()
+                assert p.folder.text()=="输出",p.folder.text()
+                p.filename.setText("示例.exe")
+                assert p.lines[0].text()=="示例.exe"
+                with patch.object(p.dlg,"_consume_pack_points",return_value=False) as gate:
+                    p.start.click()
+                    self.check()
+                    gate.assert_called_once()
+                    assert p.dlg.edit_exe_name.text()=="示例"
+                    assert p.dlg.spin_w.value()==1920 and p.dlg.spin_h.value()==1080
+                    assert p.dlg.cmb_mode.currentData()=="onefile"
+                    p.output.setText(str(self.root))
+                    with patch.object(QMessageBox,"warning") as msg:
+                        p.start.click()
+                        msg.assert_called_once()
+                    gate.assert_called_once()
+                    compile_exe.assert_not_called()
+                seq=p.dlg._env_seq
+                p.dlg.edit_env_path.clear()
+                p.dlg._on_env_checked({"ok":True,"_seq":seq})
+                assert not p.start.isEnabled()
+            self.editor()
+            self.shell.switch(2)
+            self.shell.tools.launch("package")
+            assert self.shell.page_id()=="package"
+            self.shell.back()
+            assert self.shell.page_id()=="tools"
+            self.editor()
+
 def run(atlas=None,output=None,only=()):
     app = QApplication([])
     for face in ("msyh.ttc","msyhbd.ttc","arial.ttf","arialbd.ttf"):
@@ -808,7 +1142,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents","history","demo"]
+            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

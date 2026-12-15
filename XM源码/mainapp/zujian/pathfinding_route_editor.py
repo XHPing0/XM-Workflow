@@ -1868,8 +1868,8 @@ class RouteEditorPanel(QWidget):
     def _add_point(self, x: float, y: float):
         """往目标点列表里追加一个点 (与左键点出来的走同一条路)。"""
         try:
+            self._push_undo({"kind":"points", "points":list(self._points)})
             self._points.append((float(x), float(y)))
-            self._push_undo(("points", len(self._points) - 1))
             self._refresh_point_items()
             self._invalidate()
             self._flush()
@@ -2400,6 +2400,11 @@ class RouteEditorPanel(QWidget):
         规划都发生在错误的位置上, 而界面上看起来只是"有点偏"。
         """
         try:
+            x1, y1 = min(x + w, self._bgr.shape[1]), min(y + h, self._bgr.shape[0])
+            x, y = max(0, x), max(0, y)
+            w, h = x1 - x, y1 - y
+            if w < 1 or h < 1:
+                return
             sub = core.crop_bgr(self._bgr, x, y, w, h)
             if sub is None:
                 return
@@ -2426,7 +2431,12 @@ class RouteEditorPanel(QWidget):
                     self._start_hit["y"] = hy
                 else:
                     self._start_hit = None
-                    self.lbl_locate.setText(L('rt_l1609'))
+                    self.lbl_player_pos.setText(L('rt_l1609'))
+            if self._align:
+                if self._start_hit is None:
+                    self._align = {}
+                else:
+                    self._align = core.align_from_hit(self._start_hit)
             self.lbl_map.setText(L('rt_l1610') % (ww, hh))
             self._undo = []
             self._update_layer_label()

@@ -1914,7 +1914,7 @@ class RunManagerOverlay(QWidget):
     位置: 拖完回调 on_position_changed(x, y), 宿主写回配置。
     """
 
-    def __init__(self, config: Mapping[str, Any], parent: Optional[QWidget] = None) -> None:
+    def __init__(self, config: Mapping[str, Any], parent: Optional[QWidget] = None, *, panel_class=RunManagerPanel) -> None:
         super().__init__(parent)
         self._cfg = normalize_config(config)
         self._dragging = False
@@ -1963,7 +1963,7 @@ class RunManagerOverlay(QWidget):
             root.setSizeConstraint(QLayout.SetNoConstraint)
         except Exception:
             pass
-        self.panel = RunManagerPanel(self._cfg, self)
+        self.panel = panel_class(self._cfg, self)
         self.panel.on_toggle = self._relay_toggle
         self.panel.on_start_all = self._relay_start_all
         self.panel.on_stop_all = self._relay_stop_all
