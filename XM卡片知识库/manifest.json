@@ -155,11 +155,12 @@
         "outputs": [
           "正则",
           "负则",
+          "参数",
           "条件"
         ]
       },
       "dynamic": false,
-      "status": "存在冲突"
+      "status": "已验证"
     },
     "键盘": {
       "label": "键盘操作",
@@ -311,7 +312,7 @@
         ]
       },
       "dynamic": true,
-      "status": "存在冲突"
+      "status": "已验证"
     },
     "顺序": {
       "label": "顺序",

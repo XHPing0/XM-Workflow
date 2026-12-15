@@ -834,7 +834,7 @@ class ChangeRecognitionSettingsDialog(QDialog):
             except Exception:
                 pass
             try:
-                self.min_move_spin.setValue(max(0, min(200, int(params.get(_afd('4Qf8sO7va+TftdXWON4='), 4) or 4))))
+                self.min_move_spin.setValue(max(0, min(200, int(params.get("最小位移px", 4)))))
             except Exception:
                 pass
             try:
@@ -864,7 +864,9 @@ class ChangeRecognitionSettingsDialog(QDialog):
             except Exception:
                 pass
             try:
-                tm = str(params.get(_afd('4ADSs/7naNPktPLs'), _afd('4Q3MstTWadnT')) or _afd('4Q3MstTWadnT'))
+                tm = params.get("目标状态") or "新状态"
+                if tm == "目标出现":
+                    tm = "出现"
                 idx = self.tgt_mode_combo.findText(lv(tm))
                 if idx >= 0:
                     self.tgt_mode_combo.setCurrentIndex(idx)

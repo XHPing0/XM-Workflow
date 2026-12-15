@@ -4,8 +4,8 @@
   "sources": [
     ".xm_analysis/decoded/mainapp/ui.py:6023",
     ".xm_analysis/decoded/mainapp/ui.py:8174",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:105",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/models.py:105",
+    "XM源码/mainapp/script_engine/models.py:168",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:109",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:595",
@@ -168,7 +168,7 @@
       "code": "invalid_member_type_for_container",
       "severity": "error",
       "cause": "容器禁止该类型",
-      "fix": "按容器白名单替换，变化卡改放容器外。",
+      "fix": "按容器白名单替换，变化可加入组合。",
       "sources": [
         ".xm_analysis/decoded/mainapp/script_engine/compiler.py:429"
       ]

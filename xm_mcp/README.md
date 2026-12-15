@@ -4,9 +4,9 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.4.0**　使用 v2.3.0 或 v2.3.1 便携版的用户可以保留编辑器。Git 用户在源码目录运行 `git pull --ff-only`，也可以解压 [MCP v2.4.0 源码](https://github.com/XHPing0/XM-Workflow/archive/refs/tags/mcp-v2.4.0.zip)。在更新后的源码根目录运行 `py -3.11 .\install_mcp.py` 并新开对话。此版本只更新 MCP，不迁移个人工作流。
+**升级到 MCP v2.5.0**　保存并退出旧编辑器，完整解压 [v2.5.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.5.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.5.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.5.0/XM-Workflow-MCP-v2.5.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
-**从 v2.2.0 升级**　先保存并退出旧编辑器，完整解压 [v2.3.1 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.3.1)，再按上面的步骤更新 MCP。
+**侦测中心点**　`xm_simulate_workflow` 的方向侦测可使用 `{"2":[{"point":[100,80],"frame_id":1},{"point":[112,80],"frame_id":2}]}`。此例需设向右、确认 1 次、输出中心坐标，查看 `report.evidence`。目标丢失传 `{"visible":false}`。组合仍用 `2#1` 等成员编号。重排成员时提交对齐的 ID、设置、显示名与批注，已有编号端口随成员移动。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 

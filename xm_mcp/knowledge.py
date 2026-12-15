@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from . import whitebox
+from .toolset import VERSION
 
 
 _ROOT = Path(__file__).resolve().parents[1] / "XM卡片知识库"
@@ -83,7 +84,7 @@ def catalog(query: str = "") -> dict[str, Any]:
              "以客户区物理像素为准，取样后用 xm_test_card 核对。示范需本机开始。观察、写入、真实执行分别确认。"]
     if terms and not (cards or rules or scenarios):
         guide.append("关键词未命中不代表缺少能力。先空查询、换用别名并核对组合，缺环境信息时向用户确认。")
-    return {"afVersion": index["afVersion"], "guide": guide,
+    return {"mcpVersion": VERSION, "afVersion": index["afVersion"], "guide": guide,
             "cards": cards, "rules": rules, "scenarios": scenarios}
 
 

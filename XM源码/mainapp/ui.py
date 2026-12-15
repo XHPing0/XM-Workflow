@@ -2968,7 +2968,7 @@ class NodeItem(QGraphicsItem):
             if is_composite:
 
                 for e in list(getattr(p, _afd('VbfxB2c='), []) or []):
-                    key = (p.name, p.port_type)
+                    key = (getattr(self, "_member_port_map", {}).get(p.name, p.name), p.port_type)
                     if key not in saved_edges:
                         saved_edges[key] = []
                     if p.port_type == _afd('Wb3mF2A='):
@@ -10116,6 +10116,7 @@ class CompositeNodeSettingsDialog(QDialog):
         self._displays = []
         self._dirty = False
         self._load_from_node()
+        self._order = list(range(len(self._titles)))
         self._refresh_list()
 
         self.btn_add.clicked.connect(self._on_add)
@@ -10292,6 +10293,7 @@ class CompositeNodeSettingsDialog(QDialog):
         if not t:
             return
         self._titles.append(t)
+        self._order.append(None)
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
         try:
@@ -10324,63 +10326,14 @@ class CompositeNodeSettingsDialog(QDialog):
         idx = self._selected_index()
         if idx < 0 or idx >= len(self._titles):
             return
-
-
-        try:
-            removed_spec = str(self._titles[idx] or "").strip()
-        except Exception:
-            removed_spec = ""
-
-        removed_display = ""
-        try:
-            if 0 <= idx < len(self._displays):
-                removed_display = str(self._displays[idx] or "").strip()
-        except Exception:
-            removed_display = ""
-        try:
-            saved_ids = list(self._node_item.params.get(_afd('1lsGh4XStMU='), []) or [])
-            removed_id = str(saved_ids[idx] or "").strip() if 0 <= idx < len(saved_ids) else ""
-        except Exception:
-            removed_id = ""
-        try:
-            self._titles.pop(idx)
-        except Exception:
-            return
-        try:
-            if idx < len(self._settings):
-                self._settings.pop(idx)
-        except Exception:
-            pass
-        try:
-            if 0 <= idx < len(self._displays):
-                self._displays.pop(idx)
-        except Exception:
-            pass
-
-        try:
-            saved_ids2 = list(self._node_item.params.get(_afd('1lsGh4XStMU='), []) or [])
-            if 0 <= idx < len(saved_ids2):
-                saved_ids2.pop(idx)
-                self._node_item.params[_afd('1lsGh4XStMU=')] = saved_ids2
-                try:
-                    sc0 = self._node_item.scene()
-                    if sc0 is not None and removed_id and hasattr(sc0, _afd('RaDzBkspnPMSTYzAaQ==')):
-                        sc0.used_card_ids.discard(removed_id)
-                except Exception:
-                    pass
-        except Exception:
-            pass
-        if removed_spec in {_afd('1UgohZ3N'), _afd('1W4Dh5z8')} and removed_id:
-            try:
-                sc = self._node_item.scene() if self._node_item is not None else None
-                if sc is not None and hasattr(sc, _afd('XbLkCUsnmOwUd5f7apBE7JEtluInf5sPRLr5DA==')):
-                    sc.mark_member_pending_deletion(
-                        removed_id,
-                        removed_display or removed_spec,
-                        workflow_name=getattr(self._node_item, _afd('R7zkCXImkvYpfITJfw=='), None),
-                    )
-            except Exception:
-                pass
+        old = self._order[idx]
+        if old is not None:
+            linked = self._linked_ports(old)
+            if linked:
+                QMessageBox.warning(self, "成员仍有连线", "请先处理这些端口的连线：" + "、".join(linked))
+                return
+        for items in (self._order, self._titles, self._settings, self._displays):
+            items.pop(idx)
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
         self._refresh_list()
@@ -10413,14 +10366,7 @@ class CompositeNodeSettingsDialog(QDialog):
         except Exception:
             pass
 
-        try:
-            saved_ids2 = list(self._node_item.params.get(_afd('1lsGh4XStMU='), []) or [])
-            while len(saved_ids2) < len(self._titles):
-                saved_ids2.append("")
-            saved_ids2[idx], saved_ids2[j] = saved_ids2[j], saved_ids2[idx]
-            self._node_item.params[_afd('1lsGh4XStMU=')] = saved_ids2[: len(self._titles)]
-        except Exception:
-            pass
+        self._order[idx], self._order[j] = self._order[j], self._order[idx]
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
         self._refresh_list()
@@ -10482,13 +10428,58 @@ class CompositeNodeSettingsDialog(QDialog):
         if vw is None:
             return
         try:
+            if self._dirty:
+                QMessageBox.information(self, "配置成员", "请先应用成员列表的改动，再配置成员。")
+                return
             open_member_settings_editor(self._node_item, idx, vw)
+            self._load_from_node()
         except Exception:
             pass
+
+    def _linked_ports(self, old):
+        n = self._node_item
+        return [name for side in ("inputs", "outputs") for name, port in getattr(n, side, ())
+                if name.startswith(f"#{old+1} ") and port.edges]
+
+    def _commit_order(self):
+        n = self._node_item
+        old = list(n.params.get("成员", []))
+        removed = set(range(len(old))) - set(self._order)
+        for i in removed:
+            linked = self._linked_ports(i)
+            if linked:
+                QMessageBox.warning(self, "成员仍有连线", "请先处理这些端口的连线：" + "、".join(linked))
+                return False
+        # Existing edges are reattached by exact name in build_ports(). Keep
+        # member identities and pending changes local until the user applies.
+        n._member_port_map = {f"#{i+1} {port}": f"#{j+1} {port}"
+                              for j, i in enumerate(self._order) if i is not None
+                              for port in ("参数", "条件")}
+        ids = list(n.params.get("成员ID", []))
+        labels = list(n.params.get("成员显示", []))
+        scene = n.scene()
+        for i in removed:
+            if i < len(ids) and ids[i] and scene is not None:
+                scene.used_card_ids.discard(ids[i])
+                if old[i] in ("图片", "变化"):
+                    label = (labels[i] if i < len(labels) else "") or old[i]
+                    scene.mark_member_pending_deletion(ids[i], label, workflow_name=n.workflow_name)
+        for key in ("成员ID", "成员批注"):
+            existing = n.params.get(key, [])
+            if existing or (key == "成员ID" and scene is not None):
+                def entry(i):
+                    if i is not None and i < len(existing) and existing[i]:
+                        return existing[i]
+                    return scene.generate_card_id() if scene is not None and key == "成员ID" else ""
+                n.params[key] = [entry(i) for i in self._order]
+        self._order = list(range(len(self._titles)))
+        return True
 
     def _on_apply(self):
         n = self._node_item
         if n is None:
+            return
+        if not self._commit_order():
             return
         self._ensure_member_settings(self._titles)
         self._ensure_member_displays(self._titles)
@@ -10540,8 +10531,8 @@ class CompositeNodeSettingsDialog(QDialog):
             pass
         try:
             n.set_composition_titles(list(self._titles or []))
-        except Exception:
-            pass
+        finally:
+            n._member_port_map = {}
         try:
             n.update()
         except Exception:

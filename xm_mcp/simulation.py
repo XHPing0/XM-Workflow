@@ -12,6 +12,7 @@ from pydantic import Field
 from .whitebox import inspect_graph
 from .workflow import Graph, Input, compile_workflow, prepare
 from mainapp.script_engine import DefaultNodeExecutor, EventEmitter, ScriptSession
+from mainapp.script_engine import detection
 from mainapp.script_engine.services import recognition
 from mainapp.script_engine.services.base import ActionOutcome, RecognitionOutcome, RuntimeEnvironment
 from mainapp.script_engine.values import ParameterPacket, PointValue, RectValue, TextValue
@@ -22,7 +23,11 @@ class Observation(Input):
     matched: bool | None = Field(None, description="图片、颜色或变化的最终判定。OCR 可只给 text。")
     text: str | None = Field(None, max_length=4096, description="模拟 OCR 返回的文字。")
     rect: list[int] | None = Field(None, min_length=4, max_length=4, description="图片命中框 [x,y,宽,高]。")
-    point: list[int] | None = Field(None, min_length=2, max_length=2, description="图片命中点 [x,y]。")
+    point: list[int] | None = Field(None, min_length=2, max_length=2, description="命中点或方向侦测的目标中心 [x,y]。")
+    frame_id: int | str | None = Field(None, description="源帧号，同一帧不重复计数。")
+    t_ms: int | None = Field(None, ge=0, description="从样本起点开始的毫秒。")
+    valid: bool = Field(True, description="无效帧不会触发反向命中。")
+    visible: bool | None = Field(None, description="方向目标丢失请传 false。")
 
 
 Samples = dict[str, list[Observation]]
@@ -38,6 +43,40 @@ class SimulatedServices:
         self.action_count = 0
         self.lock = Lock()
         self.missing = set()
+        self.evidence = deque(maxlen=200)
+
+    def _direction(self, params, node_id, series, index, token):
+        state = detection.detector()
+        track = state.direction
+        first_time = series[min(index, len(series) - 1)].t_ms or 0
+        matched = False
+        for i in range(index, len(series)):
+            token.throw_if_cancelled()
+            sample = series[i]
+            if sample.valid and not sample.point and sample.visible is not False:
+                self.missing.add(node_id)
+                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True})
+            elapsed = ((sample.t_ms - first_time) if sample.t_ms is not None else
+                       (i-index) * params.get("轮询间隔ms", 200))
+            if elapsed < 0:
+                raise ValueError(f"节点 {node_id} 样本时间倒退")
+            if params.get("超时模式") == "限时" and elapsed >= params["超时秒数"] * 1000:
+                break
+            if i > index:
+                self.calls[node_id] += 1
+            point = sample.point if sample.valid and sample.visible is not False else None
+            matched = track.step(point, params.get("判定方向", "向右"), params.get("最小位移px", 4),
+                                 params.get("确认帧数", 3), sample.frame_id if sample.frame_id is not None else i+1)
+            if matched:
+                break
+        else:
+            if index >= len(series):
+                self.missing.add(node_id)
+                return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True})
+        packet, info = track.result(params, matched, "screen", elapsed_ms=elapsed)
+        info["simulated"] = True
+        self.evidence.append({"node_id": node_id, **info})
+        return RecognitionOutcome(matched, packet, info)
 
     def recognize(self, kind, params, env, token, packet=None, *, node_id=""):
         token.throw_if_cancelled()
@@ -51,6 +90,11 @@ class SimulatedServices:
                 self.missing.add(node_id)
                 return RecognitionOutcome(False, ParameterPacket.empty(), {"simulated": True})
             sample = series[min(index, len(series) - 1)]
+            if kind == "变化" and params.get("侦测模式") == "方向侦测" and (
+                    params.get("输出中心坐标") or sample.point or sample.matched is None):
+                return self._direction(params, node_id, series, index, token)
+        if not sample.valid:
+            raise ValueError(f"节点 {node_id} 识别帧不可用")
         fields, details = {}, {"simulated": True}
         matched = sample.matched
         area = None
@@ -146,7 +190,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
         report = trace.report(name, session.session_id)
     report.update(mode="simulate", timed_out=timed_out, external_actions_executed=False,
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
-                  actions=list(service.actions), action_count=service.action_count)
+                  actions=list(service.actions), action_count=service.action_count,
+                  evidence=list(service.evidence))
     return report
 
 
@@ -155,7 +200,8 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     """在内存中用 XM 引擎试跑一张新图，不保存、不操作真实设备。延迟和循环用实际时间。
 
     samples 按节点编号设置，如 {"2":[{"text":"等待"},{"text":"就绪"}],"4#1":[{"matched":true}]}。
-    同节点用完后重复最后一项。图片、颜色、变化传最终 matched，模拟结果不能证明实机识别成功。
+    布尔样本用完后重复末项。方向侦测输出坐标需连续传 point，可附 frame_id、t_ms，消失传 visible=false。
+    图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)
     report = simulate(name, data, samples or {}, timeout_ms)

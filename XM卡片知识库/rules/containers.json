@@ -9,9 +9,9 @@
     ".xm_analysis/decoded/mainapp/ui.py:8010",
     ".xm_analysis/decoded/mainapp/ui.py:10139",
     ".xm_analysis/decoded/mainapp/ui.py:10406",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:89",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:123",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/models.py:89",
+    "XM源码/mainapp/script_engine/models.py:123",
+    "XM源码/mainapp/script_engine/models.py:168",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:226",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:408",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:477",
@@ -29,7 +29,7 @@
     "XM工作流编辑器/启动器/test_time_parameters.py:136",
     "XM工作流编辑器/启动器/test_time_parameters.py:230"
   ],
-  "status": "存在冲突",
+  "status": "已验证",
   "sections": [
     {
       "title": "成员身份",
@@ -42,8 +42,7 @@
     {
       "title": "组合",
       "items": [
-        "组合成员并行识别。所有成员都有结果后取最新快照，全部命中走正则，任一未命中走负则。",
-        "画布允许添加变化，执行器也包含变化，但编译器白名单只允许颜色、图片、OCR。生成时将变化拆为独立卡片。",
+        "组合支持图片、颜色、OCR、变化。变化成员按轮采样，每一轮所有成员均完成后再判定，建议为变化设置限时。",
         "输入为入口、成员参数输入、循环。输出为正则、负则、成员参数输出、条件。仅展开成员实际拥有的参数口，某一方向没有可展开口时保留普通参数口。"
       ]
     },
@@ -71,7 +70,8 @@
     "组合": [
       "颜色",
       "图片",
-      "OCR"
+      "OCR",
+      "变化"
     ],
     "顺序": [
       "键盘",
@@ -80,16 +80,7 @@
       "系统"
     ]
   },
-  "conflicts": [
-    {
-      "container": "组合",
-      "member": "变化",
-      "ui": true,
-      "executor": true,
-      "compiler": false,
-      "issue": "invalid_member_type_for_container"
-    }
-  ],
+  "conflicts": [],
   "examples": [
     {
       "type": "组合",

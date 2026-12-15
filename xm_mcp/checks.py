@@ -138,13 +138,13 @@ def _change(p, loc, errors, warnings):
     kind = p.get("侦测类型", "图片")
     if direction and kind == "文字":
         errors.append(f"{loc} 方向侦测不支持文字")
-    if p.get("输出中心坐标"):
-        errors.append(f"{loc} 当前引擎不支持变化卡输出中心坐标")
+    if p.get("输出中心坐标") and not direction:
+        errors.append(f"{loc} 仅方向侦测支持输出中心坐标")
     if p.get("超时模式") == "限时" and not p.get("超时秒数"):
         errors.append(f"{loc} 限时侦测缺少超时秒数")
     if kind != "YOLO" or p.get("识别范围"):
         _geometry(p.get("识别范围", ""), f"{loc}.识别范围", errors, point=kind == "颜色" and not direction)
-    required = [] if direction else ["基础条件"]
+    required = [] if direction or p.get("目标状态") in ("出现", "目标出现") else ["基础条件"]
     if direction or p.get("目标状态") != "目标消失":
         required.append("目标条件")
     for key in required:
@@ -272,7 +272,7 @@ def _card(kind, p, loc, errors, warnings):
         if action in ("关机", "重启", "打开程序", "结束进程"):
             warnings.append(f"{loc} 将执行“{action}”，运行前请确认目标和操作")
 
-    if kind in data["producer_flags"]:
+    if kind in data["producer_flags"] and kind != "变化":
         flags = data["producer_flags"][kind]
         if any(p.get(key) for key in flags) != p.get("参数传出", False):
             errors.append(f"{loc} 参数传出需同时开启总开关并选择至少一项输出内容")

@@ -1,51 +1,5 @@
 {
-  "conflicts": [
-    {
-      "card": "变化",
-      "feature": "参数输出",
-      "detail": "界面有参数口，编译器拒绝用它做参数源，错误为 unknown_source_port。",
-      "advice": "仅用正则、负则、条件。",
-      "evidence": [
-        "reports/panels.json",
-        "reports/scenarios.json"
-      ],
-      "status": "存在冲突"
-    },
-    {
-      "card": "组合",
-      "feature": "成员=变化",
-      "detail": "界面可添加，编译器返回 invalid_member_type_for_container。",
-      "advice": "只选颜色、图片、OCR。",
-      "evidence": [
-        "reports/panels.json",
-        "reports/scenarios.json"
-      ],
-      "status": "存在冲突"
-    },
-    {
-      "card": "变化",
-      "feature": "目标状态=出现",
-      "detail": "面板写入“出现”，执行器在独立分支检查“目标出现”。",
-      "advice": "排除“出现”，不要自行替换为另一个字符串。",
-      "evidence": [
-        "XM源码/mainapp/zujian/change_recognition.py:59",
-        "XM源码/mainapp/zujian/change_recognition.py:2543",
-        "XM源码/mainapp/script_engine/services/recognition.py:1664"
-      ],
-      "status": "存在冲突"
-    },
-    {
-      "card": "变化",
-      "feature": "最小位移px=0",
-      "detail": "控件允许 0，面板重载和引擎读取将 0 回退为 4。",
-      "advice": "若需要精确位移应使用 1–200。",
-      "evidence": [
-        "XM源码/mainapp/zujian/change_recognition.py:837",
-        "XM源码/mainapp/script_engine/services/recognition.py:2155"
-      ],
-      "status": "存在冲突"
-    }
-  ],
+  "conflicts": [],
   "confirmed": [
     {
       "card": "延迟",
@@ -201,6 +155,6 @@
     }
   ],
   "unresolvedLiterals": [
-    "XM源码/mainapp/script_engine/services/recognition.py:253"
+    "XM源码/mainapp/script_engine/services/recognition.py:254"
   ]
 }

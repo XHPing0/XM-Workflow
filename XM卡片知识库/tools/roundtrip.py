@@ -89,6 +89,39 @@ def check(ui, title, graph, filename):
             'scene_reload': True, 'memory_clipboard': True, 'recompiled': True, 'notes': notes}
 
 
+def check_member_links(ui):
+    from unittest.mock import patch
+    from scenarios import graph, edge, data
+    from mainapp.script_engine.compiler import compile_workflow
+    from PySide6.QtWidgets import QMessageBox
+    direction = {"侦测模式": "方向侦测", "侦测类型": "颜色", "识别范围": "10,20,200,100",
+                 "目标条件": {"色值": "#FF0000"}, "判定方向": "向右", "最小位移px": 0,
+                 "确认帧数": 1, "输出中心坐标": True, "超时模式": "限时", "超时秒数": 1}
+    group = ("组合", {"成员": ["变化", "颜色"], "成员ID": ["D001", "C210"],
+                     "成员批注": ["目标", "颜色"], "成员设置": [direction, {"坐标": "1,2", "颜色": "#FF0000"}]})
+    name = "组合重排"
+    source = graph(name, [group, ("鼠标", {"使用传入参数": True})],
+                   [edge(2, "正则", 3), data(2, 3, "#1 参数")])
+    scene = ui.GraphScene()
+    scene.active_workflow_name = name
+    scene.deserialize(source)
+    dialog = ui.CompositeNodeSettingsDialog(node_item=scene.nodes[2])
+    dialog.listw.setCurrentRow(0)
+    with patch.object(QMessageBox, "warning", return_value=QMessageBox.Ok) as warning:
+        dialog._on_del()
+        ensure(warning.called and len(dialog._titles) == 2, "带参数线的成员不可静默删除")
+    dialog._on_move(1)
+    ensure(scene.nodes[2].params["成员ID"][0] == "D001", "预览不改原成员")
+    with patch.object(ui, "_trigger_global_save"):
+        dialog._on_apply()
+    saved = scene.serialize()
+    ensure(scene.nodes[2].params["成员ID"][1] == "D001", "重排后成员编号丢失")
+    ensure(scene.nodes[2].params["成员批注"][1] == "目标", "重排后批注丢失")
+    ensure(any(e["from"]["port"] == "#2 参数" for e in saved["edges"]), "组合参数线未随成员移动")
+    ensure(not compile_workflow(saved, name, "").warnings, "重排后编译异常")
+    dialog.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description='离屏核对 XM 场景及卡片剪贴板，仅读取合成样例。')
     parser.add_argument('--check', action='store_true', help='与已保存的报告比较，不写入知识库')
@@ -109,6 +142,7 @@ def main():
             from PySide6.QtGui import QGuiApplication
             from PySide6.QtWidgets import QApplication
             QGuiApplication.clipboard = QApplication.clipboard = staticmethod(probe.forbidden)
+            check_member_links(ui)
             for i, (example, _) in enumerate(catalog(), 1):
                 title = example['title']
                 filename = f'examples/{i:02}-{title}.json'

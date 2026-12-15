@@ -9,8 +9,8 @@
     "状态变化"
   ],
   "purpose": "在轮询窗口中判断状态迁移、目标消失或移动方向。",
-  "behavior": "新状态使用基础条件与目标条件。目标消失配置基础条件。方向侦测仅用目标条件并要求可定位的目标。使用限时可避免未满足时持续等待。",
-  "transfer": "用正则、负则或条件分支。参数输出与组合成员存在兼容性差异。",
+  "behavior": "出现只用目标条件，目标消失只用基础条件，新状态使用两者。方向侦测使用可定位的目标，位移按相邻有效帧计算。",
+  "transfer": "方向侦测开启输出中心坐标后，可用参数线传出一个已确认的当前点。消失、超时或无有效坐标时跳过依赖该点的动作。",
   "resources": "按侦测类型准备颜色、文字、模板或模型。方向侦测不支持文字。",
   "examples": {
     "minimal": {
@@ -54,11 +54,11 @@
   "sources": [
     "XM源码/mainapp/ui.py:597",
     "XM源码/mainapp/script_engine/models.py:78",
-    "XM源码/mainapp/script_engine/services/recognition.py:1649",
-    "XM源码/mainapp/script_engine/services/recognition.py:2134",
+    "XM源码/mainapp/script_engine/services/recognition.py:1632",
+    "XM源码/mainapp/script_engine/services/recognition.py:2066",
     "XM源码/mainapp/zujian/change_recognition.py:1048"
   ],
-  "status": "存在冲突",
+  "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
   "ports": {
     "ui": {
@@ -81,6 +81,7 @@
       "outputs": [
         "正则",
         "负则",
+        "参数",
         "条件"
       ]
     },
@@ -92,6 +93,7 @@
       "outputs": [
         "正则",
         "负则",
+        "参数",
         "条件"
       ]
     },
@@ -104,7 +106,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2531"
+          "XM源码/mainapp/zujian/change_recognition.py:2533"
         ],
         "uiRead": [
           {
@@ -114,7 +116,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1655",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1638",
             "fallback": "变化侦测"
           }
         ]
@@ -133,7 +135,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2532"
+          "XM源码/mainapp/zujian/change_recognition.py:2534"
         ],
         "uiRead": [
           {
@@ -143,15 +145,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1667",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1649",
             "fallback": "图片"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1858",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1810",
             "fallback": "图片"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2145",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2077",
             "fallback": "图片"
           }
         ]
@@ -185,7 +187,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2533"
+          "XM源码/mainapp/zujian/change_recognition.py:2535"
         ],
         "uiRead": [
           {
@@ -195,15 +197,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1671",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1653",
             "fallback": "前台模式"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1863",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1815",
             "fallback": "前台模式"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2148",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2080",
             "fallback": "前台模式"
           }
         ]
@@ -223,7 +225,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2534"
+          "XM源码/mainapp/zujian/change_recognition.py:2536"
         ],
         "uiRead": [
           {
@@ -233,23 +235,23 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1726",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1708",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1714",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1696",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1899",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1851",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1911",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1863",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2186",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2117",
             "fallback": ""
           }
         ]
@@ -266,7 +268,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2535"
+          "XM源码/mainapp/zujian/change_recognition.py:2537"
         ],
         "uiRead": [
           {
@@ -285,25 +287,25 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2536"
+          "XM源码/mainapp/zujian/change_recognition.py:2538"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:874",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:876",
             "fallback": 200
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1691",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1673",
             "fallback": 200
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1876",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1828",
             "fallback": 200
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2166",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2097",
             "fallback": 200
           }
         ]
@@ -325,25 +327,25 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2537"
+          "XM源码/mainapp/zujian/change_recognition.py:2539"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:881",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:883",
             "fallback": 3
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1695",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1677",
             "fallback": 3
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1880",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1832",
             "fallback": 3
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2170",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2101",
             "fallback": 3
           }
         ],
@@ -364,25 +366,25 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2538"
+          "XM源码/mainapp/zujian/change_recognition.py:2540"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:885",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:887",
             "fallback": "无限"
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1699",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1681",
             "fallback": "无限"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1884",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1836",
             "fallback": "无限"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2174",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2105",
             "fallback": "无限"
           }
         ]
@@ -401,25 +403,25 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2539"
+          "XM源码/mainapp/zujian/change_recognition.py:2541"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:892",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:894",
             "fallback": 60
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1701",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1683",
             "fallback": 0
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1886",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1838",
             "fallback": 0
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2176",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2107",
             "fallback": 0
           }
         ],
@@ -440,17 +442,17 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2541"
+          "XM源码/mainapp/zujian/change_recognition.py:2543"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:896",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:898",
             "fallback": {}
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1675"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1657"
           }
         ]
       },
@@ -553,30 +555,28 @@
       "nestedSource": "XM源码/mainapp/zujian/change_recognition.py:2428"
     },
     "目标状态": {
-      "status": "存在冲突",
+      "status": "已验证",
       "role": "配置",
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2543"
+          "XM源码/mainapp/zujian/change_recognition.py:2545"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:867",
-            "fallback": "新状态"
+            "source": "XM源码/mainapp/zujian/change_recognition.py:867"
           },
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:2791",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:2793",
             "fallback": ""
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1663",
-            "fallback": "新状态"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1646"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1683",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1665",
             "fallback": "新状态"
           }
         ]
@@ -589,13 +589,12 @@
         "出现"
       ],
       "engineDefault": "新状态",
-      "exclude": [
-        "出现"
-      ],
-      "meaning": "界面保存“出现”，引擎单独识别“目标出现”。暂不生成该分支。",
+      "meaning": "兼容读取目标出现。新图保存为出现。",
       "allowedEnum": [
         "新状态",
-        "目标消失"
+        "目标消失",
+        "出现",
+        "目标出现"
       ]
     },
     "目标条件": {
@@ -604,26 +603,26 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2545"
+          "XM源码/mainapp/zujian/change_recognition.py:2547"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:2568"
+            "source": "XM源码/mainapp/zujian/change_recognition.py:2570"
           },
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:897",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:899",
             "fallback": {}
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1676"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1658"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1868"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1820"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2159"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2090"
           }
         ]
       },
@@ -633,7 +632,7 @@
         "图片存储子文件夹": "侦测_P001"
       },
       "observedIn": "侦测类型=颜色",
-      "requiredWhen": "新状态或方向侦测",
+      "requiredWhen": "新状态、出现或方向侦测",
       "children": {
         "反向判断": {
           "type": "boolean"
@@ -731,7 +730,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2555"
+          "XM源码/mainapp/zujian/change_recognition.py:2557"
         ],
         "uiRead": [
           {
@@ -741,7 +740,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2151",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2083",
             "fallback": "向右"
           }
         ]
@@ -761,12 +760,12 @@
       }
     },
     "最小位移px": {
-      "status": "存在冲突",
+      "status": "已验证",
       "role": "配置",
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2556"
+          "XM源码/mainapp/zujian/change_recognition.py:2558"
         ],
         "uiRead": [
           {
@@ -776,7 +775,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2155",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2087",
             "fallback": 4
           }
         ],
@@ -790,44 +789,30 @@
         200
       ],
       "unit": "px",
-      "meaning": "重载和执行时 0 会因缺省回退变成 4。",
+      "meaning": "0 表示不加位移门槛，静止不算方向。",
       "onModeSwitch": {
         "mode": "侦测模式=方向侦测",
         "value": 4
-      },
-      "suggestedRange": [
-        1,
-        200
-      ],
-      "exclude": [
-        0
-      ]
+      }
     },
     "输出中心坐标": {
-      "status": "存在冲突",
-      "role": "冲突项",
+      "status": "已验证",
+      "role": "配置",
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2557"
+          "XM源码/mainapp/zujian/change_recognition.py:2559"
         ],
         "uiRead": [
           {
             "source": "XM源码/mainapp/zujian/change_recognition.py:841",
             "fallback": false
           }
-        ],
-        "engineRead": [
-          {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2158",
-            "fallback": false
-          }
         ]
       },
       "observedIn": "侦测模式=方向侦测",
-      "engineDefault": false,
       "when": "侦测模式=方向侦测",
-      "meaning": "有面板开关，但当前引擎不声明变化参数出口。",
+      "meaning": "仅方向确认成功后输出唯一的当前中心点，不需要另设参数传出。",
       "onModeSwitch": {
         "mode": "侦测模式=方向侦测",
         "value": false
@@ -839,11 +824,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:1813"
+          "XM源码/mainapp/zujian/change_recognition.py:1815"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/change_recognition.py:1777",
+            "source": "XM源码/mainapp/zujian/change_recognition.py:1779",
             "fallback": ""
           }
         ]
@@ -856,7 +841,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/change_recognition.py:2572"
+          "XM源码/mainapp/zujian/change_recognition.py:2574"
         ]
       },
       "meaning": "从目标条件提升供打包，实际识别使用条件内部的模型。"
@@ -971,42 +956,7 @@
     }
   },
   "readOnlyOrLegacy": {},
-  "conflicts": [
-    {
-      "card": "变化",
-      "feature": "参数输出",
-      "detail": "界面有参数口，编译器拒绝用它做参数源，错误为 unknown_source_port。",
-      "advice": "仅用正则、负则、条件。",
-      "evidence": [
-        "reports/panels.json",
-        "reports/scenarios.json"
-      ],
-      "status": "存在冲突"
-    },
-    {
-      "card": "变化",
-      "feature": "目标状态=出现",
-      "detail": "面板写入“出现”，执行器在独立分支检查“目标出现”。",
-      "advice": "排除“出现”，不要自行替换为另一个字符串。",
-      "evidence": [
-        "XM源码/mainapp/zujian/change_recognition.py:59",
-        "XM源码/mainapp/zujian/change_recognition.py:2543",
-        "XM源码/mainapp/script_engine/services/recognition.py:1664"
-      ],
-      "status": "存在冲突"
-    },
-    {
-      "card": "变化",
-      "feature": "最小位移px=0",
-      "detail": "控件允许 0，面板重载和引擎读取将 0 回退为 4。",
-      "advice": "若需要精确位移应使用 1–200。",
-      "evidence": [
-        "XM源码/mainapp/zujian/change_recognition.py:837",
-        "XM源码/mainapp/script_engine/services/recognition.py:2155"
-      ],
-      "status": "存在冲突"
-    }
-  ],
+  "conflicts": [],
   "modeChanges": [
     {
       "case": "侦测模式=方向侦测",
@@ -1387,7 +1337,7 @@
     "图片存储子文件夹由样例卡 ID P001 派生，未加载真实图片及 YOLO 模型。",
     "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
   ],
-  "panelChecks": 39,
+  "panelChecks": 41,
   "panelReport": "reports/panels.json",
   "snippetCompilation": {
     "minimal": {
@@ -1427,6 +1377,12 @@
       "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
       "reason": "方向侦测无法使用文字定位，界面会改回图片。",
       "interpretation": "编译器接受，仍须按字段规则、界面或运行前检查排除。"
+    }
+  },
+  "outputFields": {
+    "输出中心坐标": {
+      "field": "direction_center",
+      "type": "PointValue"
     }
   }
 }

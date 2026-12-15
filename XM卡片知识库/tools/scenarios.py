@@ -297,8 +297,8 @@ def counterexamples():
     def bad(name, expected, members, links=(), severity='error'):
         check(name, graph(name, members, links), expected, severity)
 
-    bad('变化卡片不能作为参数源', 'unknown_source_port', [('变化', {}), ('鼠标', {})], [data(2, 3)])
-    bad('组合中不允许变化', 'invalid_member_type_for_container', [group('组合', ocr(), ('变化', {}))])
+    bad('颜色不能作为参数源', 'unknown_source_port', [('颜色', {}), ('鼠标', {})], [data(2, 3)])
+    bad('组合中不允许键盘', 'invalid_member_type_for_container', [group('组合', ocr(), key('A'))])
     bad('顺序中不允许识别卡片', 'invalid_member_type_for_container', [group('顺序', key('A'), ocr())])
     bad('缺少必要参数线', 'missing_param_edge', [('鼠标', {'使用传入参数': True})])
     bad('参数不能接流程入口', 'port_incompatible', [ocr(), key('A')], [edge(2, '参数', 3)])

@@ -148,14 +148,14 @@ def runtime(t):
         yield from reads(sd/'recognition.py',fs[t])
         if t=='图片':
             yield from reads(sd/'recognition.py',bounds=(140,265))
-            yield from reads(sd/'recognition.py',bounds=(3252,3265))
+            yield from reads(sd/'recognition.py',['_x2d38'])
         if t=='OCR':
-            yield from reads(sd/'recognition.py',bounds=(3455,3465))
+            yield from reads(sd/'recognition.py',['_x3a21'])
         if t in ('OCR','图片'):
-            yield from reads(folder/'executors/default.py',bounds=(166,203))
+            yield from reads(folder/'executors/default.py',['_regex_click_if_enabled'])
     if t in ('鼠标','键盘'):
         yield from reads(sd/'input_actions.py',['_run_mouse' if t=='鼠标' else '_run_keyboard'])
-        yield from reads(folder/'executors/default.py',bounds=(215,225))
+        yield from reads(folder/'executors/default.py', ['_action'])
     if t=='录制':
         yield from reads(sd/'recording.py')
     if t=='系统':
@@ -168,7 +168,7 @@ def runtime(t):
         yield from reads(PATCH/'number_parameters.py', ['validate','apply_numeric'])
         yield from reads(PATCH/'time_parameters.py',['validate','relay'])
     if t=='延迟':
-        yield from reads(folder/'executors/default.py',bounds=(120,130))
+        yield from reads(folder/'executors/default.py',['_delay'])
         yield from reads(PATCH/'time_parameters.py',bounds=(125,178))
     if t in ('组合','顺序'):
         yield from reads(folder/'executors/default.py',['_members'])

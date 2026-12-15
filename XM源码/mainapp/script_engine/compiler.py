@@ -405,7 +405,7 @@ def _xfc8c(
     return "".join(parts)
 
 
-_x14d8: Tuple[str, ...] = (NodeType.COLOR, NodeType.IMAGE, NodeType.OCR)
+_x14d8: Tuple[str, ...] = (NodeType.COLOR, NodeType.IMAGE, NodeType.OCR, NodeType.CHANGE)
 _x4e56: Tuple[str, ...] = (NodeType.KEYBOARD, NodeType.MOUSE, NodeType.DELAY, NodeType.SYSTEM)
 
 
@@ -1053,7 +1053,7 @@ def compile_workflow(
                     e.target_node for e in control_edges
                 }
                 if condition_or_data_source_only and plan.node_type in (
-                    NodeType.IMAGE, NodeType.OCR, NodeType.COLOR, NodeType.COMPOSITE, NodeType.RELAY,
+                    NodeType.IMAGE, NodeType.OCR, NodeType.COLOR, NodeType.CHANGE, NodeType.COMPOSITE, NodeType.RELAY,
                 ):
                     continue
                 issues.append(make_issue(

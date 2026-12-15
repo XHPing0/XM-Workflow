@@ -12,14 +12,14 @@ def _afd(_aft):
 
 
 import concurrent.futures
-import threading
 import time
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
 from ..cancellation import CancelledError, CancellationToken
-from ..models import NodePlan, NodeType, port_is_dynamic_member
+from ..detection import DetectorState, one_step
+from ..models import NodePlan, NodeType
 from ..services import DefaultRuntimeServices, NodeExecutionError, RuntimeServices
 from ..values import ParameterPacket, is_negative_parameter_source
 from .base import ExecutionRequest, NodeExecutionResult
@@ -135,6 +135,16 @@ class DefaultNodeExecutor:
             time.sleep(min(0.02, remaining))
         return NodeExecutionResult((_afd('PiN1FgjC'),), details={_afd('ts2jn+4SfSBMW5UJ'): milliseconds})
 
+    @staticmethod
+    def _output_packet(kind, outcome, node_id, port):
+        packet = outcome.packet
+        if kind == NodeType.CHANGE:
+            # A missing target must replace even a previously cached packet.
+            # Do not let a fallback mouse position turn a miss into a click.
+            if not outcome.matched or "direction_center" not in packet.fields:
+                packet = ParameterPacket.negative_parameter_source()
+        return replace(packet, source_node=node_id, source_port=port)
+
     def _recognize(self, request: ExecutionRequest, *,
                    allow_click: bool = True) -> NodeExecutionResult:
         required = bool(request.node.params.get(_afd('PxlwFBPJ/P+D0HTfPlg7pv6X'), False))
@@ -154,7 +164,7 @@ class DefaultNodeExecutor:
         )
         if bool(allow_click) and bool(outcome.matched):
             self._regex_click_if_enabled(request, outcome)
-        exact = replace(outcome.packet, source_node=request.node.node_id, source_port=_afd('PitNFRLR'))
+        exact = self._output_packet(request.node.node_type, outcome, request.node.node_id, "参数")
         packets = {_afd('PitNFRLR'): exact} if _afd('PitNFRLR') in request.node.outputs else {}
         return NodeExecutionResult(
             (_afd('PQlsFg/4') if outcome.matched else _afd('MxBQFg/4'),),
@@ -243,102 +253,58 @@ class DefaultNodeExecutor:
                 f"composite exceeds {_MAX_COMPOSITE_MEMBERS} members (got {len(members)})"
             )
 
-
-
-        for idx in range(len(members)):
-            port = f"#{idx + 1} 参数"
-            if port not in request.node.inputs:
-                continue
-            try:
-                packet = self._resolve(request, port, required=False)
-            except Exception:
-                packet = None
+        inputs = []
+        for index, params in enumerate(settings, 1):
+            port = f"#{index} 参数"
+            packet = self._resolve(request, port, required=bool(params.get("使用传入参数"))) if port in request.node.inputs else None
             if is_negative_parameter_source(packet):
                 return _x602f()
-        output_ports = tuple(request.node.outputs)
-        member_output_ports: list[str] = []
-        for idx in range(len(members)):
-            member_output_ports.append(f"#{idx + 1} 参数")
-        requested_member_ports = tuple(p for p in output_ports if port_is_dynamic_member(p) and _afd('PitNFRLR') in p)
-        member_output_set = set(member_output_ports)
-        fallback_only = not any(p in output_ports for p in member_output_ports)
-        tokens = [request.token.child() for _ in members]
-        latest: list[Any] = [None] * len(members)
-        latest_lock = threading.Lock()
-        all_ready = threading.Event()
-        ended = threading.Event()
+            inputs.append(packet)
+        states = [DetectorState() for _ in members]
+        indices = range(len(members))
+        token = request.token.child()
+        started = time.monotonic()
 
-        def run(index: int) -> None:
-            member_type = members[index]
-            params = settings[index]
-            port = f"#{index + 1} 参数"
-            required = bool(params.get(_afd('PxlwFBPJ/P+D0HTfPlg7pv6X'), False))
-            packet = self._resolve(request, port, required=required)
-            idle = self._composite_member_idle
-            while not ended.is_set():
-                tokens[index].throw_if_cancelled()
-
-                member_node_id = f"{request.node.node_id}#{index + 1}"
-                outcome = self._services.recognize(
-                    member_type, params, request.env, tokens[index], packet,
-                    node_id=str(member_node_id),
+        def evaluate(i):
+            token.throw_if_cancelled()
+            with one_step(states[i]):
+                return self._services.recognize(
+                    members[i], settings[i], request.env, token, inputs[i],
+                    node_id=f"{request.node.node_id}#{i+1}",
                 )
-                with latest_lock:
-                    latest[index] = outcome
-                    if all(value is not None for value in latest):
-                        all_ready.set()
-                if idle > 0:
-                    ended.wait(idle)
 
-        pool_workers = max(1, len(members))
+        # One round at a time: never merge a slow member's previous result
+        # with a fast member's following result. Polling belongs to the parent.
         pool = concurrent.futures.ThreadPoolExecutor(
-            max_workers=pool_workers,
-            thread_name_prefix=_afd('qMe9mvcVNSBMWIEVqL7NJQ=='),
-        )
-        futures = [pool.submit(run, i) for i in range(len(members))]
-        snapshot: Optional[tuple[Any, ...]] = None
+            max_workers=min(self._composite_workers, len(members)), thread_name_prefix="xm-condition")
         try:
-            while not all_ready.wait(0.01):
-                request.token.throw_if_cancelled()
-            with latest_lock:
-                snapshot = tuple(latest)
+            while True:
+                token.throw_if_cancelled()
+                snapshot = tuple(pool.map(evaluate, indices))
+                pending = [i for i in indices if states[i].pending]
+                if not pending:
+                    break
+                elapsed = time.monotonic() - started
+                remaining = min((float(settings[i].get("超时秒数", 0)) - elapsed for i in pending
+                                 if settings[i].get("超时模式") == "限时"), default=None)
+                if remaining is not None and remaining <= 0:
+                    break
+                interval = max(10, max(int(settings[i].get("轮询间隔ms", 200)) for i in pending))
+                token.wait(min(interval / 1000, remaining) if remaining is not None else interval / 1000)
         finally:
-            ended.set()
-            for token in tokens:
-                token.cancel(_afd('uMuig+gScTdGFZQUv7Ld'))
-            for future in futures:
-                try:
-                    future.cancel()
-                except Exception:
-                    pass
-            try:
-                pool.shutdown(wait=False)
-            except Exception:
-                pass
-        if snapshot is None or any(outcome is None for outcome in snapshot):
-            raise NodeExecutionError(_afd('uMuig+gScTdGFZQUv7LdYAlCkbEQt29CrcG9iqcMfS5BUINaq6XWJB5EkrpCs29Vvte6n/M='))
-        matched = all(bool(outcome.matched) for outcome in snapshot)
-        packets: dict[str, ParameterPacket] = {}
-        if fallback_only:
-            if _afd('PitNFRLR') in output_ports:
-                first_packet = snapshot[0].packet
-                aggregate = replace(first_packet, source_node=request.node.node_id, source_port=_afd('PitNFRLR'))
-                packets[_afd('PitNFRLR')] = aggregate
-        else:
-            for idx, outcome in enumerate(snapshot):
-                port_name = f"#{idx + 1} 参数"
-                if port_name in requested_member_ports or port_name in member_output_set:
-                    packets[port_name] = replace(
-                        outcome.packet,
-                        source_node=request.node.node_id,
-                        source_port=port_name,
-                    )
-        return NodeExecutionResult(
-            (_afd('PQlsFg/4') if matched else _afd('MxBQFg/4'),),
-            packets,
-            matched=matched,
-            details={_afd('tsGikeITaw=='): tuple(outcome.details for outcome in snapshot)},
-        )
+            token.cancel("组合判定结束")
+            pool.shutdown(wait=False, cancel_futures=True)
+        request.token.throw_if_cancelled()
+        matched = all(outcome.matched for outcome in snapshot)
+        packets = {}
+        for i, outcome in enumerate(snapshot):
+            port = f"#{i+1} 参数"
+            if port in request.node.outputs:
+                packets[port] = self._output_packet(members[i], outcome, request.node.node_id, port)
+        if "参数" in request.node.outputs:
+            packets["参数"] = self._output_packet(members[0], snapshot[0], request.node.node_id, "参数")
+        return NodeExecutionResult(("正则" if matched else "负则",), packets, matched=matched,
+                                   details={"members": tuple(outcome.details for outcome in snapshot)})
 
     def _sequence(self, request: ExecutionRequest) -> NodeExecutionResult:
         members, settings = self._members(request.node)

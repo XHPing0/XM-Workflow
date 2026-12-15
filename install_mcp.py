@@ -45,11 +45,11 @@ def main():
     subprocess.run([PYTHON, "-I", "-m", "pip", "install", "--disable-pip-version-check",
                     "--quiet", "-r", ROOT / "xm_mcp/requirements.txt"], check=True)
 
-    print("正在检查服务入口、43 个工具、白盒规则和隔离画布，测试文件仅写入临时目录…", file=sys.stderr)
+    from xm_mcp.toolset import TOOL_NAMES, VERSION
+    print(f"正在检查 MCP v{VERSION} 的 {len(TOOL_NAMES)} 个工具、白盒规则和隔离画布…", file=sys.stderr)
     subprocess.run([PYTHON, "-E", "-s", "-B", "-X", "utf8", "-m", "unittest",
-                    "xm_mcp.test_stdio", "xm_mcp.test_editing", "xm_mcp.test_debug", "xm_mcp.test_live",
-                    "xm_mcp.test_vision.GuardTests", "xm_mcp.test_whitebox", "xm_mcp.test_knowledge"],
-                   cwd=ROOT, check=True, timeout=180)
+                    "discover", "-s", "xm_mcp", "-t", "."],
+                   cwd=ROOT, check=True, timeout=240)
     if options.no_register:
         entry = {"command": str(PYTHON), "args": ARGS}
         print(json.dumps({"mcpServers": {NAME: entry}}, indent=2, ensure_ascii=False))
@@ -59,7 +59,7 @@ def main():
         subprocess.run([codex, "mcp", "add", NAME, "--", PYTHON, *ARGS], check=True)
         if not registered(codex):
             sys.exit("Codex 注册校验失败，请运行 codex mcp get xm-workflow 检查路径。")
-    print("xm-workflow 安装成功，43 个工具自检通过。请新开 Codex 对话。")
+    print(f"xm-workflow 安装成功，{len(TOOL_NAMES)} 个工具自检通过。请新开 Codex 对话。")
 
 
 if __name__ == "__main__":

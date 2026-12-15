@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import re
 from copy import deepcopy
 from graphlib import CycleError, TopologicalSorter
 from typing import Any
@@ -149,7 +150,22 @@ def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]
 
     ids = {v for n in source["nodes"] for v in (n.get("card_id"), *n.get("params", {}).get("成员ID", []))}
     for edit in patch.update_nodes:
-        _apply_node(by_id[edit.id], edit, ids)
+        node = by_id[edit.id]
+        previous = node["params"].get("成员ID", [])
+        _apply_node(node, edit, ids)
+        current = node["params"].get("成员ID", [])
+        if previous and previous != current:
+            for edge in edges:
+                for endpoint in (edge["from"], edge["to"]):
+                    if endpoint["node"] != edit.id:
+                        continue
+                    member = re.fullmatch(r"#(\d+) (参数|条件)", endpoint["port"])
+                    if not member:
+                        continue
+                    i = int(member[1]) - 1
+                    if not 0 <= i < len(previous) or previous[i] not in current:
+                        raise ValueError(f"节点 {edit.id} 的 {endpoint['port']} 仍有连线，请先明确移除连线。")
+                    endpoint["port"] = f"#{current.index(previous[i])+1} {member[2]}"
     new = [n.model_dump() for n in patch.add_nodes]
     initialize_nodes(name, new, ids)
     right = max((n.get("x", 0) for n in nodes), default=-340)

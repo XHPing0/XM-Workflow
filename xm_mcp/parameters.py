@@ -89,8 +89,9 @@ def check_parameters(graph: dict) -> tuple[list[str], list[str]]:
                 warnings.append(f"{where} 无法确定容器普通参数口的内容，请核对成员编号")
                 continue
             fields = tuple(v["type"] for k, v in flags[kind].items() if params.get(k))
-            if not params.get("参数传出") or not fields:
-                errors.append(f"{where} 请开启参数传出并选择要传输的字段")
+            if (kind != "变化" and not params.get("参数传出")) or not fields:
+                hint = "方向侦测请开启输出中心坐标" if kind == "变化" else "请开启参数传出并选择要传输的字段"
+                errors.append(f"{where} {hint}")
             else:
                 packets[key] = fields
     return errors, warnings

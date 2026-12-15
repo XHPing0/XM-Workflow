@@ -507,21 +507,21 @@
       "issues": [
         {
           "code": "invalid_member_type_for_container",
-          "message": "node '2': 组合 member [2] '变化' is not allowed (allowed: ['颜色', '图片', 'OCR'])",
+          "message": "node '2': 组合 member [2] '键盘' is not allowed (allowed: ['颜色', '图片', 'OCR', '变化'])",
           "severity": "error",
           "node_id": "2",
           "port_name": null,
           "edge_index": null
         }
       ],
-      "graph_sha256": "474b7bfdf83cff33f51762effd73b742c1c622e4c0180cfc8fe6ac50547d9d7f",
+      "graph_sha256": "aeba75727e5016bbd8571d6aeb57eb33330c96552277a98ca767c5d6eb444cb3",
       "target_node": 2,
       "context": [
         "启停",
         "组合"
       ],
       "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
-      "reason": "编译器不接受变化成员。",
+      "reason": "组合只接受识别条件。",
       "interpretation": "编译器拒绝。"
     }
   },

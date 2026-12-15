@@ -6,11 +6,11 @@
     ".xm_analysis/decoded/mainapp/ui.py:3022",
     ".xm_analysis/decoded/mainapp/ui.py:6023",
     ".xm_analysis/decoded/mainapp/ui.py:9736",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:21",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:72",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:105",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:123",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/models.py:21",
+    "XM源码/mainapp/script_engine/models.py:72",
+    "XM源码/mainapp/script_engine/models.py:105",
+    "XM源码/mainapp/script_engine/models.py:123",
+    "XM源码/mainapp/script_engine/models.py:168",
     "XM源码/mainapp/script_engine/models.py:78",
     "XM工作流编辑器/启动器/time_parameters.py:237",
     "XM工作流编辑器/启动器/time_parameters.py:291",
@@ -18,7 +18,7 @@
     ".xm_analysis/decoded/mainapp/script_engine/executors/default.py:157",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:669"
   ],
-  "status": "存在冲突",
+  "status": "已验证",
   "sections": [
     {
       "title": "按方向选择端口",
@@ -34,7 +34,7 @@
       "items": [
         "ui 与 engine 已叠加当前扩展。common 为两者交集。dynamic 为 true 时还要按 containers.json 计算实例端口。",
         "延迟原始输入只有入口，扩展增加参数。即使固定延迟也显示参数口，但参数延迟才消费中转时间结果。",
-        "「侦测」在图中保存为「变化」。画布声明其可输出参数，引擎仅声明正则、负则和条件。不要生成从变化出发的参数线。"
+        "「侦测」保存为「变化」，方向侦测可开启输出中心坐标，经参数线传给鼠标。"
       ]
     }
   ],
@@ -225,6 +225,7 @@
         "outputs": [
           "正则",
           "负则",
+          "参数",
           "条件"
         ]
       },
@@ -236,6 +237,7 @@
         "outputs": [
           "正则",
           "负则",
+          "参数",
           "条件"
         ]
       },
@@ -501,14 +503,5 @@
       "条件"
     ]
   },
-  "conflicts": [
-    {
-      "card": "变化",
-      "port": "参数",
-      "direction": "output",
-      "ui": true,
-      "engine": false,
-      "issue": "unknown_source_port"
-    }
-  ]
+  "conflicts": []
 }

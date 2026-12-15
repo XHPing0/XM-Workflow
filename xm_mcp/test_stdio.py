@@ -8,6 +8,7 @@ import unittest
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
+from xm_mcp.toolset import TOOL_NAMES, VERSION
 from xm_mcp.workflow import MainWindow
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,13 +138,15 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
         with TemporaryDirectory() as temp:
             async with library_session(temp) as client:
                 tools = {t.name for t in (await client.list_tools()).tools}
-                self.assertEqual(len(tools), 43)
+                self.assertEqual(tools, TOOL_NAMES)
                 for fn, args in (("xm_catalog", {}), ("xm_card", {"name": "间隔延迟"}),
                                  ("xm_rule", {"name": "循环"}), ("xm_scenario", {"name": "06"}),
                                  ("xm_validate_workflow", example())):
                     result = await client.call_tool(fn, args)
                     self.assertFalse(result.isError, result.content)
                     self.assertTrue(result.structuredContent)
+                    if fn == "xm_catalog":
+                        self.assertEqual(result.structuredContent["mcpVersion"], VERSION)
                 invalid = example()
                 invalid["graph"]["nodes"][1]["params"]["错别字"] = 50
                 result = await client.call_tool("xm_create_workflow", invalid)

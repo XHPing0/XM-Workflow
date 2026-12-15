@@ -359,6 +359,11 @@ def probe_modes(spec, cls, result):
               {"操作模式": "提取文字", "识别文本": ""}, initial={"识别文本": "确定"},
               verify=lambda d: not any(w.isEnabled() for w in (d.judge_mode_combo, d.reverse_judge_cb, d.text_edit)))
     elif kind == "变化":
+        check("方向侦测保留零位移", {}, {"最小位移px": 0, "输出中心坐标": True},
+              initial={"侦测模式": "方向侦测", "最小位移px": 0, "输出中心坐标": True},
+              verify=lambda d: d.min_move_spin.value() == 0 and d.output_center_cb.isChecked())
+        check("兼容旧版目标出现", {}, {"目标状态": "出现"},
+              initial={"目标状态": "目标出现"}, verify=lambda d: d._current_target_mode() == "出现")
         for value in ["图片", "颜色", "YOLO"]:
             check(f"方向侦测/{value}", {"mode_combo": "方向侦测", "type_combo": value},
                   {"侦测类型": value, "侦测模式": "方向侦测", "基础条件": {}},

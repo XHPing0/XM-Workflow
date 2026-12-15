@@ -75,7 +75,7 @@ _x4860: Tuple[Tuple[str, Tuple[str, ...], Tuple[str, ...]], ...] = (
     (NodeType.IMAGE, (_afd('Xc3/5hhh'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XcfY5QJy'), _afd('XtX75yx0'))),
     (NodeType.OCR, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XcfY5QJy'), _afd('XtX75yx0'))),
     (NodeType.COLOR, (_afd('Xc3/5hhh'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XtX75yx0'))),
-    (NodeType.CHANGE, (_afd('Xc3/5hhh'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XtX75yx0'))),
+    (NodeType.CHANGE, ("入口", "循环"), ("正则", "负则", "参数", "条件")),
     (NodeType.KEYBOARD, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.MOUSE, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.DELAY, (_afd('Xc3/5hhh'),), (_afd('Xc/g5hhh'),)),

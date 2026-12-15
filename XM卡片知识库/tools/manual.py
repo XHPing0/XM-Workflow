@@ -109,7 +109,7 @@ def render():
         '## 验证摘要',
         f"{totals['panelChecks']} 项面板与端口检查，{totals['positiveSnippets']} 个正例片段编译无警告。{totals['negativeSnippets']} 个错误片段中有 {totals['invalidButCompiles']} 个能通过编译，仍需检查参数和资源。{totals['simulations']} 项模拟与 {totals['additional']} 项附加检查通过，{totals['roundtrips']} 张场景图已在离屏画布和内存剪贴板中往返。",
         '知识库测试采用同项目源码和当前扩展，仅在离屏画布与模拟环境中进行。便携版的独立自检另见仓库的发布说明。样例资源均为占位。JSON 是知识库数据，不能直接改名为 .af。',
-        '### 明确排除的组合']
+        '### 端口兼容性','方向侦测可输出当前点，组合允许变化成员。目标状态兼容“出现”和“目标出现”。最小位移 0 会保留，静止不计为移动。']
     dif=read('reports/differences.json')
     out.append('\n'.join(f"- **{d['card']} · {d['feature']}**　{d['detail']}{d['advice']}" for d in dif['conflicts']))
     out.append('**其他边界**　场景 12 核对循环终止通知和实际重复次数。YOLO 类别不匹配提示中有一个未解析的文本常量，不涉及字段定义。')

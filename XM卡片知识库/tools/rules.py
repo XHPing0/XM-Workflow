@@ -15,7 +15,7 @@ PROJECT = ROOT.parent
 SNAPSHOT = ".xm_analysis/decoded/mainapp/"
 ENGINE = SNAPSHOT + "script_engine/"
 UI = SNAPSHOT + "ui.py"
-MODEL = ENGINE + "models.py"
+MODEL = "XM源码/mainapp/script_engine/models.py"
 COMPILER = ENGINE + "compiler.py"
 SESSION = ENGINE + "session.py"
 EXECUTOR = ENGINE + "executors/default.py"
@@ -68,18 +68,16 @@ def document(title, summary, sources, sections, *, status="仅源码确认", **d
 
 
 def ports():
-    ui = {}
-    for call in assignment(tree(UI), "NODE_SPECS").values:
-        name, inputs, outputs = map(ast.literal_eval, call.args[:3])
-        ui[name] = {"inputs": inputs, "outputs": outputs}
-    models = tree(MODEL)
-    node_type = next(n for n in models.body if isinstance(n, ast.ClassDef) and n.name == "NodeType")
-    engine = {}
-    for row in assignment(models, "_x4860").elts:
-        key, inputs, outputs = row.elts
-        name = ast.literal_eval(assignment(node_type, key.attr))
-        engine[name] = {"inputs": list(ast.literal_eval(inputs)),
-                        "outputs": list(ast.literal_eval(outputs))}
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        from extract import globals_index
+        ui, engine, _, _ = globals_index()
+    finally:
+        sys.path.pop(0)
+    for specs in (ui, engine):
+        for spec in specs.values():
+            spec.pop("source", None)
     if ui.keys() != engine.keys() or len(ui) != 13:
         raise ValueError("卡片清单已改变，请复核端口表和容器规则")
     # 当前扩展会同时更新两个注册表。要求两份赋值都在，再覆盖原始声明。
@@ -87,7 +85,7 @@ def ports():
         if token not in source(TIME):
             raise ValueError("延迟端口扩展已变化，请复核")
     ui["延迟"]["inputs"] = engine["延迟"]["inputs"] = ["入口", "参数"]
-    if [name for name in ui if ui[name] != engine[name]] != ["变化"]:
+    if ui != engine:
         raise ValueError("端口冲突集合已变，请复核")
     matrix = {}
     for name in ui:
@@ -110,13 +108,12 @@ def ports():
             section("读取端口表",
                     "ui 与 engine 已叠加当前扩展。common 为两者交集。dynamic 为 true 时还要按 containers.json 计算实例端口。",
                     "延迟原始输入只有入口，扩展增加参数。即使固定延迟也显示参数口，但参数延迟才消费中转时间结果。",
-                    "「侦测」在图中保存为「变化」。画布声明其可输出参数，引擎仅声明正则、负则和条件。不要生成从变化出发的参数线。"),
+                    "「侦测」保存为「变化」，方向侦测可开启输出中心坐标，经参数线传给鼠标。"),
         ],
-        status="存在冲突", cards=matrix,
+        status="已验证", cards=matrix,
         kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环"],
                "data": ["参数"], "condition": ["条件"]},
-        conflicts=[{"card": "变化", "port": "参数", "direction": "output",
-                    "ui": True, "engine": False, "issue": "unknown_source_port"}])
+        conflicts=[])
 
 
 # 诊断码和级别从真实 make_issue 调用读取。原因和处理说明按代码维护。
@@ -159,7 +156,7 @@ FIXES = {
     "invalid_member_title": ("成员名称为空或类型错误", "使用非空的内部类型字符串。"),
     "unknown_member_type": ("成员类型未注册", "按端口表查找正式名称。"),
     "invalid_member_settings_entry": ("单项成员设置不是对象", "按成员顺序将该项改成对象。"),
-    "invalid_member_type_for_container": ("容器禁止该类型", "按容器白名单替换，变化卡改放容器外。"),
+    "invalid_member_type_for_container": ("容器禁止该类型", "按容器白名单替换，变化可加入组合。"),
     "isolated_node": ("节点完全没有连线", "判断是否专供循环终止引用，否则补线或移除。"),
     "unreachable_node": ("节点无法由启动流程到达", "检查控制路径，并区分仅供条件、参数或终止引用的节点。"),
 }
@@ -223,7 +220,7 @@ def parameters():
              (EXT + "test_time_parameters.py", 136), (EXT + "test_editor_extensions.py", 457)),
         [
             section("接线与取值",
-                    "发起动作需要控制路径。生产数据的卡还应设置「参数传出」并勾选具体字段。中转只接参数线，由消费者取值时触发。",
+                    "发起动作需要控制路径。图片和 OCR 设置「参数传出」并选择字段，方向侦测直接勾选「输出中心坐标」。中转只接参数线，由消费者取值时触发。",
                     "同一精确参数输入最多一个来源。启用「使用传入参数」时必须有对应输入和连线，成员设置指向 #n 参数。数据图禁止回环。",
                     "按来源节点 id 和精确输出口读取当前分支中的包。若没有包，支持按需识别的上游会作为条件重新求值。未命中时可能跳过下游动作。",
                     "建议让生产者位于消费者的上游，并检查 unsafe_cross_branch_parameter 警告。关掉「使用传入参数」未必阻止所有取值，彻底停用时应移除数据线。"),
@@ -239,6 +236,7 @@ def parameters():
         ],
         max_sources_per_data_input=1, allows_data_cycles=False,
         producer_flags={
+            "变化": {"输出中心坐标": {"field": "direction_center", "type": "PointValue"}},
             "OCR": {
                 "传输识别范围": {"field": "recognition_rect", "type": "RectValue"},
                 "传输范围中心": {"field": "range_center", "type": "PointValue"},
@@ -332,19 +330,17 @@ def containers():
                     "成员ID 对应成员的卡片标识。调整顺序时同步调整成员设置、成员ID、成员显示、成员批注，再重建端口引用。",
                     "成员序号、成员ID 与顶层节点 id 作用不同。运行日志中可能出现 父节点id#序号，外部连线仍指向父节点和完整端口。"),
             section("组合",
-                    "组合成员并行识别。所有成员都有结果后取最新快照，全部命中走正则，任一未命中走负则。",
-                    "画布允许添加变化，执行器也包含变化，但编译器白名单只允许颜色、图片、OCR。生成时将变化拆为独立卡片。",
+                    "组合支持图片、颜色、OCR、变化。变化成员按轮采样，每一轮所有成员均完成后再判定，建议为变化设置限时。",
                     "输入为入口、成员参数输入、循环。输出为正则、负则、成员参数输出、条件。仅展开成员实际拥有的参数口，某一方向没有可展开口时保留普通参数口。"),
             section("顺序",
                     "允许键盘、鼠标、延迟、系统。按成员排列执行，结束后统一走出口。组条件作用于全组，#n 条件仅约束对应成员。",
                     "输入顺序为入口、组条件、各成员参数、各成员条件、循环。仅展开成员拥有的参数和条件。没有任何可展开输入时保留普通参数口。",
                     "序号按成员原位置计算。第一项没有参数口时，第二项仍叫 #2 参数。当前扩展的延迟成员拥有参数口。"),
         ],
-        status="存在冲突", member_count={"min": 1, "max": limit},
+        status="已验证", member_count={"min": 1, "max": limit},
         aligned_arrays=["成员", "成员设置", "成员ID", "成员显示", "成员批注"],
-        allowed_members={"组合": ["颜色", "图片", "OCR"], "顺序": ["键盘", "鼠标", "延迟", "系统"]},
-        conflicts=[{"container": "组合", "member": "变化", "ui": True, "executor": True,
-                    "compiler": False, "issue": "invalid_member_type_for_container"}],
+        allowed_members={"组合": ["颜色", "图片", "OCR", "变化"], "顺序": ["键盘", "鼠标", "延迟", "系统"]},
+        conflicts=[],
         examples=[
             {"type": "组合", "members": ["颜色", "OCR", "图片"], "inputs": ["入口", "#2 参数", "循环"],
              "outputs": ["正则", "负则", "#2 参数", "#3 参数", "条件"]},

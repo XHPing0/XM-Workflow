@@ -39,11 +39,12 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_port_and_field_constraints(self):
         change = knowledge.card("侦测")
-        self.assertNotIn("参数", change["ports"]["common"]["outputs"])
-        self.assertIn("出现", change["fields"]["目标状态"]["exclude"])
-        self.assertTrue(change["conflicts"])
+        self.assertIn("参数", change["ports"]["common"]["outputs"])
+        self.assertIn("出现", change["fields"]["目标状态"]["allowedEnum"])
+        self.assertEqual(change["fields"]["最小位移px"]["uiRange"][0], 0)
+        self.assertFalse(change["conflicts"])
         group = knowledge.card("多条件")
-        self.assertIn("变化", group["fields"]["成员"]["exclude"])
+        self.assertIn("变化", group["fields"]["成员"]["itemEnum"])
         self.assertTrue(group["ports"]["dynamic"])
         self.assertTrue(group["dynamicExamples"])
         self.assertEqual(knowledge.card(" ocr ")["type"], "OCR")

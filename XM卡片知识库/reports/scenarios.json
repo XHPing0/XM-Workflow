@@ -133,7 +133,7 @@
   ],
   "checks": [
     {
-      "name": "变化卡片不能作为参数源",
+      "name": "颜色不能作为参数源",
       "ok": true,
       "severity": "error",
       "code": "unknown_source_port",
@@ -162,7 +162,7 @@
       ]
     },
     {
-      "name": "组合中不允许变化",
+      "name": "组合中不允许键盘",
       "ok": true,
       "severity": "error",
       "code": "invalid_member_type_for_container",

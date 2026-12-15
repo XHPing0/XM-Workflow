@@ -168,9 +168,11 @@ class KnowledgeTests(unittest.TestCase):
             self.assertTrue(c['examples']['invalid']['reason'])
 
     def test_exclusions(self):
-        self.assertNotIn('参数',CARDS['变化']['ports']['common']['outputs'])
-        self.assertNotIn('变化',CARDS['组合']['fields']['成员']['itemEnum'])
-        self.assertNotIn('出现',CARDS['变化']['fields']['目标状态']['allowedEnum'])
+        self.assertIn('参数',CARDS['变化']['ports']['common']['outputs'])
+        self.assertIn('变化',CARDS['组合']['fields']['成员']['itemEnum'])
+        self.assertIn('出现',CARDS['变化']['fields']['目标状态']['allowedEnum'])
+        self.assertIn('目标出现',CARDS['变化']['fields']['目标状态']['allowedEnum'])
+        self.assertNotIn(0,CARDS['变化']['fields']['最小位移px'].get('exclude', []))
         self.assertIn('参数',CARDS['延迟']['ports']['common']['inputs'])
         for c in CARDS.values():
             self.assertFalse({'真','假'} & set(c['fields']))

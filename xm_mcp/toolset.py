@@ -1,0 +1,51 @@
+"""Versioned public names. Verify the real stdio registration, not just its size."""
+
+VERSION = "2.5.0"
+
+BASE_240 = frozenset("""
+xm_ask_capability
+xm_bind_window
+xm_canvas_preview
+xm_capture_window
+xm_card
+xm_catalog
+xm_compare_frames
+xm_create_workflow
+xm_crop_template
+xm_debug_control
+xm_debug_workflow
+xm_demo_to_workflow
+xm_diagnose_workflow
+xm_edit_canvas
+xm_editor_status
+xm_focus_canvas
+xm_get_canvas
+xm_list_templates
+xm_list_windows
+xm_list_workflows
+xm_open_workflow
+xm_optimize_node
+xm_read_workflow
+xm_record_demo
+xm_release_window
+xm_repair_workflow
+xm_restore_workflow
+xm_rule
+xm_run_logs
+xm_run_observed
+xm_run_status
+xm_run_workflow
+xm_sample_colors
+xm_save_canvas
+xm_scenario
+xm_simulate_workflow
+xm_stop_workflow
+xm_test_card
+xm_tune_card
+xm_undo_canvas
+xm_update_workflow
+xm_validate_workflow
+xm_workflow_history
+""".split())
+
+TOOL_NAMES = BASE_240

@@ -7,11 +7,7 @@ from extract import (ROOT, PROJECT, SRC, PATCH, FILES, UNRESOLVED, read, write, 
                      PANELS, scan, verify_ranges, globals_index, relative, ref, panel)
 
 STATUS=['已验证','仅源码确认','存在冲突','待验证']
-CONFLICTS=[
- ('变化','参数输出','界面有参数口，编译器拒绝用它做参数源，错误为 unknown_source_port。','仅用正则、负则、条件。',['reports/panels.json','reports/scenarios.json']),
- ('组合','成员=变化','界面可添加，编译器返回 invalid_member_type_for_container。','只选颜色、图片、OCR。',['reports/panels.json','reports/scenarios.json']),
- ('变化','目标状态=出现','面板写入“出现”，执行器在独立分支检查“目标出现”。','排除“出现”，不要自行替换为另一个字符串。',[ref(panel('change_recognition'),59),ref(panel('change_recognition'),2543),ref(SRC/'script_engine/services/recognition.py',1664)]),
- ('变化','最小位移px=0','控件允许 0，面板重载和引擎读取将 0 回退为 4。','若需要精确位移应使用 1–200。',[ref(panel('change_recognition'),837),ref(SRC/'script_engine/services/recognition.py',2155)])]
+CONFLICTS=[]
 
 def get_fields(t,p):
     sites,enums=scan(t)
@@ -88,8 +84,8 @@ def get_fields(t,p):
         fields['录制配置'].pop('engineDefault',None)
         fields['寻路按键配置']['children']={k:{'type':lit(v),'default':v} for k,v in fields['寻路按键配置']['children'].items()}
     if t=='变化':
-        fields['最小位移px'].update(status=STATUS[2],suggestedRange=[1,200],exclude=[0])
-        fields['输出中心坐标'].update(status=STATUS[2])
+        fields['目标状态']['allowedEnum']=[*fields['目标状态']['enum'], '目标出现']
+        fields['最小位移px']['engineDefault']=4
     if t=='图片':
         fields['识别引擎']['engineDefault']='模板匹配'
     if t in ['键盘','鼠标']:
@@ -159,7 +155,8 @@ def make():
         card['sources']=[ui[t]['source'],engine[t]['source']]+profile['sources']
         if t in params['producer_flags']:
             card['outputFields']=params['producer_flags'][t]
-            card['portLabels']=p['display']
+            if t in ('图片', 'OCR'):
+                card['portLabels']=p['display']
         if port['dynamic']:
             card['dynamicExamples']=[a for a in read('rules/containers.json')['examples'] if a['type']==t]
         cards[t]=card

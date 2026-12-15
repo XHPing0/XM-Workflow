@@ -2,7 +2,7 @@
   "title": "参数的生产、转换和消费",
   "summary": "参数线按需传递一个数据包。连接同名端口后仍要确认包内字段、数量、来源和坐标空间都符合下游要求。",
   "sources": [
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/models.py:168",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:507",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:728",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:748",
@@ -46,7 +46,7 @@
     {
       "title": "接线与取值",
       "items": [
-        "发起动作需要控制路径。生产数据的卡还应设置「参数传出」并勾选具体字段。中转只接参数线，由消费者取值时触发。",
+        "发起动作需要控制路径。图片和 OCR 设置「参数传出」并选择字段，方向侦测直接勾选「输出中心坐标」。中转只接参数线，由消费者取值时触发。",
         "同一精确参数输入最多一个来源。启用「使用传入参数」时必须有对应输入和连线，成员设置指向 #n 参数。数据图禁止回环。",
         "按来源节点 id 和精确输出口读取当前分支中的包。若没有包，支持按需识别的上游会作为条件重新求值。未命中时可能跳过下游动作。",
         "建议让生产者位于消费者的上游，并检查 unsafe_cross_branch_parameter 警告。关掉「使用传入参数」未必阻止所有取值，彻底停用时应移除数据线。"
@@ -73,6 +73,12 @@
   "max_sources_per_data_input": 1,
   "allows_data_cycles": false,
   "producer_flags": {
+    "变化": {
+      "输出中心坐标": {
+        "field": "direction_center",
+        "type": "PointValue"
+      }
+    },
     "OCR": {
       "传输识别范围": {
         "field": "recognition_rect",

@@ -19,6 +19,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from mainapp.script_engine.cancellation import CancellationToken
+from mainapp.script_engine.detection import detector, wait_poll
 from mainapp.script_engine.models import NodeType
 from mainapp.script_engine.values import (
     CoordinateSpace,
@@ -575,23 +576,8 @@ class RecognitionService:
         self._node_index_lock = threading.RLock()
         self._node_index: Dict[str, Any] = {}
 
-
-
-
-        self._change_lock = threading.RLock()
-        self._change_state: Dict[str, Dict[str, Any]] = {}
-
-
-
-
-        self._direction_lock = threading.RLock()
-        self._direction_state: Dict[str, Dict[str, Any]] = {}
-
-        # 侦测卡的 YOLO 通道: 最近一次命中框的中心 (给"输出中心坐标"用)。
-        self._yolo_lock = threading.RLock()
-        self._yolo_last_center: Optional[Tuple[int, int]] = None
-        self._yolo_last_name: str = ""
-        self._yolo_last_score: float = 0.0
+        # Keep YOLO evidence private to the thread evaluating this observation.
+        self._yolo_evidence = threading.local()
 
     def _get_node_index(self, node_id: str):
         if not node_id:
@@ -610,11 +596,8 @@ class RecognitionService:
             self._node_index.clear()
 
     def clear_change_state(self) -> None:
-        
-        with self._change_lock:
-            self._change_state.clear()
-        with self._direction_lock:
-            self._direction_state.clear()
+        """Polling state is now owned by the invocation, never by a node ID."""
+        self._yolo_evidence = threading.local()
 
     def preload_plan(self, plan, *, progress_callback=None) -> Dict[str, int]:
         loaded = 0
@@ -1660,8 +1643,7 @@ class RecognitionService:
         # 在区域内成立就算成功, 不要求任何迁移。它和「目标消失」是同一类语义的
         # 两面 (一个判"有"、一个判"没有"), 所以两者都不看 基础条件、也都直接
         # 返回, 不会被状态机拖着等。「新状态」保持原来的迁移语义不变。
-        if ensure_str(params.get(_afd('KUGzx9K2StNTaVuB'), _afd('KEytxviHS9lk')),
-                      default=_afd('KEytxviHS9lk')) == _afd('KUGzx9K2SN5faFWw'):
+        if params.get("目标状态") in ("出现", "目标出现"):
             return self._recognize_change_appear(params, env, token, input_packet,
                                                  node_id=node_id)
         detect_type = ensure_str(params.get(_afd('KmS7x8e6SuheakWL'), _afd('K0Gjxvu2')), default=_afd('K0Gjxvu2'))
@@ -1745,11 +1727,7 @@ class RecognitionService:
             screen_rect = _resolve_recognition_rect(rec_mode, hwnd, x, y, w, h, env)
             rect_args = (int(x), int(y), int(w), int(h))
 
-        state_key = str(node_id or "") or f"anon-{id(params)}"
-        with self._change_lock:
-            st = self._change_state.setdefault(
-                state_key, {_afd('vqh4Vw=='): None, _afd('vr9zRRtfyg=='): None, _afd('rbVoTwY='): 0})
-
+        state = detector()
         matched = False
         while True:
             _x10c1(token)
@@ -1767,42 +1745,16 @@ class RecognitionService:
                     progress(cur)
                 except Exception:
                     pass
-            with self._change_lock:
-                if cur == st[_afd('vr9zRRtfyg==')]:
-                    st[_afd('rbVoTwY=')] = int(st.get(_afd('rbVoTwY='), 0)) + 1
-                else:
-                    st[_afd('vr9zRRtfyg==')] = cur
-                    st[_afd('rbVoTwY=')] = 1
-                if vanish:
-
-
-                    if cur in (_afd('K0WnxtOx'), _afd('K1+rxcmn')) and st[_afd('rbVoTwY=')] >= confirm_frames:
-                        prev = st[_afd('vqh4Vw==')]
-                        st[_afd('vqh4Vw==')] = cur
-                        if prev == _afd('K0WnxtOx') and cur == _afd('K1+rxcmn'):
-                            matched = True
-                else:
-
-                    if cur in (_afd('K0WnxtOx'), _afd('KUGzx9K2')) and st[_afd('rbVoTwY=')] >= confirm_frames:
-                        prev = st[_afd('vqh4Vw==')]
-                        st[_afd('vqh4Vw==')] = cur
-                        if prev == _afd('K0WnxtOx') and cur == _afd('KUGzx9K2'):
-                            matched = True
-            if matched:
+            matched = state.transition(cur, vanish, confirm_frames)
+            if matched or not wait_poll(token, interval_ms, deadline):
                 break
-            if deadline is not None and time.monotonic() >= deadline:
-                break
-            time.sleep(interval_ms / 1000.0)
 
         # YOLO 命中时把框心一起带出去 (与图片识别的 matched_result_center 同义):
         # 「正则点击」/下游卡片按它点击, 用户也能在结果里看到"它到底框到了哪"。
         out_fields = {_afd('rbJ8TxVU8jSE+7hooAk='): bool(matched)}
         if matched and not vanish and detect_type == _afd('l5VRbg=='):
             try:
-                with self._yolo_lock:
-                    _ctr = self._yolo_last_center
-                    _nm = self._yolo_last_name
-                    _sc = self._yolo_last_score
+                _ctr = getattr(self._yolo_evidence, "center", None)
                 if _ctr is not None:
                     _cx = int(screen_rect.x) + int(_ctr[0])
                     _cy = int(screen_rect.y) + int(_ctr[1])
@@ -1835,7 +1787,7 @@ class RecognitionService:
                                       _afd('qr9pRBFF8i2c/74='): detect_type,
                                       _afd('vL9+ThVfxC2M4LVfqAIBMw=='): rec_mode,
                                       _afd('urtvRhdF8jSK674='): _afd('KUGzx9K2S+9tan+x') if vanish else _afd('KEytxviHS9lk'),
-                                      _afd('qLNzQB5u3i2E+74='): str(st.get(_afd('vqh4Vw==')) or ""),
+                                      "final_state": state.confirmed or "",
                                       _afd('rbVzRxtDwAaD/bptoB4='): confirm_frames,
                                       _afd('p7RpRABHzDW64qg='): interval_ms,
                                   }))
@@ -1927,7 +1879,7 @@ class RecognitionService:
             rect_args = (int(x), int(y), int(w), int(h))
 
         # 连续 confirm_frames 拍都成立才算出现 —— 与另外两种模式的抗抖动口径一致。
-        hit_frames = 0
+        state = detector()
         matched = False
         last_hit_center = None
         while True:
@@ -1939,22 +1891,12 @@ class RecognitionService:
                 hit = bool(self._change_target_frame_ok(detect_type, tgt_cond, env, token,
                                                         rec_mode, hwnd, screen_rect,
                                                         *rect_args))
-                if hit:
-                    try:
-                        with self._yolo_lock:
-                            last_hit_center = self._yolo_last_center
-                    except Exception:
-                        last_hit_center = None
-            if hit:
-                hit_frames += 1
-                if hit_frames >= confirm_frames:
-                    matched = True
-                    break
-            else:
-                hit_frames = 0
-            if deadline is not None and time.monotonic() >= deadline:
+                last_hit_center = (getattr(self._yolo_evidence, "center", None)
+                                   if hit and detect_type == "YOLO" else None)
+            state.count = state.count + 1 if hit else 0
+            matched = state.count >= confirm_frames
+            if matched or not wait_poll(token, interval_ms, deadline):
                 break
-            time.sleep(interval_ms / 1000.0)
 
         out_fields: Dict[str, Any] = {"change_matched": bool(matched)}
         if matched and detect_type != _afd('J3iByfuD') and last_hit_center is not None:
@@ -1973,18 +1915,8 @@ class RecognitionService:
                 pass
         elif matched and detect_type == _afd('J3iByfuD'):
             try:
-                if int(hwnd or 0) > 0:
-                    _client = _xa53d(int(hwnd))
-                    if _client is not None:
-                        out_fields["matched_image_center"] = PointValue(
-                            CoordinateSpace.CLIENT,
-                            int(cx) - int(_client[0]), int(cy) - int(_client[1]))
-                    else:
-                        out_fields["matched_image_center"] = PointValue(
-                            CoordinateSpace.SCREEN, int(cx), int(cy))
-                else:
-                    out_fields["matched_image_center"] = PointValue(
-                        CoordinateSpace.SCREEN, int(cx), int(cy))
+                space = CoordinateSpace.CLIENT if int(hwnd or 0) > 0 else CoordinateSpace.SCREEN
+                out_fields["matched_image_center"] = PointValue(space, int(cx), int(cy))
             except Exception:
                 pass
 
@@ -2021,7 +1953,7 @@ class RecognitionService:
         if detect_type == _afd('K0Gjxvu2') or detect_type == _afd('l5VRbg=='):
             region_img = self._capture_region_image(rec_mode, hwnd, x, y, w, h, screen_rect)
             if region_img is None:
-                return False
+                raise NodeExecutionError("侦测画面不可用，不能判定目标是否出现")
             _x10c1(token)
             if detect_type == _afd('l5VRbg=='):
                 return bool(self._yolo_frame_cond_ok(tgt_cond, region_img, env, with_overlay=True))
@@ -2059,7 +1991,7 @@ class RecognitionService:
             region_img = self._capture_region_image(rec_mode, hwnd, x, y, w, h,
                                                     screen_rect)
             if region_img is None:
-                return _afd('K1+rxcmn')
+                raise NodeExecutionError("侦测画面不可用，不能判定目标是否消失")
         else:
             region_img = None
         _x10c1(token)
@@ -2152,10 +2084,9 @@ class RecognitionService:
         if direction not in (_afd('K0qMxMWX'), _afd('K0qMxP2C'), _afd('K0qMxcq7'), _afd('K0qMxcq6')):
             direction = _afd('K0qMxP2C')
         try:
-            min_move = max(0, int(float(params.get(_afd('KEadxMK+SeRoaHy7tRU='), 4) or 4)))
+            min_move = max(0, int(float(params.get("最小位移px", 4))))
         except Exception:
             min_move = 4
-        output_center = ensure_bool(params.get(_afd('JmSOxPWLSeFIamSDIPD1sC+x'), False), default=False)
         tgt_cond = params.get(_afd('KUGzx9K2S8REa2C2')) or {}
         if not isinstance(tgt_cond, Mapping):
             tgt_cond = {}
@@ -2201,121 +2132,28 @@ class RecognitionService:
         screen_rect = _resolve_recognition_rect(rec_mode, hwnd, x, y, w, h, env)
         rect_args = (int(x), int(y), int(w), int(h))
 
-        state_key = str(node_id or "") or f"anon-{id(params)}"
-        with self._direction_lock:
-            st = self._direction_state.setdefault(
-                state_key, {_afd('rb9zVRdD'): None, _afd('qrNv'): None, _afd('rbVoTwY='): 0})
-
-        matched = False
-        last_dx = 0
-        last_dy = 0
+        state = detector()
+        track = state.direction
         while True:
             _x10c1(token)
-            center = self._direction_locate_center(
-                detect_type, tgt_cond, env, token, rec_mode, hwnd,
-                screen_rect, *rect_args)
-            with self._direction_lock:
-                if center is not None:
-                    prev = st.get(_afd('rb9zVRdD'))
-                    if prev is not None:
-                        dx = int(center[0]) - int(prev[0])
-                        dy = int(center[1]) - int(prev[1])
-                        last_dx = dx
-                        last_dy = dy
-
-
-                        if direction in (_afd('K0qMxMWX'), _afd('K0qMxP2C')):
-                            comp = dx
-                            expected_sign = 1 if direction == _afd('K0qMxP2C') else -1
-                        else:
-                            comp = dy
-                            expected_sign = 1 if direction == _afd('K0qMxcq6') else -1
-                        if abs(comp) >= min_move and (comp * expected_sign) > 0:
-                            if st.get(_afd('qrNv')) == direction:
-                                st[_afd('rbVoTwY=')] = int(st.get(_afd('rbVoTwY='), 0)) + 1
-                            else:
-                                st[_afd('qrNv')] = direction
-                                st[_afd('rbVoTwY=')] = 1
-                        else:
-
-                            st[_afd('qrNv')] = None
-                            st[_afd('rbVoTwY=')] = 0
-                        if st[_afd('rbVoTwY=')] >= confirm_frames:
-                            matched = True
-                    st[_afd('rb9zVRdD')] = center
-
+            center = self._direction_locate_center(detect_type, tgt_cond, env, token, rec_mode,
+                                                   hwnd, screen_rect, *rect_args)
+            matched = track.step(center, direction, min_move, confirm_frames)
             if progress is not None:
-                try:
-
-                    actual = _afd('J0eEx9+T')
-                    if last_dx or last_dy:
-                        if direction in (_afd('K0qMxMWX'), _afd('K0qMxP2C')):
-                            if last_dx < 0:
-                                actual = f"向左 {abs(int(last_dx))}px"
-                            else:
-                                actual = f"向右 {abs(int(last_dx))}px"
-                        else:
-                            if last_dy < 0:
-                                actual = f"向上 {abs(int(last_dy))}px"
-                            else:
-                                actual = f"向下 {abs(int(last_dy))}px"
-                    progress(center, actual, matched)
-                except Exception:
-                    pass
-            if matched:
-
-                with self._direction_lock:
-                    st[_afd('rbVoTwY=')] = 0
+                delta = track.dx if direction in ("向左", "向右") else track.dy
+                label = ("向右" if delta > 0 else "向左") if direction in ("向左", "向右") else (
+                    "向下" if delta > 0 else "向上")
+                progress(center, f"{label} {abs(delta)}px" if delta else "静止", matched)
+            if matched or not wait_poll(token, interval_ms, deadline):
                 break
-            if deadline is not None and time.monotonic() >= deadline:
-                break
-            time.sleep(interval_ms / 1000.0)
 
-        out_fields: Dict[str, Any] = {
-            _afd('qrNvRBFFxDaL'): direction,
-            _afd('qqI='): int(last_dx),
-            _afd('qqM='): int(last_dy),
-        }
-        details: Dict[str, Any] = {
-            _afd('o7tpQhpUyQ=='): bool(matched),
-            _afd('qrNvRBFFxDaL'): direction,
-            _afd('qr9pRBFF8i2c/74='): detect_type,
-            _afd('o7Nzfh9e2zy6/6M='): min_move,
-            _afd('qqI='): int(last_dx),
-            _afd('qqM='): int(last_dy),
-        }
-        if output_center:
-            try:
-                cur = st.get(_afd('rb9zVRdD'))
-                if cur is not None:
-                    sx = int(screen_rect.x) + int(cur[0])
-                    sy = int(screen_rect.y) + int(cur[1])
-                    client_xywh = _xa53d(int(hwnd)) if int(hwnd or 0) > 0 else None
-                    if client_xywh is not None:
-                        out_fields[_afd('qrNvRBFFxDaL0LhlqxkAJA==')] = PointValue(
-                            CoordinateSpace.CLIENT,
-                            int(sx) - int(client_xywh[0]),
-                            int(sy) - int(client_xywh[1]),
-                        )
-                    else:
-                        out_fields[_afd('qrNvRBFFxDaL0LhlqxkAJA==')] = PointValue(
-                            CoordinateSpace.SCREEN, int(sx), int(sy))
-            except Exception:
-                pass
-        packet = make_action_packet(
-            fields=out_fields,
-            metadata={
-                _afd('oLV5RC1F1CmA'): NodeType.CHANGE,
-                _afd('qr9pRBFF8jSK674='): _afd('KEykxOKgSedDaW6L'),
-                _afd('qr9pRBFF8i2c/74='): detect_type,
-                _afd('qrNvRBFFxDaL'): direction,
-                _afd('o7Nzfh9e2zy6/6M='): min_move,
-                _afd('rbVzRxtDwAaD/bptoB4='): confirm_frames,
-                _afd('p7RpRABHzDW64qg='): interval_ms,
-            },
-            source_node=NodeType.CHANGE,
-        )
-        return RecognitionOutcome(bool(matched), packet, MappingProxyType(details))
+        origin = (int(screen_rect.x), int(screen_rect.y))
+        space = CoordinateSpace.SCREEN
+        if int(hwnd or 0) > 0:
+            space, origin = CoordinateSpace.CLIENT, (int(x), int(y))
+        packet, details = track.result(params, matched, space, origin,
+                                      round((time.monotonic() - state.start) * 1000, 3))
+        return RecognitionOutcome(matched, packet, details)
 
     def _direction_locate_center(self, detect_type: str, cond: Mapping[str, Any],
                                  env: RuntimeEnvironment,
@@ -2328,7 +2166,7 @@ class RecognitionService:
 
         region_img = self._capture_region_image(rec_mode, hwnd, x, y, w, h, screen_rect)
         if region_img is None:
-            return None
+            raise NodeExecutionError("方向侦测没有取得有效画面")
         _x10c1(token)
         if detect_type == _afd('l5VRbg=='):
             # YOLO 版"这一拍目标在哪": 一次推理 -> 框心。与图片那一路**完全同构**
@@ -2341,8 +2179,7 @@ class RecognitionService:
                     return None
             except Exception:
                 return None
-            with self._yolo_lock:
-                _c = self._yolo_last_center
+            _c = getattr(self._yolo_evidence, "center", None)
             if _c is None:
                 return None
             return (int(_c[0]), int(_c[1]))
@@ -2468,10 +2305,9 @@ class RecognitionService:
             rect = hit.get('rect') or (0, 0, 0, 0)
             x, y, w, h = (int(rect[0]), int(rect[1]), int(rect[2]), int(rect[3]))
             if w > 0 and h > 0:
-                with self._yolo_lock:
-                    self._yolo_last_center = (x + w // 2, y + h // 2)
-                    self._yolo_last_name = str(hit.get('name', "") or "")
-                    self._yolo_last_score = float(hit.get('score', 0.0) or 0.0)
+                self._yolo_evidence.center = (x + w // 2, y + h // 2)
+                self._yolo_evidence.rect = (x, y, w, h)
+                self._yolo_evidence.score = hit.get("score")
         except Exception:
             pass
         return True
@@ -2479,13 +2315,12 @@ class RecognitionService:
     def _yolo_frame_cond_ok(self, cond: Mapping[str, Any], region_img, env,
                             with_overlay: bool = False) -> bool:
         # 没选模型 = 这一条没配置: **不要**去碰屏幕/推理, 直接算没命中。
-        raw = False
-        try:
-            if str(cond.get(_afd('l5VRbpSZDLx7BA=='), "") or "").strip():
-                raw = self._yolo_cond_ok(cond, region_img, env,
-                                         with_overlay=with_overlay)
-        except Exception:
-            raw = False
+        self._yolo_evidence.center = None
+        self._yolo_evidence.rect = None
+        self._yolo_evidence.score = None
+        if not str(cond.get("YOLO模型", "") or "").strip():
+            return False
+        raw = self._yolo_cond_ok(cond, region_img, env, with_overlay=with_overlay)
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         if reverse and bool(cond.get(_afd('kaNyTR1uxCq6+7pyoggR'), False)):
             return not raw
@@ -2514,12 +2349,10 @@ class RecognitionService:
             _xa9d0(cond.get(_afd('iT+zmJeGAw=='), 0)),
             _xa9d0(cond.get(_afd('jD+zmJeGAw=='), 0)),
         )
-        try:
-            pt_ok, _info = _x35f6(int(cx), int(cy), groups[0], tol,
-                                              rec_mode=rec_mode, hwnd=hwnd,
-                                              capture=self._capture)
-        except Exception:
-            pt_ok = False
+        pt_ok, _info = _x35f6(int(cx), int(cy), groups[0], tol,
+                              rec_mode=rec_mode, hwnd=hwnd, capture=self._capture)
+        if _info.get(_afd('r7lpVBNd')) is None:
+            raise NodeExecutionError("取色失败，无法判断目标是否存在")
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         return (not pt_ok) if reverse else pt_ok
 

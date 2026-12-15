@@ -2,8 +2,8 @@
   "title": "识别分支与条件输入",
   "summary": "用正则和负则选择接下来的路径，用条件口决定是否执行已被流程触发的动作。同一条件口接多个来源时任一命中即通过。",
   "sources": [
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:72",
-    ".xm_analysis/decoded/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/models.py:72",
+    "XM源码/mainapp/script_engine/models.py:168",
     ".xm_analysis/decoded/mainapp/ui.py:3831",
     ".xm_analysis/decoded/mainapp/script_engine/session.py:30",
     ".xm_analysis/decoded/mainapp/script_engine/session.py:439",

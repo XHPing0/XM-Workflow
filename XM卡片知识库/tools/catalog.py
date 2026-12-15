@@ -1,5 +1,6 @@
 """Reviewed semantics. Dictionaries use the spelling of *stored* XM parameters."""
-from extract import PATCH, SRC, table, panel, nav_fields, ref
+import ast
+from extract import tree, PATCH, SRC, table, panel, nav_fields, ref
 
 P = '前台模式'
 B = '后台模式'
@@ -15,9 +16,14 @@ TIMER = dict(操作类型='构建计时器',计时时长=3)
 PROFILES = {}
 
 def profile(name,category,aka,purpose,logic,packet,resources,minimum,typical,bad,why,src):
+    def source(f, n):
+        path=SRC/(f+'.py')
+        if isinstance(n, str):
+            n=next(m.lineno for m in ast.walk(tree(path)) if isinstance(m,ast.FunctionDef) and m.name==n)
+        return ref(path,n)
     PROFILES[name]=dict(category=category,aliases=aka.split(),purpose=purpose,behavior=logic,
         transfer=packet,resources=resources,examples=dict(minimal=minimum,typical=typical,
-        invalid={'params':bad,'reason':why}),sources=[ref(SRC/(f+'.py'),n) for f,n in src])
+        invalid={'params':bad,'reason':why}),sources=[source(f,n) for f,n in src])
 
 REC='script_engine/services/recognition'
 ACT='script_engine/services/input_actions'
@@ -33,22 +39,22 @@ profile('中转','数据','参数中转 计算 转换 偏移','对传入范围�
 profile('OCR','识别','文字识别 读字 文本判断 文字提取','读取矩形内的文字，按内容分支、传出结果或点击区域中心。',
  '判断结果模式按比较器和反向判断选择正则或负则。提取文字模式清空识别文本，使用版本扩展的提取语义。正则点击在命中且有中心时执行。',
  '启用传入参数时要求恰好一个矩形。可输出 recognition_rect、range_center、text。中心取整个识别区域中心，不能定位到单个词。','OCR 模型与可用画面。后台识别需有效的窗口绑定。',
- TEXT,CLK,dict(使用传入参数=True,操作模式='判断结果',识别文本='确定'),'未接入唯一的矩形参数时失败。',[(REC,1502),(REC,1613),(EX,167),('script_engine/time_parameters',234)])
+ TEXT,CLK,dict(使用传入参数=True,操作模式='判断结果',识别文本='确定'),'未接入唯一的矩形参数时失败。',[(REC,'_recognize_ocr'),(REC,'_x3a21'),(EX,'_regex_click_if_enabled'),('script_engine/time_parameters',234)])
 profile('图片','识别','找图 图像识别 模板匹配 YOLO','用模板或已配置的 YOLO 模型识别目标并分支。',
  '单张和批量截图使用模板资源。识别引擎和截图模式共同影响模型选择。单张新模板命名默认相似度 90，批量截图阈值控制采集帧变化量。','可输出识别矩形、结果矩形、结果中心。给 OCR 传输时只选一个矩形，给鼠标传输时选择中心。',
  '模板需指向实际图片，YOLO 需要可载入的模型及对应类别。示例路径仅作占位。',
  dict(识别范围=RECT,图片列表=[SAMPLE]),dict(识别范围=RECT,截图模式='YOLO模型',识别引擎='YOLO模型',YOLO模型='示例模型',YOLO目标类别=['按钮'],YOLO置信度=35,参数传出=True,传出结果图片中心位置=True),
- dict(截图模式='YOLO模型',YOLO模型=''),'缺少模型。',[(REC,170),(REC,1101),('zujian/image_recognition',4095),(EX,167)])
+ dict(截图模式='YOLO模型',YOLO模型=''),'缺少模型。',[(REC,170),(REC,'_recognize_image'),('zujian/image_recognition',4095),(EX,'_regex_click_if_enabled')])
 profile('颜色','识别','找色 比色 单点 多点 多次取色','按坐标或区域检查颜色，应用 RGB 容差。',
  '有有效识别范围时走区域识别，否则逐点匹配。多点颜色用 丨 分组，多次取色可在一组内以逗号列候选色。','输出正则、负则、条件。内部结果包含点位也不代表有参数输出端口。','需要与画面坐标系一致的色值及位置。',
  dict(坐标='120,90',颜色='#12AB34'),dict(取色模式='多点取色',坐标='120,90丨125,95',颜色='#12AB34丨#FFFFFF',R容差=5,G容差=5,B容差=5),
- dict(坐标='',颜色='#123456'),'未提供坐标或有效范围。',[(REC,846),(REC,2757)])
+ dict(坐标='',颜色='#123456'),'未提供坐标或有效范围。',[(REC,'_recognize_color'),(REC,'_parse_color_groups')])
 profile('变化','识别','侦测 变化检测 方向检测 状态变化','在轮询窗口中判断状态迁移、目标消失或移动方向。',
- '新状态使用基础条件与目标条件。目标消失配置基础条件。方向侦测仅用目标条件并要求可定位的目标。使用限时可避免未满足时持续等待。',
- '用正则、负则或条件分支。参数输出与组合成员存在兼容性差异。','按侦测类型准备颜色、文字、模板或模型。方向侦测不支持文字。',
+ '出现只用目标条件，目标消失只用基础条件，新状态使用两者。方向侦测使用可定位的目标，位移按相邻有效帧计算。',
+ '方向侦测开启输出中心坐标后，可用参数线传出一个已确认的当前点。消失、超时或无有效坐标时跳过依赖该点的动作。','按侦测类型准备颜色、文字、模板或模型。方向侦测不支持文字。',
  dict(侦测模式='变化侦测',侦测类型='文字',识别范围=RECT,目标状态='目标消失',基础条件={'判断模式':'包含','识别文本':'加载中'},超时模式='限时',超时秒数=5),
  dict(侦测模式='变化侦测',侦测类型='文字',识别范围=RECT,目标状态='新状态',基础条件={'判断模式':'包含','识别文本':'加载中'},目标条件={'判断模式':'包含','识别文本':'已完成'},轮询间隔ms=200,确认帧数=2,超时模式='限时',超时秒数=10),
- dict(侦测模式='方向侦测',侦测类型='文字'),'方向侦测无法使用文字定位，界面会改回图片。',[(REC,1649),(REC,2134),('zujian/change_recognition',1048)])
+ dict(侦测模式='方向侦测',侦测类型='文字'),'方向侦测无法使用文字定位，界面会改回图片。',[(REC,'_recognize_change'),(REC,'_recognize_direction'),('zujian/change_recognition',1048)])
 profile('键盘','操作','按键 热键组合 打字 文本输入','发送单键、组合键或输入文本。',
  '输入文本保存文本和参数开关，清除按键与按键计时字段。组合按键不保存单键执行方式。条件口可约束执行。','文本模式消费一个 TextValue，未传递时使用静态文本。无参数输出。','依赖输入模式、目标窗口及所选输入通道。',
  dict(按键='F'),dict(按键类型='输入文本',使用传入参数=True,文本=''),dict(按键类型='组合按键',按键=''),'空字符串不是组合键。',[(ACT,471),('zujian/keyboard_actions',1795)])
@@ -58,7 +64,7 @@ profile('鼠标','操作','单击 双击 移动 滚轮 拖动','执行鼠标按�
  dict(执行方式='移动',移动坐标='120'),'坐标缺少 Y 值且无上游点，可能回退到 (0,0)。',[(ACT,795),('zujian/mouse_actions',1989)])
 profile('延迟','时间','等待 间隔 暂停 倒计时','按固定时长、随机范围、当天时间或传入的时间结果等待。',
  '指定时间已过立即继续。参数延迟在卡片开始时读取一次，转换无效时依次取备用时长、时长、1000 毫秒。0 有效。','只有参数延迟消费 time_conversion 元数据。仍需入口线，未连接参数与转换失败的处理不同。','指定时间使用运行电脑本地时钟。',
- dict(延迟模式='固定延迟',时长=500),dict(延迟模式='参数延迟',使用传入参数=True,备用时长=1000),dict(延迟模式='随机延迟',抖动最小值=800,抖动最大值=500),'下限超过上限。',[(EX,120),('script_engine/time_parameters',132),('script_engine/time_parameters',215)])
+ dict(延迟模式='固定延迟',时长=500),dict(延迟模式='参数延迟',使用传入参数=True,备用时长=1000),dict(延迟模式='随机延迟',抖动最小值=800,抖动最大值=500),'下限超过上限。',[(EX,'_delay'),('script_engine/time_parameters',132),('script_engine/time_parameters',215)])
 profile('录制','操作','回放 键鼠录制 寻路 3D寻路录制','根据现有键鼠录制或寻路路线资源回放。',
  '普通录制按数据名及工作流资源目录定位 .jslz。寻路录制区分大地图与路线，回放配置由默认表叠加卡片设定。','支持流程、条件与循环入口，不提供通用参数口。','需要真实录制资源。寻路依赖路线、捕捉区域、图标或模型等，2D 设置还需导航盘。',
  dict(录制数据名='示例片段'),dict(录制数据名='示例片段',录制配置={'mode':'仅键盘','scope':'屏幕全局','coord':'相对屏幕'},注入模型='普通键鼠'),
@@ -67,13 +73,13 @@ profile('系统','操作','系统操作 计时器 播报','选择计时器、音
  '六种操作互斥。计时时长用秒计，提前连出会缩短等待。程序、进程、电源操作具有外部副作用，必须明确用户意图，测试不执行。','支持条件口和流程入口，无参数输入。','程序、音频必须可访问，进程目标来自当前设备。',TIMER,dict(**TIMER,计时方式='倒计时',提示音播报=False,到时连出=True,连出秒=2),
  dict(操作类型='语音播报',音频文件=''),'缺少音频文件。',[('script_engine/services/system',41),('zujian/system_actions',1218)])
 profile('组合','容器','全部满足 并行识别 多条件','合并多个识别条件，全部命中时进入正则分支。',
- '并行取得成员结果，按 all 汇总。成员设置按成员类型解释，核心验证允许图片、颜色、OCR。','动态输入输出按成员从 1 编号。参数端口依成员实际能力产生。','继承每个成员的图片、模型或识别区域需求。',
+ '组合支持图片、颜色、OCR、变化。变化成员按轮采样，建议设置限时。','动态输入输出按成员从 1 编号。参数端口依成员实际能力产生。','继承每个成员的图片、模型或识别区域需求。',
  dict(成员=['OCR','颜色'],成员设置=[TEXT,{'颜色':'#FFFFFF','坐标':'1,2'}]),dict(成员=['OCR','图片'],成员设置=[TEXT,{'图片列表':[SAMPLE],'识别范围':RECT}],成员ID=['A001','A002']),
- dict(成员=['OCR','变化'],成员设置=[TEXT,{}]),'编译器不接受变化成员。',[(EX,241),(EX,320),('script_engine/compiler',408)])
+ dict(成员=['OCR','键盘'],成员设置=[TEXT,{'按键':'A'}]),'组合只接受识别条件。',[(EX,'_composite'),(EX,'_output_packet'),('script_engine/compiler',408)])
 profile('顺序','容器','顺序编组 动作序列','按成员顺序执行键盘、鼠标、延迟、系统操作。',
  '可对整组或指定成员设置条件。成员设置和成员列表按下标对齐，执行完毕走出口。','整组条件与 #N 条件不同，参数通过 #N 参数传给指定成员。','继承成员的窗口、输入设备或文件依赖。',
  dict(成员=['延迟','延迟'],成员设置=[{'时长':100},{'时长':200}]),dict(成员=['键盘','延迟','键盘'],成员设置=[{'按键':'A'},{'时长':500},{'按键':'B'}]),
- dict(成员=['键盘','延迟'],成员设置=[{}]),'成员设置长度与成员数量不同。',[(EX,344),(EX,420),('script_engine/compiler',408)])
+ dict(成员=['键盘','延迟'],成员设置=[{}]),'成员设置长度与成员数量不同。',[(EX,'_sequence'),(EX,'_members'),('script_engine/compiler',408)])
 
 
 def annotate(t,fields,probe):
@@ -187,14 +193,14 @@ def annotate(t,fields,probe):
         when('超时秒数','超时模式=限时')
         when('判定方向 最小位移px 输出中心坐标','侦测模式=方向侦测')
         number('最小位移px',0,200,'px')
-        note('最小位移px','重载和执行时 0 会因缺省回退变成 4。')
-        put('输出中心坐标',type='boolean',role='冲突项',meaning='有面板开关，但当前引擎不声明变化参数出口。')
+        note('最小位移px','0 表示不加位移门槛，静止不算方向。')
+        put('输出中心坐标',type='boolean',role='配置',meaning='仅方向确认成功后输出唯一的当前中心点，不需要另设参数传出。')
         put('侦测类型',optionsByMode={'方向侦测':['图片','颜色','YOLO'],'变化侦测':['图片','颜色','文字','YOLO']})
-        put('目标状态',exclude=['出现'],status='存在冲突',meaning='界面保存“出现”，引擎单独识别“目标出现”。暂不生成该分支。')
+        note('目标状态','兼容读取目标出现。新图保存为出现。')
         put('轮询间隔ms',unit='ms')
         put('YOLO模型',role='派生',meaning='从目标条件提升供打包，实际识别使用条件内部的模型。')
         need('基础条件','变化侦测的新状态或目标消失')
-        need('目标条件','新状态或方向侦测')
+        need('目标条件','新状态、出现或方向侦测')
         children={'反向判断':{'type':'boolean'},'图片列表':{'type':'array','when':'图片','children':FILES},
           '图片存储子文件夹':{'type':'string','when':'图片'},'YOLO模型':{'type':'string','when':'YOLO'},
           'YOLO目标类别':{'type':'array','when':'YOLO'},'YOLO置信度':{'type':'integer','uiRange':[5,90],'unit':'%','when':'YOLO'},
@@ -276,10 +282,8 @@ def annotate(t,fields,probe):
         need('操作类型','所有系统操作。避免根据空白界面初值选择动作。')
     elif t in ('组合','顺序'):
         put('成员 成员设置 成员显示 成员ID 成员批注',type='array',meaning='按成员位置对齐。端口从 #1 开始编号。')
-        put('成员',itemEnum=['颜色','图片','OCR'] if t=='组合' else ['键盘','鼠标','延迟','系统'],maxItems=32)
+        put('成员',itemEnum=['颜色','图片','OCR','变化'] if t=='组合' else ['键盘','鼠标','延迟','系统'],maxItems=32)
         fields['成员'].pop('enum',None)
-        if t=='组合':
-            put('成员',status='存在冲突',exclude=['变化'],meaning='界面可添加变化，但编译器不允许。按 itemEnum 选择。')
         need('成员 成员设置','容器必须有成员，两个数组长度一致')
         note('成员设置','每项为同下标成员类型的 params 字典。')
         note('成员显示','显示别名列表，复制卡片时会移除。')

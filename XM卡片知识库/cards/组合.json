@@ -8,7 +8,7 @@
     "多条件"
   ],
   "purpose": "合并多个识别条件，全部命中时进入正则分支。",
-  "behavior": "并行取得成员结果，按 all 汇总。成员设置按成员类型解释，核心验证允许图片、颜色、OCR。",
+  "behavior": "组合支持图片、颜色、OCR、变化。变化成员按轮采样，建议设置限时。",
   "transfer": "动态输入输出按成员从 1 编号。参数端口依成员实际能力产生。",
   "resources": "继承每个成员的图片、模型或识别区域需求。",
   "examples": {
@@ -59,27 +59,29 @@
       "params": {
         "成员": [
           "OCR",
-          "变化"
+          "键盘"
         ],
         "成员设置": [
           {
             "识别范围": "100,80,240,64",
             "识别文本": "确定"
           },
-          {}
+          {
+            "按键": "A"
+          }
         ]
       },
-      "reason": "编译器不接受变化成员。"
+      "reason": "组合只接受识别条件。"
     }
   },
   "sources": [
     "XM源码/mainapp/ui.py:603",
     "XM源码/mainapp/script_engine/models.py:84",
-    "XM源码/mainapp/script_engine/executors/default.py:241",
-    "XM源码/mainapp/script_engine/executors/default.py:320",
+    "XM源码/mainapp/script_engine/executors/default.py:245",
+    "XM源码/mainapp/script_engine/executors/default.py:139",
     "XM源码/mainapp/script_engine/compiler.py:408"
   ],
-  "status": "存在冲突",
+  "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
   "ports": {
     "ui": {
@@ -130,9 +132,9 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:10669",
+          "XM源码/mainapp/ui.py:10660",
           "XM源码/mainapp/ui.py:3319",
-          "XM源码/mainapp/ui.py:10517",
+          "XM源码/mainapp/ui.py:10508",
           "XM源码/mainapp/ui.py:1409",
           "XM源码/mainapp/ui.py:1538",
           "XM源码/mainapp/ui.py:1572",
@@ -145,7 +147,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:422",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:388",
             "fallback": []
           }
         ]
@@ -157,7 +159,7 @@
       "requiredWhen": "容器必须有成员，两个数组长度一致"
     },
     "成员": {
-      "status": "存在冲突",
+      "status": "已验证",
       "role": "配置",
       "type": "array",
       "evidence": {
@@ -166,14 +168,14 @@
           "XM源码/mainapp/ui.py:3323",
           "XM源码/mainapp/ui.py:6209",
           "XM源码/mainapp/ui.py:6355",
-          "XM源码/mainapp/ui.py:10516",
+          "XM源码/mainapp/ui.py:10507",
           "XM源码/mainapp/ui.py:1681",
           "XM源码/mainapp/ui.py:6117",
           "XM源码/mainapp/ui.py:6279"
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:421",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:387",
             "fallback": []
           }
         ]
@@ -181,16 +183,14 @@
       "uiDefault": [],
       "observedIn": "成员=颜色",
       "engineDefault": [],
-      "meaning": "界面可添加变化，但编译器不允许。按 itemEnum 选择。",
+      "meaning": "按成员位置对齐。端口从 #1 开始编号。",
       "itemEnum": [
         "颜色",
         "图片",
-        "OCR"
-      ],
-      "maxItems": 32,
-      "exclude": [
+        "OCR",
         "变化"
       ],
+      "maxItems": 32,
       "requiredWhen": "容器必须有成员，两个数组长度一致"
     },
     "成员显示": {
@@ -206,7 +206,7 @@
           "XM源码/mainapp/ui.py:1799",
           "XM源码/mainapp/ui.py:6119",
           "XM源码/mainapp/ui.py:6281",
-          "XM源码/mainapp/ui.py:10532",
+          "XM源码/mainapp/ui.py:10523",
           "XM源码/mainapp/ui.py:1512"
         ]
       },
@@ -220,11 +220,9 @@
         "save": [
           "XM源码/mainapp/ui.py:6210",
           "XM源码/mainapp/ui.py:6356",
-          "XM源码/mainapp/ui.py:10421",
           "XM源码/mainapp/ui.py:1677",
           "XM源码/mainapp/ui.py:6118",
           "XM源码/mainapp/ui.py:6280",
-          "XM源码/mainapp/ui.py:10364",
           "XM源码/mainapp/ui.py:1470"
         ]
       },
@@ -310,19 +308,7 @@
     }
   },
   "readOnlyOrLegacy": {},
-  "conflicts": [
-    {
-      "card": "组合",
-      "feature": "成员=变化",
-      "detail": "界面可添加，编译器返回 invalid_member_type_for_container。",
-      "advice": "只选颜色、图片、OCR。",
-      "evidence": [
-        "reports/panels.json",
-        "reports/scenarios.json"
-      ],
-      "status": "存在冲突"
-    }
-  ],
+  "conflicts": [],
   "modeChanges": [
     {
       "case": "成员=颜色",
@@ -414,21 +400,21 @@
       "issues": [
         {
           "code": "invalid_member_type_for_container",
-          "message": "node '2': 组合 member [2] '变化' is not allowed (allowed: ['颜色', '图片', 'OCR'])",
+          "message": "node '2': 组合 member [2] '键盘' is not allowed (allowed: ['颜色', '图片', 'OCR', '变化'])",
           "severity": "error",
           "node_id": "2",
           "port_name": null,
           "edge_index": null
         }
       ],
-      "graph_sha256": "474b7bfdf83cff33f51762effd73b742c1c622e4c0180cfc8fe6ac50547d9d7f",
+      "graph_sha256": "aeba75727e5016bbd8571d6aeb57eb33330c96552277a98ca767c5d6eb444cb3",
       "target_node": 2,
       "context": [
         "启停",
         "组合"
       ],
       "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
-      "reason": "编译器不接受变化成员。",
+      "reason": "组合只接受识别条件。",
       "interpretation": "编译器拒绝。"
     }
   },

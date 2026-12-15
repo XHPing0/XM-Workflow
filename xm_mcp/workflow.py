@@ -137,11 +137,21 @@ def fresh_id(ids: set) -> str:
             return key
 
 
+def canonical_detection(kind, params):
+    if kind == "变化" and params.get("目标状态") == "目标出现":
+        params["目标状态"] = "出现"
+    if kind == "组合":
+        for item, child in zip(params.get("成员") or [], params.get("成员设置") or []):
+            if isinstance(child, dict) and item == "变化":
+                canonical_detection(item, child)
+
+
 def initialize_nodes(name, nodes, ids):
     for node in nodes:
         node.update(workflow=name, card_id=fresh_id(ids), annotation=node["annotation"].strip(),
                     display_name=node["display_name"].strip() or node["type"])
         params = node["params"]
+        canonical_detection(node["type"], params)
         if node["type"] in ("组合", "顺序") and isinstance(params.get("成员"), list):
             count = len(params["成员"])
             params["成员ID"] = [fresh_id(ids) for _ in range(count)]
