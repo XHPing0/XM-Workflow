@@ -165,6 +165,12 @@ _PATH = {
     "maximize":"M5 5H19V19H5Z",
     "restore":"M4 8H16V20H4ZM8 8V4H20V16H16",
     "monitor":"M2 4H22V18H2ZM12 18V22M7 22H17",
+    "list":"M8 5H21M8 12H21M8 19H21M3 5h.2M3 12h.2M3 19h.2",
+    "sequence":"M10 3H21M10 11H21M10 19H21M3 4l2-1v5M2.5 14a2 2 0 0 1 4 0c0 1.6-4 3-4 5h4",
+    "stack":"M4 3h10v10H4q-1 0-1-1V4q0-1 1-1ZM18 10h2q1 0 1 1v9q0 1-1 1h-9q-1 0-1-1v-3",
+    "scan-motion":"M3 7V4q0-1 1-1h3M17 3h3q1 0 1 1v3M3 17v3q0 1 1 1h3M17 21h3q1 0 1-1v-3M3 12h4l3-5 4 10 3-5h4",
+    "stable":"M5 3h14q2 0 2 2v11q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M12 18v3m-4 0h8M8 10l3 3 5-6",
+    "route-nodes":"M11 6h4M9 18h4M6 9v7q0 2 2 2h1M15 6h1q2 0 2 2v7M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
 }
 _PATH.update({"layout-grid":_PATH["grid-2x2"],"ocr":_PATH["scan"]+"M9 9H15M12 9V15",
               "cloud-check":_PATH["cloud"]+"M9 12L11 14L15 10"})

@@ -37,9 +37,38 @@ if BUNDLED:
 from mainapp.xm_control.fusion_run_test import preview_sample
 
 
+def gestures(window, editor):
+    view, scene = window.view, window.scene
+    assert len(editor.buttons) == 4
+    view.setFocus()
+    QTest.qWait(35)
+    node = scene.nodes[2]
+    spot = view.mapFromScene(node.sceneBoundingRect().center()).toPoint()
+    start = node.pos()
+    camera = editor.camera()
+
+    def drag(pt, delta):
+        QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, pt)
+        QTest.mouseMove(view, pt + delta)
+        QTest.qWait(25)
+        QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, pt + delta)
+        QTest.qWait(25)
+
+    QTest.keyPress(view, Qt.Key_Space)
+    assert editor.space_pan
+    drag(spot, QPoint(31, 28))
+    QTest.keyRelease(view, Qt.Key_Space)
+    assert node.pos() == start and node.isSelected()
+    assert editor.camera()[1:] == (camera[1]+31, camera[2]+28)
+    assert not editor.space_pan and not editor.dragging
+    drag(QPoint(290, 160), QPoint(-31, -28))
+    assert node.isSelected() and editor.camera() == camera
+
+
 def check_repeated_drops(window):
     from mainapp.qml_canvas.fusion_graph import SIZES
     scene, view = window.scene, window.view
+    assert set(SIZES) == set(ui.NODE_SPECS)
     for kind, size in SIZES.items():
         scene.clear_graph()
         view._do_full_refresh()
@@ -147,6 +176,7 @@ def run(source=None, output=None):
             QTest.qWait(220)
             position_sample(w)
             capture("01-Editor")
+            gestures(w, shell.editor)
             lib=shell.editor.library
             def visible_cards():
                 vp=lib.scroller.viewport()

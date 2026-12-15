@@ -5911,6 +5911,9 @@ class GraphScene(QGraphicsScene):
             visible_w = 800
         step_x = 180.0
         step_y = 130.0
+        if getattr(view, "_fusion", False):
+            from mainapp.qml_canvas.fusion_graph import WIDTH, TILE, CAPTION
+            step_x, step_y = WIDTH + 84, TILE + CAPTION + 50
         cols = max(1, int(visible_w // step_x))
         col = count % cols
         row = count // cols

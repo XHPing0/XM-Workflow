@@ -47,7 +47,8 @@ def run():
             view.set_fusion(True)
             view.fit_fusion()
             QTest.qWait(100)
-            assert card._fusion_visual["templateUrl"].startswith("file:///")
+            from .fusion_graph import glyph
+            assert glyph("图片").startswith("data:image/svg+xml;base64,")
             view.set_fusion_dots(False)
             assert not view.rootObject().property("fusionDots")
             view.set_fusion_dots(True)

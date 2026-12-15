@@ -1221,6 +1221,9 @@ class NodeListModel(_x16ff):
             except Exception:
                 return ""
         if role_name == _afd('MhtwQj8Wssrq+g=='):
+            if getattr(node, "_fusion_rect", None):
+                from .fusion_graph import glyph
+                return glyph(node.spec.name)
             key = _xf2e8(node)
             if not key:
                 return ""

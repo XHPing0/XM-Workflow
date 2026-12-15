@@ -278,7 +278,7 @@ Item {
         // 切换, 300 张卡会同时销毁/新建 ~3600 个 Item(实测一次 265ms 级停顿);
         // 常驻后切换只是可见性翻转, 代价接近零(不可见 Item 不参与渲染同步)。
         Repeater {
-            model: content.skeletonCount
+            model: card.special ? 0 : content.skeletonCount
             delegate: Rectangle {
                 x: 10
                 y: Math.max(card.inputs ? card.inputs.length : 0, card.outputs ? card.outputs.length : 0) * 16 + 16 + index * 14
@@ -293,7 +293,7 @@ Item {
             }
         }
         Repeater {
-            model: card.inputs ? card.inputs.length : 0
+            model: !card.special && card.inputs ? card.inputs.length : 0
             delegate: Item {
                 id: inputRow
                 property var portData: card.inputs && index < card.inputs.length ? card.inputs[index] : ({})
@@ -401,7 +401,7 @@ Item {
             }
         }
         Repeater {
-            model: card.outputs ? card.outputs.length : 0
+            model: !card.special && card.outputs ? card.outputs.length : 0
             delegate: Item {
                 id: outputRow
                 property var portData: card.outputs && index < card.outputs.length ? card.outputs[index] : ({})
@@ -499,7 +499,7 @@ Item {
             spacing: 6
             visible: !card.lowDetail
             Repeater {
-                model: card.rows || []
+                model: card.special ? [] : card.rows || []
                  delegate: Rectangle {
                      id: infoRow
                      property bool hasArrows: Boolean(card.valueOf(modelData, "hasArrows", false))
@@ -529,7 +529,7 @@ Item {
                 }
             }
             Repeater {
-                model: card.members || []
+                model: card.special ? [] : card.members || []
                 delegate: Rectangle {
                     id: memberRow
                     property bool rowHover: false
@@ -640,7 +640,7 @@ Item {
 
     Rectangle {
         id: annotationBox
-        visible: card.hovered && !card.rowHoverActive && card.annotation.length > 0
+        visible: !card.special && card.hovered && !card.rowHoverActive && card.annotation.length > 0
         x: card.width + 8
         y: 8
         // 宽度跟随文本实际内容：取测量文本的自然宽（限幅 120~380），而非固定 1.8 倍卡宽

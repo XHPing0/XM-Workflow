@@ -106,6 +106,31 @@ class RunIndex:
             run["events"].append(item)
             run["count"] += 1
 
+    def card_states(self, name, previous):
+        """Bounded, read-only view of recent top-level card events for the graph."""
+        with self.lock:
+            run = next((r for r in reversed(self.runs.values()) if name and r["name"] == name), None)
+            if run is None:
+                return None, {}
+            stamp = (run["session_id"], run["count"])
+            if stamp == previous:
+                return stamp, {}
+            rows = list(run["events"])
+            finished = run["state"] in END
+        states = {}
+        for item in rows:
+            if item.get("call_id") or not str(item.get("node_id")).isdecimal():
+                continue
+            nid = int(item["node_id"])
+            kind = item["kind"]
+            if kind == "node_started":
+                states[nid] = "" if finished else "running"
+            elif kind in ("node_finished", "condition_evaluated"):
+                states[nid] = "ok"
+            elif kind == "node_failed":
+                states[nid] = "failed"
+        return stamp, states
+
     def available(self):
         with self.lock:
             return [pick(r, "session_id name state") for r in reversed(self.runs.values())]

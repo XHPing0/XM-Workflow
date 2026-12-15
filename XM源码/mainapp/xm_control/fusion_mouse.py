@@ -45,16 +45,18 @@ class MousePage(Draft):
         self.action(self.rail,"",lambda:self.shell.navigate("settings"),10,776,52,48,
                     "settings","plain",tip="设置",size=25)
         self.zoom_button = self.action(self,"",self.zoom_menu,106,797,134,42,"search",size=20)
-        palette = self.surface(449,779,356,61,True)
+        palette = self.surface(480,779,294,61,True)
         self.tools = []
         for i,(glyph,tip,fn) in enumerate((
-                ("cursor","选择",lambda:self.pan(False)),("hand","平移",lambda:self.pan(True)),
+                ("cursor","选择与平移 · 空格拖动临时平移",shell.editor.gestures),
                 ("link","更改连线样式",self.host.act_edge_straight.trigger),
                 ("scan","适应画布",self.fit),("note","编辑注释",shell.editor.note))):
-            b=self.action(palette,"",fn,16+62*i+(30 if i>2 else 0),9,49,43,glyph,"plain",tip=tip,size=26)
+            b=self.action(palette,"",fn,16+62*i+(26 if i>1 else 0),9,49,43,glyph,"plain",tip=tip,size=26)
             self.tools.append(b)
-        self.divider(palette,209,14,1,32)
-        self.pan(False)
+        self.divider(palette,147,14,1,32)
+        self.tools[0].setStyleSheet("QPushButton{background:#5263ff;}")
+        self.view._bridge.panStateChanged.connect(self.sync_pointer)
+        self.sync_pointer()
 
         p=self.surface(1028,16,634,837,True)
         self.area(label_icon(p,"mouse","#2451b7",39,"#e6efff"),27,20,71,69)
@@ -150,7 +152,7 @@ class MousePage(Draft):
             self.fit_timer.stop()
             self.view.removeEventFilter(self)
             self.mounted=False
-            self.pan(False)
+            self.shell.editor.reset_pointer()
             self.view.setParent(self.shell.editor)
             self.view.setGeometry(self.shell.editor.rect())
             self.view.lower()
@@ -186,11 +188,8 @@ class MousePage(Draft):
             menu.addAction(str(pct)+"%",change)
         menu.exec(self.zoom_button.mapToGlobal(QPoint()))
 
-    def pan(self, enabled):
-        self.shell.editor.pan(enabled)
-        for i,glyph in enumerate(("cursor","hand")):
-            self.tools[i].setIcon(icon(glyph,"white" if enabled==i else INK,26))
-            self.tools[i].setStyleSheet("QPushButton{background:#5263ff;}" if enabled==i else "")
+    def sync_pointer(self):
+        self.tools[0].setIcon(icon("hand" if self.view._pan_active else "cursor","white",25))
 
     def tab(self,index):
         self.tabs.setIndex(index)

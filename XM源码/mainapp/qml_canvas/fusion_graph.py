@@ -1,25 +1,61 @@
-"""Presentation helpers for the optional compact graph. The .af schema stays unchanged."""
+"""View-only node geometry. The engine, .af coordinates and port identities stay native."""
+from base64 import b64encode
+from functools import lru_cache
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QUrl
+from PySide6.QtCore import QRectF
 
-from ..xm_control.frames import safe_template
-
-
-# Nominal 100% uses 0.8 screen pixels per graph unit. The graph remains in
-# scene coordinates, including for native hit testing and group rectangles.
-SIZES = {"启停": (190, 90), "图片": (424, 252), "鼠标": (275, 114), "返回": (275, 114)}
+# Logical graph units, 0.8 screen pixels per unit at 100%. The hit box includes the caption.
+TILE = 108
+CAPTION = 36
+WIDTH = 156
+ICONS = {
+    "启停": ("play", "#32d7a0"), "图片": ("image", "#627aff"),
+    "颜色": ("palette", "#e67577"), "OCR": ("ocr", "#4181ef"),
+    "场景": ("layers", "#8a60de"), "变化": ("scan-motion", "#4488db"),
+    "鼠标": ("mouse", "#4385ff"), "键盘": ("keyboard", "#308daf"),
+    "延迟": ("clock", "#c77c37"), "稳定": ("stable", "#19a58a"),
+    "调用": ("workflow", "#7060ed"), "返回": ("stop", "#586479"),
+    "进度": ("flag", "#2da989"), "中转": ("route-nodes", "#9961da"),
+    "系统": ("settings", "#5e738e"), "录制": ("film", "#dc6178"),
+    "组合": ("stack", "#8258d1"), "顺序": ("sequence", "#6071e4"),
+}
+SIZES = {name: (WIDTH, TILE + CAPTION) for name in ICONS}
 PRIMARY = {"入口", "启动", "正则", "负则", "出口"}
-COLORS = {"负则": "#90939f", "参数": "#9261df", "条件": "#c08432", "循环": "#36a46f"}
+COLORS = {"负则": "#99a6bc", "参数": "#9467dc", "条件": "#ca8236", "循环": "#2da27e",
+          "超时": "#c88237", "采集失败": "#d86570", "失败": "#d86570", "未知画面": "#99a6bc"}
+FLOW = "#7283ff"
+
+
+@lru_cache(maxsize=32)
+def glyph(kind):
+    """One shared SVG texture per type, with bespoke two-tone primary symbols."""
+    from ..xm_control.fusion_style import _PATH
+    name, color = ICONS.get(kind, ("box", "#72809a"))
+    special = {
+        "启停": '<path fill="#3bdca8" stroke="none" d="M5 4Q5 2 7 3L21 11Q22.6 12 21 13L7 21Q5 22 5 20Z"/>',
+        "图片": ('<defs><linearGradient id="sky" x1="0%" y1="100%" x2="95%" y2="0%">'
+               '<stop stop-color="#4686ff"/><stop offset="1" stop-color="#a474ff"/></linearGradient></defs>'
+               '<path stroke="url(#sky)" d="M2 18L8 9Q9 7.5 10 9L14 15L16 12Q17 10.8 18 12L22 18Q23 20 21 20H3Q1 20 2 18Z"/>'
+               '<circle cx="17" cy="5" r="2.8" stroke="#9770ff"/>'),
+        "鼠标": ('<path d="M5 10V9A7 7 0 0 1 12 2V10Z" fill="#a9cbff" stroke="none"/>'
+               '<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2V10H5"/>'),
+        "返回": '<rect x="5" y="5" width="14" height="14" rx="3"/>',
+    }
+    inner = special.get(kind) or f'<path d="{_PATH[name]}"/>'
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="144" height="144">'
+           f'<g fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" '
+           f'stroke-linejoin="round">{inner}</g></svg>')
+    return "data:image/svg+xml;base64," + b64encode(svg.encode()).decode("ascii")
 
 
 def connection_style(start, end, name, extras):
     """Keep the preview and the dropped edge tangent to the same port."""
     if not extras["straight"] and end.x() > start.x():
-        handle = min(150, (end.x() - start.x()) * 0.58)
+        handle = min(200, (end.x() - start.x()) * 0.5)
         extras.update(c1x=start.x() + handle, c1y=start.y(),
                       c2x=end.x() - handle, c2y=end.y())
-    return COLORS.get(name, "#5363ff")
+    return COLORS.get(name, FLOW)
 
 
 def bundled(edge):
@@ -38,53 +74,63 @@ def bundled(edge):
 def port_data(name, port):
     links = port.edges
     negative = name == "入口" and links and all(e.start_port.name == "负则" for e in links)
-    return dict(primary=name in PRIMARY, raw=name,
+    tone = "负则" if negative else name.split(" ")[-1]
+    return dict(primary=name in PRIMARY or port.node.spec.name == "中转", raw=name,
                 folded=bool(links and all(bundled(e) for e in links)),
-                color=COLORS.get("负则" if negative else name, "#5363ff"))
+                color=COLORS.get(tone, FLOW))
 
 
-def _face(node, root):
-    kind, params = node.spec.name, node.params
-    card_id = str(node.card_id or "")
-    number = card_id[1:] if card_id.startswith("C") else card_id
-    number = f"#{int(number):02d}" if number.isdecimal() and len(number) < 12 else card_id
-    data = dict(kind=kind, title=node._display_name or kind, detail="", templateUrl="",
-                breakpoint=bool(params.get("调试断点")),
-                number=number or f"#{node.node_id:02d}")
+def _summary(kind, params):
     if kind == "图片":
+        if params.get("识别引擎") == "YOLO模型" or params.get("截图模式") == "YOLO模型":
+            return f"YOLO · 置信度 {params.get('YOLO置信度', 25)}%"
         templates = params.get("图片列表")
-        if not isinstance(templates, list):
-            templates = []
-        template = templates[0] if templates else {}
-        if not isinstance(template, dict):
-            template = {}
-        name = str(template.get("name") or "")
-        suffix = name.rpartition("-")[2].strip() if "-" in name else ""
+        if not isinstance(templates, list) or not templates or not isinstance(templates[0], dict):
+            return "未设置模板"
+        suffix = str(templates[0].get("name") or "").rpartition("-")[2]
         similarity = min(100, int(suffix)) if suffix.isdecimal() and len(suffix) < 5 else 100
-        data["detail"] = f"相似度  {similarity}%" if template else "未设置图片"
-        if len(templates) > 1:
-            data["detail"] += f"    1 / {len(templates)}"
-        if root and template:
-            key = (Path(root), str(template.get("saved_path") or ""))
-            if getattr(node, "_fusion_template_key", None) != key:
-                node._fusion_template_key = key
-                try:
-                    path = safe_template(*key)
-                    node._fusion_template_url = QUrl.fromLocalFile(str(path)).toString()
-                except (OSError, ValueError):
-                    node._fusion_template_url = ""
-            data["templateUrl"] = node._fusion_template_url
-    elif kind == "鼠标":
-        data["detail"] = str(params.get("按键") or "") + str(params.get("执行方式") or "")
-    elif kind == "返回":
-        data["detail"] = str(params.get("result") or "")
-    return data
+        return f"{len(templates)} 张模板 · 相似度 {similarity}%"
+    if kind in ("组合", "顺序"):
+        members = params.get("成员") or []
+        return f"{len(members)} 个成员" if isinstance(members, list) else ""
+    if kind == "延迟" and params.get("延迟模式", "固定延迟") == "固定延迟":
+        return f"等待 {params.get('时长', 0)} ms"
+    keys = {
+        "启停": ("启停控制",), "鼠标": ("按键", "执行方式"), "键盘": ("执行方式", "按键"),
+        "OCR": ("操作模式", "判断模式", "识别文本"), "颜色": ("取色模式", "颜色"),
+        "延迟": ("延迟模式", "时长", "目标时间"), "返回": ("result",), "变化": ("侦测类型",),
+        "稳定": ("mode", "timeout_ms"), "调用": ("workflow_id",),
+        "进度": ("key", "checkpoint_id"), "系统": ("操作",), "中转": ("参数类型",),
+    }
+    return " · ".join(str(params[k])[:80] for k in keys.get(kind, ()) if params.get(k) not in (None, ""))
+
+
+def _face(node):
+    kind, p = node.spec.name, node.params
+    return dict(kind=kind, title=node.effective_title() or kind,
+                detail=_summary(kind, p), breakpoint=bool(p.get("调试断点")),
+                disabled=not node.isEnabled(), outcome=getattr(node, "_xm_outcome", ""))
+
+
+def _slots(ports, height):
+    """Anchor flow at the centre. Leave handle-sized gaps for auxiliary data ports."""
+    mid = height / 2
+    if len(ports) == 1:
+        return [mid]
+    if [name for name, _ in ports[:2]] == ["正则","负则"] and len(ports) <= 4:
+        rest = iter((mid - 43, mid + 43))
+        return [mid - 21 if name == "正则" else mid + 21 if name == "负则" else next(rest)
+                for name, _ in ports]
+    if len(ports) <= 4 and ports and ports[0][0] in ("入口", "出口"):
+        return [mid, mid - 24, mid + 25, mid - 44][:len(ports)]
+    step = min(28, (height - 24) / max(1, len(ports) - 1))
+    return [mid + (i - (len(ports)-1)/2) * step for i in range(len(ports))]
 
 
 def _place_ports(node, size):
     for direction, ports in enumerate((node.inputs, node.outputs)):
-        extra = 0
-        for name, port in ports:
+        slots = _slots(ports, size[1] - CAPTION) if size else [0] * len(ports)
+        for (_, port), y in zip(ports, slots):
             if not size:
                 if hasattr(port, "_fusion_original"):
                     port.setPos(port._fusion_original)
@@ -92,62 +138,23 @@ def _place_ports(node, size):
                 continue
             if not hasattr(port, "_fusion_original"):
                 port._fusion_original = port.pos()
-            width, height = size
-            if name in PRIMARY:
-                y = {"正则": 90, "负则": 183}.get(name, height / 2)
-            else:
-                # Auxiliary inputs stay separated from the main flow and from
-                # one another even on the short mouse card.
-                y = (height - 16, 16, height - 36, 36)[extra]
-                extra += 1
-            port.setPos(direction * width, y)
+            port.setPos(size[0] / 2 + (direction - .5) * TILE, y)
 
 
 def _face_size(node):
-    if len(node.inputs) <= 4 and len(node.outputs) <= 4:
-        return SIZES.get(node.spec.name)
-    return None
+    count = max(len(node.inputs), len(node.outputs))
+    return (WIDTH, max(TILE, 20 * (count - 1) + 24) + CAPTION)
 
 
 def placement_rect(node):
-    """Reserve space before the first paint, including during a multi-card paste."""
-    rect = node.boundingRect()
-    if hasattr(node, "_fusion_fits"):
-        return rect
-    size = _face_size(node)
-    # Reload checks neighbours before all of them have switched to Fusion.
-    # Leave room for both footprints (e.g. the native mouse card is taller).
-    return rect.united(QRectF(0, 0, *size)) if size else rect
-
-
-def _fits_existing_layout(scene, node, size):
-    """Do not enlarge cards over their neighbours in an existing compact .af."""
-    box = node.mapRectToScene(QRectF(0, 0, *size))
-    for group in scene.find_groups_of_node(node.node_id):
-        if not group.sceneBoundingRect().contains(box):
-            return False
-    for other in scene.items(box, Qt.IntersectsItemBoundingRect):
-        if other is not node and isinstance(other, type(node)) and other.sceneBoundingRect().intersects(box):
-            return False
-    return True
+    return QRectF(0, 0, *_face_size(node))
 
 
 def refresh_layout(view):
     """Apply only view geometry. Neither .af coordinates nor wires are rewritten."""
-    root = getattr(getattr(view.window(), "_xm_controls", None), "root", None)
-    nodes = view._scene.nodes.values()
     dirty = set()
-    for node in nodes:
+    for node in view._scene.nodes.values():
         size = _face_size(node) if view._fusion else None
-        if size:
-            # Decide once on insertion. Dragging a card across another one
-            # must not change the card under the pointer.
-            if not hasattr(node, "_fusion_fits"):
-                node._fusion_fits = _fits_existing_layout(view._scene, node, size)
-            if not node._fusion_fits:
-                size = None
-        elif hasattr(node, "_fusion_fits"):
-            del node._fusion_fits
         if not size and not getattr(node, "_fusion_rect", None):
             continue
         ports = node.inputs + node.outputs
@@ -158,9 +165,10 @@ def refresh_layout(view):
             node.prepareGeometryChange()
             node._fusion_rect = QRectF(0, 0, *size) if size else None
             _place_ports(node, size)
+            view._scene._input_port_bins_ready = False
             node._fusion_state = (size, [(id(p), p.pos(), tuple(map(id, p.edges))) for _, p in ports])
             dirty.update(e for _, p in ports for e in p.edges)
-        node._fusion_visual = _face(node, root) if size else {}
+        node._fusion_visual = _face(node) if size else {}
     for edge in dirty:
         edge.update_path()
         edge._af_geom = None
@@ -178,28 +186,23 @@ def sample_graph(template_path, name="每日奖励领取"):
                 "params": {}}
 
     return dict(nodes=[
-        node(1, "启停", "开始", 0, 261, {"启停控制": "直接启动"}),
-        node(2, "图片", "识别领取按钮", 280, 179, {
+        node(1, "启停", "开始", 0, 163, {"启停控制": "直接启动"}),
+        node(2, "图片", "识别领取按钮", 332, 163, {
             "识别范围": "0,0,1920,1080", "识别引擎": "模板匹配",
             "参数传出": True, "传出结果图片中心位置": True,
             "图片列表": [{"name": "领取-90", "file_base": "领取", "subfolder": "单张截图",
                         "saved_path": str(Path(template_path).absolute())}]}),
-        node(3, "鼠标", "点击领取", 880, 0, {
+        node(3, "鼠标", "点击领取", 736, 0, {
             "执行方式": "单击", "按键": "左键", "使用传入参数": True}),
-        node(4, "返回", "结束", 880, 464, {"result": "无奖励", "values": {}})
+        node(4, "返回", "结束流程", 736, 326, {"result": "无奖励", "values": {}})
     ], edges=[
         wire(1, "启动", 2), wire(2, "正则", 3), wire(2, "参数", 3, "参数"), wire(2, "负则", 4)
     ], groups=[], settings={"contract": {"results": ["无奖励"]}})
 
 
 def position_sample(window):
-    """Frame the test fixture at nominal 100% in the 1672 x 941 reference window."""
-    view = window.view
+    """Frame the test fixture in the unobscured canvas."""
     window.scene.clearSelection()
     window.scene.nodes[2].setSelected(True)
-    window.set_zoom_percent(100)
-    view._do_full_refresh()
-    offset = view.mapTo(window, QPoint())
-    view.centerOn(QPointF((offset.x() + view.width() / 2 - 335) / view._zoom,
-                          (offset.y() + view.height() / 2 - 254) / view._zoom))
-    view._refresh_edges()
+    window.fusion.editor.refresh()
+    window.fusion.editor.fit()

@@ -62,7 +62,7 @@ FocusScope {
         // = 真实 zoom < SCALE_BASE*0.8，与卡片骨架同阈值）；画法与旧版单 Canvas 一致：
         // 屏幕恒 1.5px 细线（1.5/z 场景单位）+ 无中点圆点；曲线仍是贝塞尔、抗锯齿保留。
         var cheap = z < canvasBridge.lowDetailThreshold
-        ctx.lineWidth = cheap ? 1.5 / z : canvas.fusion ? 3.5 : 3
+        ctx.lineWidth = cheap ? 1.5 / z : canvas.fusion ? 3.1 : 3
         // 可视场景矩形（含边距）：屏幕 (0,0,canvas.width,canvas.height) 反投影到场景坐标。
         // 边距 8 屏幕像素 ≥ 线宽 3 + 中点圆点半径 4.5 + 抗锯齿光晕，
         // 保证边界处的边不会闪断。

@@ -4,141 +4,145 @@ Item {
     id: face
     required property Item host
     readonly property var dataModel: host.fusionFace
-    readonly property bool picture: dataModel.kind === "图片"
-    readonly property bool start: dataModel.kind === "启停"
-    readonly property bool action: dataModel.kind === "鼠标"
-    readonly property bool focused: host.selected || host.mergeTarget || host.running
     readonly property var pending: canvasBridge.pendingEdge
-    readonly property bool showPorts: host.hovered || host.activePortIndex >= 0
-                                      || (pending && pending.startX !== undefined)
-                                      || (typeof afConnectionTools !== "undefined" && afConnectionTools.directionActive)
+    readonly property bool linking: Boolean((pending && pending.startX !== undefined)
+                 || (typeof afConnectionTools !== "undefined" && afConnectionTools.directionActive))
+    readonly property bool showPorts: host.hovered || host.activePortIndex >= 0 || linking
+    readonly property bool busy: dataModel.outcome === "running"
+    readonly property color stateColor: busy ? "#4185ff" : dataModel.outcome === "ok" ? "#1ba26e"
+            : dataModel.outcome === "failed" ? "#dc4b63" : host.selected || host.mergeTarget
+            ? "#7283ff" : host.hovered ? "#b0bbeb" : "#eff1f8"
+    property real lift: host.dragging ? 4 : host.hovered && !linking ? 1.8 : 0
+    readonly property real side: 108
+    readonly property real rail: height - 36
+    opacity: dataModel.disabled ? .47 : 1
+    Behavior on lift { NumberAnimation { duration: 125; easing.type: Easing.OutCubic } }
 
     Repeater {
-        model: host.lowDetail ? 0 : 3
+        model: face.rail > face.side ? 2 : 0
         Rectangle {
-            x: -index * 2
-            y: 3 - index
-            width: face.width - 2 * x
-            height: face.height - 2 * x
-            radius: 20 + index * 2
-            color: "#051b274e"
+            x: (face.width - face.side) / 2 + index * face.side - 1
+            y: 12
+            width: 2
+            height: face.rail - 24
+            color: "#ccd4e7"
+            visible: index === 0 ? host.inputs.length > 5 : host.outputs.length > 5
         }
     }
-    Rectangle {
-        anchors.fill: parent
-        radius: 19
-        color: "#ffffff"
-        border.color: host.running ? "#19b96b" : face.focused ? "#5161ff" : host.hovered ? "#909bff" : "#c9ccd7"
-        border.width: face.focused || host.hovered ? 2.5 : 1.75
-        antialiasing: true
+    Item {
+        id: tile
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: (face.rail - height) / 2 - face.lift
+        width: face.side
+        height: width
+        Repeater {
+            model: 4
+            Rectangle {
+                visible: !host.lowDetail
+                x: -index * 1.55
+                y: 5 + face.lift - index
+                width: tile.width - 2*x
+                height: width
+                radius: 26 - x
+                color: host.selected ? "#085368ff" : "#051e3156"
+                antialiasing: true
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: 26
+            antialiasing: true
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#ffffff" }
+                GradientStop { position: .92; color: "#fcfdff" }
+                GradientStop { position: 1; color: "#edf0f7" }
+            }
+            border.color: face.stateColor
+            border.width: host.selected || host.mergeTarget || face.dataModel.outcome ? 3 : host.hovered ? 2 : 1
+            Behavior on border.color { ColorAnimation { duration: 115 } }
+        }
+        Rectangle {
+            anchors.fill: parent; anchors.margins: -4
+            radius: 30
+            color: "transparent"
+            border.color: face.busy ? "#4e88ff" : "#7083ff"
+            border.width: 4
+            property real pulse: .14
+            opacity: face.busy ? pulse : host.selected || host.mergeTarget ? .15 : 0
+            SequentialAnimation on pulse {
+                running: face.busy
+                loops: Animation.Infinite
+                NumberAnimation { from: .14; to: .52; duration: 560 }
+                NumberAnimation { to: .14; duration: 560 }
+            }
+        }
+        Image {
+            objectName: "glyph:" + host.itemId
+            anchors.centerIn: parent
+            width: 58; height: width
+            source: host.iconSource
+            sourceSize: Qt.size(144, 144)
+            mipmap: true
+            smooth: true
+        }
+        Rectangle {
+            visible: Boolean(face.dataModel.breakpoint)
+            x: parent.width - 19; y: -4; width: 17; height: 17
+            radius: 9; color: "#ed405a"; border.color: "white"; border.width: 2
+        }
+        Rectangle {
+            visible: host.annotation.length > 0
+            x: 2; y: -2; width: 14; height: 14; radius: 7
+            color: "#edac48"; border.color: "white"; border.width: 2
+        }
     }
 
-    Rectangle {
-        id: badge
-        x: face.start || face.picture ? 21 : 26
-        y: face.picture ? 15 : (face.height - height) / 2
-        width: face.start ? 49 : face.picture ? 52 : 65
-        height: width
-        radius: width * 0.23
-        color: face.start ? "#e5f7eb" : face.picture ? "#e0e4ff" : face.action ? "#e3efff" : "#e8e9ef"
-        Canvas {
-            anchors.centerIn: parent
-            width: 96; height: 96
-            scale: parent.width * 0.64 / width
-            smooth: true
-            onPaint: {
-                var c = getContext("2d")
-                c.reset()
-                c.scale(4,4)
-                c.lineWidth = face.start || face.picture ? 2 : 1.55
-                c.strokeStyle = face.start ? "#14a34a" : face.picture ? "#5161ff" : face.action ? "#1d49ad" : "#323643"
-                c.lineJoin = "round"
-                c.lineCap = "round"
-                c.beginPath()
-                if (face.start) {
-                    c.moveTo(7,4); c.lineTo(20,12); c.lineTo(7,20); c.closePath()
-                } else if (face.picture) {
-                    c.roundedRect(2,3,20,18,2,2)
-                    c.moveTo(2,17); c.lineTo(8,12); c.lineTo(11,14); c.lineTo(15,10); c.lineTo(22,16)
-                    c.moveTo(9,8); c.arc(8,8,1,0,Math.PI*2)
-                } else if (face.action) {
-                    c.roundedRect(5,2.5,14,19,7,7)
-                    c.moveTo(12,2.5); c.lineTo(12,10); c.lineTo(19,10)
-                } else {
-                    c.roundedRect(5,5,14,14,1.5,1.5)
-                }
-                c.stroke()
+    Text {
+        id: caption
+        x: 1; y: tile.y + tile.height + 9
+        width: parent.width - 2
+        text: face.dataModel.title || host.title
+        horizontalAlignment: Text.AlignHCenter
+        textFormat: Text.PlainText
+        color: "#1e2537"
+        font.family: "Microsoft YaHei UI"
+        font.pixelSize: 19 * host.uiFontScale
+        font.weight: Font.DemiBold
+        elide: Text.ElideRight
+        visible: host.zoom >= .26 || host.hovered || host.selected
+    }
+    // One lazy hover card. Keep the port margins clear when creating connections.
+    Loader {
+        active: hoverDelay.ready
+        x: (face.width - width)/2
+        y: -height - 12
+        z: 4
+        sourceComponent: Rectangle {
+            width: Math.min(338, summary.implicitWidth + 28)
+            height: summary.height + 18
+            color: "#ffffff"; radius: 11; border.color: "#d6ddec"
+            Text {
+                id: summary
+                x: 14; y: 9
+                width: Math.min(310, implicitWidth)
+                font.family: "Microsoft YaHei UI"; font.pixelSize: 16
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                maximumLineCount: 6
+                elide: Text.ElideRight
+                color: "#263149"
+                text: [caption.text, face.dataModel.detail, host.annotation].filter(function(t) { return !!t }).join("\n")
             }
         }
     }
-    Text {
-        id: title
-        x: badge.x + badge.width + (face.picture ? 19 : face.start ? 21 : 23)
-        y: face.picture || face.start ? badge.y + (badge.height-height)/2 : 19
-        width: Math.min(implicitWidth, face.width - x - (face.picture ? 95 : 18))
-        text: face.dataModel.title || ""
-        textFormat: Text.PlainText
-        color: "#191d29"
-        font.family: "Microsoft YaHei UI"
-        font.pixelSize: (face.picture ? 26 : 27) * host.uiFontScale
-        font.weight: Font.DemiBold
-        elide: Text.ElideRight
-    }
-    Text {
-        visible: face.picture
-        x: title.x + title.width + 21
-        width: Math.max(0, face.width - x - 17)
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        y: badge.y + (badge.height - height) / 2
-        text: face.dataModel.number || ""
-        color: "#777c8c"
-        font.family: host.uiFontFamily
-        font.pixelSize: 22 * host.uiFontScale
-    }
-    Rectangle {
-        visible: face.picture
-        x: 31; y: 80; width: 266; height: 109; radius: 7
-        color: "#f1f3f8"
-        Image {
-            id: preview
-            anchors.fill: parent
-            source: face.dataModel.templateUrl || ""
-            sourceSize: Qt.size(532, 218)
-            asynchronous: true
-            fillMode: Image.PreserveAspectCrop
-            clip: true
-            smooth: true
-        }
-        Rectangle {
-            anchors.fill: parent; anchors.margins: -7
-            color: "transparent"; border.color: "#ffffff"; border.width: 7; radius: 14
-            antialiasing: true
-        }
-        Text {
-            visible: preview.status === Image.Null || preview.status === Image.Error
-            anchors.centerIn: parent
-            text: "暂无预览"
-            color: "#737a8a"
-            font.family: host.uiFontFamily; font.pixelSize: 21
-        }
-    }
-    Text {
-        visible: !face.start
-        x: face.picture ? 31 : title.x
-        y: face.picture ? 202 : 60
-        width: face.width - x - 18
-        text: face.dataModel.detail || ""
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: face.picture ? "#222331" : "#797e8e"
-        font.family: host.uiFontFamily; font.pixelSize: 23 * host.uiFontScale
-    }
-
-    Rectangle {
-        visible: Boolean(face.dataModel.breakpoint)
-        x: parent.width - 24; y: -6; width: 19; height: 19
-        radius: 10; color: "#ed405a"; border.color: "white"; border.width: 2
+    Timer {
+        id: hoverDelay
+        property bool ready: false
+        interval: 500
+        running: host.hovered && !host.dragging && !face.linking && !ready
+        onTriggered: ready = true
+        property bool overCard: host.hovered && !host.dragging && !face.linking
+        onOverCardChanged: if (!overCard) ready = false
     }
     Repeater {
         model: host.inputs.length + host.outputs.length
@@ -153,43 +157,46 @@ Item {
                                             || (input && host.snapPort === portIndex)
             x: info.x || 0
             y: info.y || 0
-            visible: active || face.showPorts || branch || portHover.containsMouse || host.traced(info)
-                     || (host.connected(info) && !info.folded) || (Boolean(info.primary) && info.raw !== "出口")
+            visible: active || face.showPorts || portHover.containsMouse || host.traced(info)
+                     || (host.connected(info) && !info.folded) || (Boolean(info.primary) && info.raw !== "出口" && !branch)
             Rectangle {
                 anchors.centerIn: parent
-                width: 19; height: 19; radius: 9.5
-                color: pin.active || portHover.containsMouse ? host.portColor(pin.info) : "#ffffff"
-                border.color: host.portColor(pin.info)
-                border.width: 3.5
+                width: pin.active || portHover.containsMouse ? 18 : 13
+                height: width; radius: width / 2
+                color: pin.active || host.connected(pin.info) ? host.portColor(pin.info) : "#ffffff"
+                border.color: pin.active || host.connected(pin.info) ? "#ffffff" : host.portColor(pin.info)
+                border.width: 2
                 antialiasing: true
-            }
-            Text {
-                visible: pin.branch
-                x: -width - 32
-                y: -height / 2
-                color: "#1a1b24"
-                text: host.portLabel(pin.info)
-                font.family: host.uiFontFamily; font.pixelSize: 22 * host.uiFontScale
-                font.weight: Font.Medium
+                Behavior on width { NumberAnimation { duration: 80 } }
             }
             Rectangle {
-                visible: !pin.branch && (portHover.containsMouse || (!pin.info.primary && face.showPorts))
-                width: label.implicitWidth + 12; height: 20
-                x: pin.input ? -width - 15 : 15; y: -height / 2
-                radius: 5; color: "#ffffff"
+                readonly property bool edgeLabel: pin.branch && !face.showPorts
+                visible: (edgeLabel && host.zoom >= .48) || portHover.containsMouse
+                         || (face.showPorts && !pin.info.primary) || (pin.branch && face.showPorts)
+                width: Math.min(180,label.implicitWidth + 10)
+                height: edgeLabel ? 24 : 19
+                x: pin.input ? -width - 12 : 12
+                y: !edgeLabel ? -height/2 : pin.info.raw === "正则" ? -height - 10 : 10
+                radius: 5
+                color: edgeLabel ? "#f5f6fa" : "#ffffff"
                 Text {
                     id: label
                     anchors.centerIn: parent
-                    text: host.portLabel(pin.info)
-                    color: host.portColor(pin.info)
-                    font.family: host.uiFontFamily; font.pixelSize: 14
+                    width: Math.min(170,implicitWidth)
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: host.portLabel(pin.info) + (pin.info.sub ? " " + pin.info.sub : "")
+                    color: parent.edgeLabel ? "#252f48" : "#384b70"
+                    font.family: host.uiFontFamily
+                    font.pixelSize: (parent.edgeLabel ? 16 : 14) * host.uiFontScale
+                    font.weight: Font.Medium
                 }
             }
             MouseArea {
                 id: portHover
                 objectName: "fusion:" + pin.direction + ":" + host.itemId + ":" + pin.portIndex
                 anchors.centerIn: parent
-                width: 26; height: 20
+                width: 24; height: 19
                 hoverEnabled: true
                 enabled: !host.locked
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
