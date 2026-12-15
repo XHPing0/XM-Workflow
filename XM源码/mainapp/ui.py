@@ -11493,7 +11493,8 @@ class MainWindow(QMainWindow):
             b = self.middle_controls.buttons.get(_afd('2GwGirXG'))
             if b is not None:
                 try:
-                    b.clicked.disconnect()
+                    if b.receivers("2clicked()"):
+                        b.clicked.disconnect()
                 except Exception:
                     pass
                 b.clicked.connect(self.on_run_script)
@@ -11503,7 +11504,8 @@ class MainWindow(QMainWindow):
             b = self.middle_controls.buttons.get(_afd('1VIKhLno'))
             if b is not None:
                 try:
-                    b.clicked.disconnect()
+                    if b.receivers("2clicked()"):
+                        b.clicked.disconnect()
                 except Exception:
                     pass
                 b.clicked.connect(self.on_stop_script)
@@ -17007,10 +17009,8 @@ class MainWindow(QMainWindow):
                 pass
 
     def on_software_settings(self):
-        
-
-
-
+        if getattr(self, "fusion", None):
+            return self.fusion.navigate("settings")
         try:
             from mainapp.zujian.settings_dialog import SettingsDialog
             dlg = SettingsDialog(self)
@@ -17976,7 +17976,9 @@ class MainWindow(QMainWindow):
                 if _choice == _afd('U7L4AXEm'):
                     event.ignore()
                     return
-
+        if getattr(self, "fusion", None) and not self.fusion.can_leave():
+            event.ignore()
+            return
         dialog = getattr(self, '_af_yolo_workbench', None)
         if dialog is not None and dialog._running_pages():
             if not dialog._closing_guard():

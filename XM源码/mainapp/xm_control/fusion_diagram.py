@@ -50,6 +50,7 @@ def visible_wires(graph):
 
 class Diagram(QWidget):
     selected = Signal(int)
+    zoomed = Signal(float)
     opened = Signal(int)
 
     def __init__(self, parent, root, mode="mini"):
@@ -68,6 +69,7 @@ class Diagram(QWidget):
     def set_graph(self, graph, focus=None, result=None):
         graph = graph or {}
         self.nodes = {n["id"]:n for n in graph.get("nodes",[]) if isinstance(n,dict) and type(n.get("id")) is int}
+        self.total=len(self.nodes)
         self.links = visible_wires(graph)
         self.pixmaps = {}
         self.focus = focus
@@ -78,9 +80,47 @@ class Diagram(QWidget):
 
     def reset(self):
         self.pan, self.zoom = QPointF(), 1.
+        self.zoomed.emit(self.zoom)
         self.update()
 
+    def focus_x(self):
+        parents=[a for a,b,_ in self.links if b==self.focus and a!=b and a in self.nodes]
+        return .403 if parents and all(self.nodes[a].get("type")=="启停" for a in parents) else .5
+
+    def neighborhood(self):
+        """Keep direct predecessors and successors legible without rewriting graph positions."""
+        w,h=self.width(),self.height()
+        s=min(w/1672,h/875)
+        center=QPointF(w/2,h/2)
+        rects={}
+        def add(key,cx,cy,width,height):
+            r=QRectF(0,0,width*self.zoom,height*self.zoom)
+            r.moveCenter((QPointF(cx,cy)-center)*self.zoom+center+self.pan)
+            rects[key]=r
+        before={a for a,b,_ in self.links if b==self.focus and a!=b and a in self.nodes}
+        after={b for a,b,_ in self.links if a==self.focus and a!=b and b in self.nodes}-before
+        for left,keys in ((True,before),(False,after)):
+            count=len(keys)
+            def vertical(key):
+                value=self.nodes[key].get("y",0)
+                return (value if isinstance(value,(float,int)) else 0,key)
+            for i,key in enumerate(sorted(keys,key=vertical)):
+                kind=self.nodes[key].get("type")
+                factor=min(s,h*.78/max(1,count)/218)
+                cw,ch=((220,100) if kind=="启停" else (420,185 if kind=="鼠标" else 142))
+                width,height=cw*factor,ch*factor
+                x=60*s+width/2 if left else w-60*s-width/2
+                if count<=2:
+                    y=h*.51 if count==1 else 211*s if i==0 else h-235*s
+                else:
+                    y=h*(.09+.80*(i+.5)/count)
+                add(key,x,y,width,height)
+        add(self.focus,w*self.focus_x(),h*.514,610*s,388*s)
+        return rects
+
     def layout_boxes(self):
+        if self.mode=="detail" and self.focus in self.nodes:
+            return self.neighborhood()
         if not self.nodes:
             return {}
         expanded = self.mode == "detail"
@@ -162,6 +202,7 @@ class Diagram(QWidget):
         delta = e.position()-QPointF(self.width()/2,self.height()/2)
         self.pan = delta-(delta-self.pan)*(self.zoom/old)
         self.update()
+        self.zoomed.emit(self.zoom)
         e.accept()
 
     @staticmethod
@@ -254,13 +295,25 @@ class Diagram(QWidget):
         icon(glyph,color,max(24,round(side.width()*.7))).paint(p,side.adjusted(inset,inset,-inset,-inset).toRect())
         tx = side.right()+s*(20 if big else 6)
         tw = max(1,r.right()-tx-10*s)
+        if big and kind!="启停":
+            tw=min(tw,(240 if focus else 182)*s)
         self.write(p,QRectF(tx,side.top(),tw,side.height()*(.52 if big and not focus and kind!="启停" else 1)),
                    node_title(node),s*(36 if focus else 32) if big else s*14,True)
         if big and kind!="启停":
             n=number(node)
             self.write(p,box(364 if focus else 319,24,89,49),n,29*s,True,MUTED)
         params = node.get("params") or {}
-        if photo:
+        if big and focus and not photo:
+            from .fusion_inspector import card_fields
+            fields=card_fields(kind,params)
+            for i,(label,value) in enumerate(fields):
+                rect=box(30,104+i*53,547,48)
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor("#f5f7fb"))
+                p.drawRoundedRect(rect,9*s,9*s)
+                self.write(p,box(46,104+i*53,196,48),label,22*s,False,MUTED)
+                self.write(p,box(256,104+i*53,302,48),value,22*s,True)
+        elif photo and (not big or focus):
             if key not in self.pixmaps:
                 self.pixmaps[key] = picture(self.root, node)
             pix=self.pixmaps[key]
@@ -296,6 +349,10 @@ class Diagram(QWidget):
                            25*s,True,GREEN if passed else MUTED)
         elif big and kind!="启停":
             detail = str(params.get("result") or (str(params.get("按键",""))+str(params.get("执行方式",""))))
+            if not detail:
+                from .fusion_inspector import card_fields
+                label,value=card_fields(kind,params)[0]
+                detail=f"{label}   {value}"
             self.write(p,box(130,73,278,45),detail,25*s,False,MUTED)
             if kind=="鼠标":
                 origin = next((self.nodes.get(a,{}) for a,b,_ in self.links if b==key),{})

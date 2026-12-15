@@ -1,6 +1,5 @@
 """One window, one native document and one run controller for the three workspaces."""
 from PySide6.QtCore import Qt, QPoint, QSize, QTimer
-from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QFrame, QLabel, QMenu, QStackedWidget, QVBoxLayout, QWidget
 
 from mainapp.zujian.canvas_undo import history
@@ -222,6 +221,8 @@ class FusionShell(QWidget):
         w = controls.window
         super().__init__(w)
         self.controls, self.host = controls, w
+        from .fusion_dialogs import DialogTheme
+        self.dialog_theme = DialogTheme(w)
         w._xm_fusion = True
         w.fusion = self
         self.setObjectName("xmShell")
@@ -239,6 +240,7 @@ class FusionShell(QWidget):
         from .fusion_library import Index
         self.index = Index(controls)
         self.editor = FusionEditor(controls, self.navigate)
+        w.view.set_fusion_dots(self.index.dots)
         self.center = FusionRun(controls, self.navigate)
         self.tools = FusionTools(controls, self.navigate)
         for page in (self.editor, self.center, self.tools):
@@ -334,8 +336,11 @@ class FusionShell(QWidget):
         else:
             self.switch(self.origin)
 
+    def can_leave(self):
+        return all(page.leave() for _,_,page in reversed(tuple(self.stack)))
+
     def switch(self, index):
-        if any(not page.leave() for _, _, page in reversed(self.stack)):
+        if not self.can_leave():
             self.bar.state_key = None
             self.bar.refresh()
             return False
@@ -363,11 +368,23 @@ class FusionShell(QWidget):
         if self.pages.currentIndex() == 0:
             self.editor.refresh()
 
+    def set_dots(self, enabled):
+        self.host.view.set_fusion_dots(bool(enabled))
+        self.index.dots = bool(enabled)
+        self.index.save()
+
     def navigate(self, page):
-        if page == "settings":
-            self.host.on_software_settings()
-        elif page == "mcp":
-            self.controls.button.menu().popup(QCursor.pos())
+        if page in ("settings", "mcp"):
+            section = "mcp" if page == "mcp" else "general"
+            if any(name=="settings" for name,_,_ in self.stack):
+                while self.page_id() != "settings":
+                    count = len(self.stack)
+                    self.back()
+                    if len(self.stack) == count:
+                        return
+                self.pages.currentWidget().select(section)
+                return self.pages.currentWidget()
+            return self.open("settings", section=section)
         else:
             self.switch({"editor": 0, "run": 1, "center": 1, "tools": 2, "toolbox": 2}[page])
 
@@ -459,7 +476,7 @@ class FusionShell(QWidget):
         dots = menu.addAction("点阵背景")
         dots.setCheckable(True)
         dots.setChecked(w.view.fusion_dots)
-        dots.toggled.connect(w.view.set_fusion_dots)
+        dots.toggled.connect(self.set_dots)
         for action in (w.act_grid, w.act_edge_straight):
             menu.addAction(action)
         breakpoints = menu.addAction("启用编排断点")
@@ -476,6 +493,7 @@ class FusionShell(QWidget):
         menu.addAction("运行管理设置", w.on_run_manager)
         menu.addMenu("任务与调试").addActions(self.controls.task_menu.actions())
         menu.addAction("画面录制", self.controls.recordings.show)
+        menu.addAction("MCP 权限", lambda: self.navigate("mcp"))
         menu.addMenu("MCP 与录制").addActions(self.controls.button.menu().actions())
         menu.addSeparator()
         languages = menu.addMenu(w.act_language_menu.text())
@@ -489,6 +507,7 @@ class FusionShell(QWidget):
         menu.popup(self.bar.filename.mapToGlobal(QPoint(0, 48)))
 
     def shutdown(self):
+        self.dialog_theme.stop()
         self.timer.stop()
         self.timeout.stop()
         while self.stack:

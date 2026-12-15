@@ -145,6 +145,8 @@ class Detail(Board):
         for x in (145,293,443):
             self.divider(self.actions,x,17,1,31)
         self.zoom = self.action(self," 150%",self.zoom_menu,35,794,160,48,"search")
+        self.graph.zoomed.connect(lambda scale:self.zoom.setText(f"  {scale*150:.0f}%"))
+        self.subset=self.title(self,"",79,19,517,46,17,False,MUTED)
         self.summary = self.surface(623,769,426,69,True)
         self.check = self.area(label_icon(self.summary,"circle-check",GREEN,34),23,16,36,36)
         self.status = self.title(self.summary,"",74,8,181,51,23)
@@ -152,10 +154,21 @@ class Detail(Board):
         self.time = self.title(self.summary,"",281,9,134,50,19,False,MUTED)
         self.sync()
 
+    def resized(self):
+        if hasattr(self,"actions"):
+            self.position(self.actions,(self.graph.focus_x()*1672-264.5,161,529,65))
+
     def sync(self):
+        self.resized()
+        count=len(self.graph.neighborhood())
+        self.subset.setText(f"当前卡片与直接相连的 {count-1} 张卡片" if count<self.graph.total and count>1
+                            else "当前卡片暂无连线" if count==1 else "")
         self.point.setChecked(bool(self.node.params.get("调试断点")))
         self.point.setToolTip("移除断点" if self.point.isChecked() else "设置断点")
-        self.test.setEnabled(self.node.spec.name in ("图片","OCR","颜色"))
+        testable=self.node.spec.name in ("图片","OCR","颜色")
+        self.test.setEnabled(testable)
+        self.test.setToolTip("打开识别测试" if testable else "仅图片、OCR 和颜色卡支持单帧测试")
+        self.summary.setVisible(testable)
         ready=self.result.get("matched")
         self.status.setText("单卡测试通过" if ready else "单卡未命中" if ready is False else "等待单卡测试")
         self.check.setPixmap(icon("circle-check" if ready else "info", GREEN if ready else RED if ready is False else MUTED,34).pixmap(34))
@@ -227,6 +240,7 @@ class Detail(Board):
             def choose(checked=False,value=pct):
                 self.graph.reset()
                 self.graph.zoom=value/150
+                self.graph.update()
                 self.zoom.setText(f"  {value}%")
             menu.addAction(str(pct)+"%",choose)
         menu.exec(self.zoom.mapToGlobal(self.zoom.rect().topLeft()))

@@ -7,7 +7,7 @@ FocusScope {
     property bool fusionDots: true
     focus: true
     clip: true
-    property bool dark: canvasBridge.theme === "dark" || canvasBridge.theme === 1
+    property bool dark: !fusion && (canvasBridge.theme === "dark" || canvasBridge.theme === 1)
     property real zoom: Number(canvasBridge.zoom || 1)
     property real panX: Number(canvasBridge.panX || 0)
     property real panY: Number(canvasBridge.panY || 0)

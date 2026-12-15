@@ -48,6 +48,7 @@ class Builder(native.PackageExeDialog):
         self.disposed=False
         self.approved_path=""
         super().__init__(host)
+
         self._env_checked_on_show=True
         self._debounce=QTimer(self,singleShot=True,interval=260)
         self._debounce.timeout.connect(self._check_env_async)

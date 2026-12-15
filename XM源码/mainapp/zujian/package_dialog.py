@@ -399,10 +399,13 @@ class PackageExeDialog(QDialog):
                 settings_folder(), _afd('s77POPiwr09/XlYd/UgNOwrUDPg='), _afd('FUSxV/3Ew24JN0x9'))
         except Exception:
             default_out = ""
-        try:
-            os.makedirs(default_out, exist_ok=True)
-        except Exception:
-            pass
+        if getattr(self.mw, "_xm_fusion", False):
+            default_out = os.path.join(settings_folder(), "XM输出") if default_out else ""
+        else:
+            try:
+                os.makedirs(default_out, exist_ok=True)
+            except Exception:
+                pass
         self.edit_outdir.setText(default_out)
         self._multi_names = []
 

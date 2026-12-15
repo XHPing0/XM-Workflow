@@ -1123,6 +1123,208 @@ class Case:
             assert self.shell.page_id()=="tools"
             self.editor()
 
+    def settings(self):
+        from mainapp.zujian import app_settings,autostart
+        from mainapp.xm_control.fusion_library import Index
+        from PySide6.QtWidgets import QMessageBox
+        from PySide6.QtGui import QCloseEvent
+        self.editor()
+        c=self.controls
+        c.enabled.setChecked(True)
+        c.external.setChecked(False)
+        c.visual.setChecked(False)
+        self.window.act_settings.trigger()
+        self.check()
+        assert self.shell.page_id()=="settings"
+        p=self.shell.pages.currentWidget()
+        assert p.active=="general"
+        for tag in ("general","appearance","shortcuts","window","recording","about","mcp"):
+            p.buttons[tag].click()
+            assert p.active==tag
+            if tag!="mcp" and self.output:
+                self.snap("Settings-"+tag,small=False)
+        self.snap(22)
+        self.check()
+        assert p.live["enabled"].isChecked() and not p.live["external"].isChecked()
+        assert c.status()["workspace"]["module"]=="settings"
+        p.live["visual"].click()
+        assert c.visual.isChecked() and not c.external.isChecked()
+        c.vision.targets.item={"hwnd":110,"pid":123,"title":"预览"}
+        c.vision.targets.target_id="test"
+        c._refresh()
+        p.refresh_live()
+        assert p.live["grant"].isVisible()
+        p.live["grant"].click()
+        assert c.recordings.target_id=="test"
+        p.release.click()
+        assert not c.vision.targets.item and not c.recordings.grant.isChecked()
+        p.live["external"].click()
+        assert c.external.isChecked()
+        p.live["enabled"].click()
+        assert not c.enabled.isChecked() and not c.visual.isChecked() and not c.external.isChecked()
+        assert not p.live["external"].isEnabled() and not p.live["visual"].isEnabled()
+        p.live["enabled"].click()
+        assert c.enabled.isChecked() and not c.visual.isChecked()
+        p.search.setText("mCp")
+        assert p.buttons["general"].isHidden() and p.buttons["mcp"].isVisible()
+        p.search.setText("不存在项")
+        assert p.empty.isVisible() and not p.pages.isVisible()
+        p.search.setText("低细节")
+        assert p.active=="appearance"
+        p.search.clear()
+        dots=self.window.view.fusion_dots
+        p.fields["点阵背景"].click()
+        assert p.changes=={"点阵背景"}
+        with patch.object(self.window,"_ask_close_action",return_value="exit"), \
+             patch.object(QMessageBox,"question",return_value=QMessageBox.Cancel):
+            ev=QCloseEvent()
+            self.window.closeEvent(ev)
+            assert not ev.isAccepted() and self.shell.page_id()=="settings"
+            assert not self.shell.switch(2)
+        p.apply_btn.click()
+        assert self.window.view.fusion_dots!=dots and Index(c).dots!=dots
+        self.shell.set_dots(dots)
+        p.select("general")
+        key="运行前自动保存"
+        old=p.fields[key].isChecked()
+        p.fields[key].click()
+        p.revert_button.click()
+        assert p.fields[key].isChecked()==old and not p.changes
+        p.fields[key].click()
+        with patch.object(autostart,"is_enabled",return_value=app_settings.load_settings()["开机自启"]), \
+             patch.object(autostart,"set_enabled") as register,patch.object(self.window,"_apply_master_hotkeys"):
+            p.apply_btn.click()
+            self.check()
+            register.assert_not_called()
+            assert app_settings.load_settings()[key]!=old and not p.changes
+            p.fields[key].click()
+            p.apply_btn.click()
+            assert app_settings.load_settings()[key]==old
+        p.select("shortcuts")
+        p.hotkeys["热键停止"].set_hotkey_text(p.hotkeys["热键运行"].hotkey_text() or "F3")
+        p.edited("热键停止")
+        if not p.hotkeys["热键运行"].hotkey_text():
+            p.hotkeys["热键运行"].set_hotkey_text("F3")
+            p.edited("热键运行")
+        assert p.conflicts and not p.apply_btn.isEnabled()
+        p.revert_button.click()
+        assert not p.changes
+        self.shell.navigate("mcp")
+        assert p.active=="mcp" and len(self.shell.stack)==1
+        self.shell.back()
+        self.shell.switch(2)
+        self.shell.tools.launch("mcp")
+        assert self.shell.pages.currentWidget().active=="mcp"
+        self.shell.back()
+        assert self.shell.page_id()=="tools"
+        self.editor()
+
+    def auxiliary(self):
+        """Show real secondary forms with capture, driver and device entry points stubbed."""
+        from contextlib import ExitStack
+        from PySide6.QtCore import QPointF
+        from PySide6.QtWidgets import QDialogButtonBox,QComboBox,QMessageBox
+        from mainapp import ui
+        from mainapp.zujian import (change_recognition,color_recognition,data_relay,delay_interval,
+            image_recognition,keyboard_actions,mouse_actions,ocr_recognition,script_recording,
+            start_stop_module,system_actions,timer_overlay,card_hotkeys,hardware_detect,dialog_behavior)
+        from mainapp.zujian.stability import StabilityDialog
+        from mainapp.zujian.scenes import SceneDialog
+        from mainapp.zujian.calls import CallDialog,ReturnDialog,ProgressDialog
+        from mainapp.xm_control.targets import Targets
+        self.editor()
+        classes={"调用":CallDialog,"返回":ReturnDialog,"进度":ProgressDialog,"场景":SceneDialog,
+                 "稳定":StabilityDialog,"启停":start_stop_module.StartStopModuleSettingsDialog,
+                 "中转":data_relay.DataRelaySettingsDialog,"图片":image_recognition.ImageRecognitionSettingsDialog,
+                 "OCR":ocr_recognition.OcrRecognitionSettingsDialog,"颜色":color_recognition.ColorRecognitionSettingsDialog,
+                 "变化":change_recognition.ChangeRecognitionSettingsDialog,"键盘":keyboard_actions.KeyboardActionsSettingsDialog,
+                 "鼠标":mouse_actions.MouseActionsSettingsDialog,"延迟":delay_interval.DelayIntervalSettingsDialog,
+                 "录制":script_recording.ScriptRecordingDialog,"系统":system_actions.SystemActionsSettingsDialog,
+                 "组合":ui.CompositeNodeSettingsDialog,"顺序":ui.CompositeNodeSettingsDialog}
+        assert set(classes)==set(ui.NODE_SPECS)
+        assert set(classes)<=self.shell.editor.library.cards.keys(),set(classes)-self.shell.editor.library.cards.keys()
+        with ExitStack() as stack:
+            for cls,method in ((card_hotkeys,"bind_card_hotkeys"),
+                               (classes["OCR"],"_schedule_ocr_warmup"),
+                               (classes["图片"],"_refresh_yolo_models"),
+                               (classes["变化"],"_refresh_yolo_models"),
+                               (classes["系统"],"_load_installed_programs"),
+                               (script_recording._x078c,"install"),
+                               (script_recording._x078c,"uninstall"),
+                               (timer_overlay.TimerBuilderWindow,"show"),
+                               (timer_overlay.TimerBuilderWindow,"raise_"),
+                               (dialog_behavior,"_trigger_global_save")):
+                stack.enter_context(patch.object(cls,method,return_value=None))
+            stack.enter_context(patch.object(timer_overlay,"_ctypes",None))
+            stack.enter_context(patch.object(hardware_detect,"detect_monitor_refresh_hz",return_value=(60,"fixture")))
+            stack.enter_context(patch.object(Targets,"list_windows",return_value={"windows":[]}))
+            sample="表单与旧图检查"
+            self.window.on_save()
+            self.create(sample,sample_graph(self.path,sample))
+            self.controls.canvas.open(sample)
+            QTest.qWait(120)
+            scene=self.window.scene
+            nodes={n.spec.name:n for n in scene.nodes.values()}
+            for i,kind in enumerate(classes):
+                if kind not in nodes:
+                    item=scene.add_node(kind,QPointF((i%5)*550,840+(i//5)*540),sample)
+                    assert item,kind
+                    nodes[kind]=item
+            self.shell.editor.fit()
+            QTest.qWait(110)
+            self.check()
+            self.shell.notice.hide()
+            self.snap("Card-collection",small=False)
+            for kind,cls in classes.items():
+                node=nodes[kind]
+                scene.clearSelection()
+                node.setSelected(True)
+                self.shell.refresh()
+                assert self.shell.editor.inspector.node is node
+                if kind=="延迟":
+                    inspector=self.shell.editor.inspector
+                    before=deepcopy(node.params)
+                    self.snap("Delay-inspector",small=False)
+                    inspector.debug.click()
+                    assert node.params["调试断点"]
+                    self.shell.edit(False)
+                    assert node.params==before
+                    inspector.expand.click()
+                    assert self.shell.page_id()=="detail"
+                    self.snap("Delay-detail",small=False)
+                    assert list(self.shell.pages.currentWidget().graph.boxes)==[node.node_id]
+                    self.shell.back()
+                if kind=="录制":
+                    dlg=cls(parent=self.window,main_window=self.window)
+                    dlg.set_node_item(node)
+                else:
+                    dlg=cls(parent=self.window,node_item=node)
+                dlg.show()
+                QTest.qWait(65)
+                self.check()
+                assert dlg.isVisible() and dlg.property("xmAux") and "/* xm-aux */" in dlg.styleSheet(),kind
+                if hasattr(dlg,"_xm_scroll"):
+                    scroll=dlg._xm_scroll
+                    assert scroll.widget() and dlg.layout().count()==1
+                    scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
+                    self.app.processEvents()
+                assert not dlg.grab().isNull()
+                dialog_behavior.mark_clean(dlg)
+                dlg.hide()
+                dlg.deleteLater()
+                self.app.processEvents()
+                print("PASS native",kind,flush=True)
+            self.controls.recordings.show()
+            panel=self.controls.recordings.get_panel()
+            QTest.qWait(100)
+            self.check()
+            assert panel.property("xmAux")
+            self.snap("Recording-settings",panel,small=False)
+            panel.hide()
+            self.window.on_save()
+            self.controls.canvas.open(self.name)
+            self.editor()
+
 def run(atlas=None,output=None,only=()):
     app = QApplication([])
     for face in ("msyh.ttc","msyhbd.ttc","arial.ttf","arialbd.ttf"):
@@ -1142,7 +1344,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package"]
+            cases=["library","properties","vision","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","auxiliary"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

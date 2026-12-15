@@ -127,7 +127,7 @@ Item {
         visible: !card.special
         anchors.fill: parent
         // 缩略模式去圆角：骨架化后直角矩形更干净
-        radius: card.lowDetail ? 0 : card.fusion ? 14 : 9
+        radius: card.fusion ? 14 : card.lowDetail ? 0 : 9
         color: card.fusion ? "#ffffff" : card.dark ? "#3c3c42" : "#ffffff"
         antialiasing: true
     }
@@ -140,8 +140,8 @@ Item {
         width: parent.width - 2
         height: 25
         radius: card.lowDetail ? 0 : 8
-        topLeftRadius: card.lowDetail ? 0 : card.fusion ? 13 : Math.max(2, 9 - 2)
-        topRightRadius: card.lowDetail ? 0 : card.fusion ? 13 : Math.max(2, 9 - 2)
+        topLeftRadius: card.fusion ? 13 : card.lowDetail ? 0 : Math.max(2, 9 - 2)
+        topRightRadius: card.fusion ? 13 : card.lowDetail ? 0 : Math.max(2, 9 - 2)
         bottomLeftRadius: 0
         bottomRightRadius: 0
         antialiasing: true
@@ -155,16 +155,18 @@ Item {
     // 保证缩略时也能看清当前选中的卡片
     Rectangle {
         id: borderRing
-        visible: !card.special && (!card.lowDetail || card.selected || card.mergeTarget)
+        visible: !card.special && (card.fusion || !card.lowDetail || card.selected || card.mergeTarget)
         // 缩略模式：外扩 1px 与细线一致，边框紧贴卡片；正常模式按 borderW 外扩
         x: card.lowDetail ? -0.5 : -card.borderW / 2
         y: card.lowDetail ? -0.5 : -card.borderW / 2
         width: parent.width + (card.lowDetail ? 1 : card.borderW)
         height: parent.height + (card.lowDetail ? 1 : card.borderW)
-        radius: card.lowDetail ? 0 : card.fusion ? 14 : 9
+        radius: card.fusion ? 14 : card.lowDetail ? 0 : 9
         color: "transparent"
-        border.width: card.lowDetail ? 1 : card.borderW
-        border.color: (card.selected || card.running || card.mergeTarget) ? card.selectionColor : card.dark ? "#78787d" : "#bfc5ce"
+        border.width: card.lowDetail && !card.fusion ? 1 : card.borderW
+        border.color: card.fusion && card.running ? "#19b96b"
+                    : (card.selected || card.running || card.mergeTarget) ? card.selectionColor
+                    : card.fusion ? "#c9ccd7" : card.dark ? "#78787d" : "#bfc5ce"
         antialiasing: true
     }
 
@@ -219,20 +221,21 @@ Item {
         x: 8; width: 16; height: 16
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -parent.height / 2 + 14.5
-        radius: 0
+        radius: card.fusion ? 6 : 0
         color: card.iconColor || "#dde2e8"
         visible: !card.special && card.lowDetail && card.iconSource !== ""
     }
     Text {
-        x: 30; width: parent.width - 70; height: 19
+        x: 30; width: parent.width - (card.lowDetail && card.fusion ? 38 : 70); height: 22
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -parent.height / 2 + 13.5
         text: card.title
+        textFormat: Text.PlainText
         color: card.fusion ? "#182036" : dark ? "#dcdcdc" : "#1f2937"
-        font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.weight: Font.Bold
+        font.family: uiFontFamily; font.pointSize: (card.fusion && card.lowDetail ? 14 : 10) * card.uiFontScale; font.weight: Font.Bold
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        visible: !card.special && !card.lowDetail
+        visible: !card.special && (card.fusion || !card.lowDetail)
     }
     Text {
         anchors.right: parent.right; anchors.rightMargin: 7; height: 17
@@ -283,10 +286,10 @@ Item {
                 height: 10
                 visible: card.lowDetail
                 // 缩略模式：信息条骨架直角化，与卡片整体无圆角风格一致
-                radius: 0
+                radius: card.fusion ? 5 : 0
                 // 信息条骨架：亮色 #dde2e8；暗色用比底色(#3c3c42)明显一档的中灰 #4e4e55，
                 // 既不刺眼又能看清骨架位置
-                color: card.dark ? "#4e4e55" : "#dde2e8"
+                color: card.fusion ? "#e8edf8" : card.dark ? "#4e4e55" : "#dde2e8"
             }
         }
         Repeater {
@@ -314,7 +317,7 @@ Item {
                         anchors.centerIn: parent
                         width: 36; height: 36
                         scale: 0.25
-                        radius: card.lowDetail ? 0 : 18
+                        radius: card.lowDetail && !card.fusion ? 0 : 18
                         antialiasing: true
                         // 缩略模式：端点取消交互效果，统一为实心矩形；
                         // 其余：从本端口拖出或被吸附时端口实心，按连接/悬停状态切换
@@ -357,7 +360,7 @@ Item {
                     text: card.portLabel(inputRow.portData)
                     visible: !card.lowDetail || card.traced(inputRow.portData)
                     color: card.traced(inputRow.portData) ? (card.dark ? "#ffffff" : "#152237") : (card.dark ? "#d8dce2" : "#414750")
-                    font.family: "SimSun"; font.pointSize: 10 * card.uiFontScale
+                    font.family: card.fusion ? "Microsoft YaHei" : "SimSun"; font.pointSize: (card.fusion ? 9 : 10) * card.uiFontScale
                     font.weight: card.traced(inputRow.portData) ? Font.Black : Font.Bold
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
@@ -422,7 +425,7 @@ Item {
                         anchors.centerIn: parent
                         width: 36; height: 36
                         scale: 0.25
-                        radius: card.lowDetail ? 0 : 18
+                        radius: card.lowDetail && !card.fusion ? 0 : 18
                         antialiasing: true
                         // 缩略模式：端点取消交互效果，统一为实心矩形；
                         // 其余：从本端口拖出连线时端口直接实心
@@ -462,7 +465,7 @@ Item {
                     x: 2; width: parent.width - 31; height: parent.height
                     text: card.portLabel(outputRow.portData); visible: !card.lowDetail || card.traced(outputRow.portData)
                     color: card.traced(outputRow.portData) ? (card.dark ? "#ffffff" : "#152237") : (card.dark ? "#d8dce2" : "#414750")
-                    font.family: "SimSun"; font.pointSize: 10 * card.uiFontScale
+                    font.family: card.fusion ? "Microsoft YaHei" : "SimSun"; font.pointSize: (card.fusion ? 9 : 10) * card.uiFontScale
                     font.weight: card.traced(outputRow.portData) ? Font.Black : Font.Bold
                     horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                 }
@@ -518,7 +521,7 @@ Item {
                          antialiasing: true
                      }
                       Text { x: 4; y: -1; width: 16; height: parent.height; text: parent.hasArrows ? "‹" : ""; color: card.dark ? "#aab3bf" : "#68717d"; font.family: uiFontFamily; font.pointSize: 13; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                      Text { x: 22; width: parent.width - 44; height: parent.height; text: card.rowText(modelData); color: card.dark ? "#e0e4e9" : "#3b4149"; font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
+                      Text { x: 22; width: parent.width - 44; height: parent.height; text: card.rowText(modelData); textFormat: Text.PlainText; color: card.dark ? "#e0e4e9" : "#3b4149"; font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
                       Text { anchors.right: parent.right; anchors.rightMargin: 4; y: -1; width: 16; height: parent.height; text: parent.hasArrows ? "›" : ""; color: card.dark ? "#aab3bf" : "#68717d"; font.family: uiFontFamily; font.pointSize: 13; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                      MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton; hoverEnabled: true; enabled: !card.locked; onEntered: { infoRow.rowHover = true; card.rowHoverActive = true } onExited: { infoRow.rowHover = false; card.rowHoverActive = false } }
                      MouseArea { x: 0; y: 0; width: 22; height: parent.height; enabled: parent.hasArrows && !card.locked; onClicked: card.cycleInfoRequested(parent.paramKey, -1) }
@@ -545,7 +548,7 @@ Item {
                         antialiasing: true
                     }
                     Text { x: 6; width: 22; height: parent.height; text: "#" + (index + 1); color: card.dark ? "#8fa0b4" : "#788493"; font.family: uiFontFamily; font.pointSize: 8 * card.uiFontScale; font.bold: true; verticalAlignment: Text.AlignVCenter }
-                    Text { x: 29; width: parent.width - 29 - memberCardIdText.implicitWidth - 8; height: parent.height; text: card.rowText(modelData); color: card.dark ? "#e1e5ea" : "#3b4149"; font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.bold: true; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
+                    Text { x: 29; width: parent.width - 29 - memberCardIdText.implicitWidth - 8; height: parent.height; text: card.rowText(modelData); textFormat: Text.PlainText; color: card.dark ? "#e1e5ea" : "#3b4149"; font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.bold: true; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
                     // 成员独立卡片ID：靠右显示，字号/颜色与编号一致
                     Text {
                         id: memberCardIdText
@@ -653,12 +656,14 @@ Item {
             id: annoMeasure
             visible: false
             text: card.annotation
+            textFormat: Text.PlainText
             font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.bold: true
         }
         Text {
             id: annotationText
             x: 14; y: 10; width: parent.width - 28
             text: card.annotation
+            textFormat: Text.PlainText
             color: "#5D4037"
             font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.bold: true
             wrapMode: Text.Wrap

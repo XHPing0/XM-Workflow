@@ -16,7 +16,7 @@ GROUPS = (
     ("流程", (("稳定", "等待画面稳定", "monitor"), ("调用", "子工作流", "workflow"))),
 )
 GLYPHS = {"启停": "play", "返回": "stop", "中转": "link", "录制": "film",
-          "组合": "layers", "进度": "activity", "系统": "settings"}
+          "组合": "layers", "顺序": "list", "变化": "scan", "进度": "activity", "系统": "settings"}
 
 
 class Card(QPushButton):
@@ -117,6 +117,9 @@ class Library(QFrame):
         self.labels = {}
         self.active_key = None
         remaining = {v: k for k, v in self.host.comp_library.display_to_spec.items()}
+        for key in ("组合","顺序"):
+            if key in ui.NODE_SPECS:
+                remaining.setdefault(key,key)
         for title, items in GROUPS:
             for key, _, _ in items:
                 remaining.pop(key, None)

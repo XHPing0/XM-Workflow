@@ -77,7 +77,7 @@ def install_source(target):
         for f in src.rglob("*"):
             if f.name in ("fusion_run_test.py", "fusion_graph_test.py"):
                 continue
-            illustration = f.parent == src / "xm_control" / "assets" and f.suffix == ".png"
+            illustration = f.parent == src / "xm_control" / "assets" and f.suffix in (".png", ".svg")
             if f.is_file() and (f.suffix in (".py", ".qml") or illustration or f.name == "yolo_kit_manifest.json"):
                 out = runtime / folder / f.relative_to(src)
                 out.parent.mkdir(parents=True, exist_ok=True)

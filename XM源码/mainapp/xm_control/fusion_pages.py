@@ -60,4 +60,7 @@ def create(shell, page, **kwargs):
     if page == "package":
         from .fusion_package import PackagePage
         return PackagePage(shell, **kwargs), shell.tab()
+    if page == "settings":
+        from .fusion_settings import SettingsPage
+        return SettingsPage(shell, **kwargs), shell.tab()
     raise ValueError(f"未知工作区 {page}")
