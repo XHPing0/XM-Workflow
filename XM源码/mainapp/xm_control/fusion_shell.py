@@ -373,7 +373,7 @@ class FusionShell(QWidget):
         if self.host.scene.engine_locked or self.host.scene.nodes.get(node.node_id) is not node:
             self.message("当前卡片不可编辑")
             return
-        route = {"鼠标":"properties"}.get(node.spec.name)
+        route = {"鼠标":"properties","场景":"scenes","调用":"subflows","图片":"recognition","OCR":"recognition","颜色":"recognition"}.get(node.spec.name)
         if route:
             self.open(route, node=node)
         else:

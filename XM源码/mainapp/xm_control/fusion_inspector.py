@@ -154,7 +154,7 @@ class Inspector(QFrame):
         self.knob.setAttribute(Qt.WA_TransparentForMouseEvents)
         for y in (604, 659):
             label("", 22, y, 335, 1).setObjectName("line")
-        self.advanced = action(" 高级设置", self.edit, "advanced", 22, 610, 335, 44, glyph="chevron-down")
+        self.advanced = action(" 高级设置", self.native, "advanced", 22, 610, 335, 44, glyph="chevron-down")
         self.test = action("  单卡测试", self.single, "test", 22, 678, 335, 44, glyph="crosshair")
         self.image_controls = [row[0] for row in self.items[offset:]]
         self.summary = label("", 22, 149, 335, 340)
@@ -163,7 +163,7 @@ class Inspector(QFrame):
         self.summary.setWordWrap(True)
         self.other = action(" 编辑卡片属性", self.edit, "test", 22, 501, 335, 46, glyph="settings")
         label("", 22, 755, 335, 1).setObjectName("line")
-        self.bound = action("", self.host.on_window_bind, "status", 15, 766, 111, 46, 17)
+        self.bound = action("", lambda: self.host.fusion.open("window"), "status", 15, 766, 111, 46, 17)
         self.mcp = action("", lambda: editor.navigate("mcp"), "status", 132, 766, 188, 46, 17)
         self.title.setTextFormat(Qt.PlainText)
         self.hide()
@@ -213,6 +213,12 @@ class Inspector(QFrame):
         if items and isinstance(items[0], dict):
             items[0]["name"] = f"{self.parts(items[0])[0]}-{value}"
             self.change("图片列表", items)
+
+    def native(self):
+        if self.current():
+            self.host.fusion.native_edit(self.node)
+            self.key = None
+            self.editor.refresh()
 
     def detail(self):
         if self.current():

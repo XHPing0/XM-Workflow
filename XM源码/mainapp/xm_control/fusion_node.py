@@ -27,19 +27,21 @@ def ports_key(node, params):
 class ParamsEdit(QUndoCommand):
     card_ids = frozenset()
 
-    def __init__(self, scene, node, after, title):
+    def __init__(self, scene, node, after, title, settings=None):
         super().__init__(title)
         self.scene,self.node = scene,node
         self.before,self.after = deepcopy(node.params),deepcopy(after)
         self.ports = ports_key(node,self.before)!=ports_key(node,self.after)
         self.edges = self.edge_signature()
+        self.settings = (deepcopy(scene.workflow_settings), deepcopy(settings)) if settings is not None else None
 
     def edge_signature(self):
         return sorted((name, len(port.edges)) for name,port in self.node.inputs+self.node.outputs if port.edges)
 
     def valid(self, expected):
         return (not self.scene.engine_locked and self.scene.nodes.get(self.node.node_id) is self.node
-                and self.node.params==expected and (not self.ports or self.edge_signature()==self.edges))
+                and self.node.params==expected and (not self.ports or self.edge_signature()==self.edges)
+                and (not self.settings or self.scene.workflow_settings==self.settings[int(expected is self.after)]))
 
     def prepare(self):
         if not self.valid(self.after):
@@ -49,10 +51,16 @@ class ParamsEdit(QUndoCommand):
         return self.valid(self.before)
 
     def restore(self, values):
+        if self.settings:
+            self.scene.workflow_settings=deepcopy(self.settings[int(values is self.after)])
         self.node.params.clear()
         self.node.params.update(deepcopy(values))
         if self.ports:
             self.node.build_ports()
+        if self.settings:
+            for other in self.scene.nodes.values():
+                if other.spec.name=="场景":
+                    other.refresh_output_port_labels()
         self.node._refresh_info_rows()
         self.node.update()
         refresh(self.scene)
@@ -64,15 +72,15 @@ class ParamsEdit(QUndoCommand):
         self.restore(self.after)
 
 
-def update_node(shell, node, params, original, title="修改卡片属性"):
+def update_node(shell, node, params, original, title="修改卡片属性", settings=None):
     scene = shell.host.scene
     if (scene.engine_locked or shell.controls.manager.active_scripts()
             or scene.nodes.get(node.node_id) is not node or node.params != original):
         raise ValueError("工作流运行中或卡片已更改，请停止运行并重新打开卡片。")
     if not params.get("post_wait") and original.get("post_wait") and outgoing(node)&{"超时","采集失败"}:
         raise ValueError("请先处理后置等待的超时或采集失败连线。")
-    if original != params:
-        history(scene).stack().push(ParamsEdit(scene,node,params,title))
+    if original != params or settings is not None and scene.workflow_settings != settings:
+        history(scene).stack().push(ParamsEdit(scene,node,params,title,settings))
 
 
 class Draft(Board):
@@ -87,10 +95,10 @@ class Draft(Board):
     def change(self, *_):
         self.dirty = True
 
-    def commit(self, params):
+    def commit(self, params, settings=None):
         if self.workflow != self.host.active_script:
             raise ValueError("当前工作流已切换，请重新选择卡片")
-        update_node(self.shell,self.node,params,self.original)
+        update_node(self.shell,self.node,params,self.original,settings=settings)
         self.original = deepcopy(self.node.params)
         self.dirty = False
 

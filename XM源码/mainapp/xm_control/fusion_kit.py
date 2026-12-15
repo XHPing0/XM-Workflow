@@ -282,6 +282,9 @@ class Segments(QFrame):
     def resizeEvent(self, event):
         for obj in self.controls:
             obj.setFixedHeight(max(22, self.height()-(0 if self.tabs else 6)))
+            if not obj.icon().isNull():
+                side=max(16,round(self.height()*.46))
+                obj.setIconSize(QSize(side,side))
             obj.setFont(font(max(12, min(21, self.height()*.43))))
 
 
@@ -298,11 +301,12 @@ class Table(QTableWidget):
         self.setWordWrap(False)
         self.setMouseTracking(True)
         self.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.verticalHeader().hide()
         self.horizontalHeader().setDefaultAlignment(Qt.AlignVCenter | Qt.AlignLeft)
         self.horizontalHeader().setSectionResizeMode(QHeaderView.Fixed)
-        self.horizontalHeader().setStretchLastSection(True)
+        self.horizontalHeader().setStretchLastSection(False)
         self.horizontalHeader().setMinimumSectionSize(24)
         self.setTextElideMode(Qt.ElideRight)
         self.configure(1)
@@ -317,8 +321,11 @@ class Table(QTableWidget):
 
     def columns(self):
         w = self.viewport().width()
-        for i, share in enumerate(self.widths[:-1]):
-            self.setColumnWidth(i, round(w * share / sum(self.widths)))
+        x=0
+        for i, share in enumerate(self.widths):
+            size=round(w*share/sum(self.widths)) if i<len(self.widths)-1 else max(1,w-x)
+            self.setColumnWidth(i, size)
+            x+=size
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -374,6 +381,8 @@ class Board(QWidget):
                         max(1, round(w*self.sx)), max(1, round(h*self.sy)))
         if px:
             obj.setFont(font(max(11, px*self.scale), bold))
+        if isinstance(obj, QSpinBox) and px:
+            obj.lineEdit().setFont(font(max(11, px*self.scale)))
         if hasattr(obj, "_glyph"):
             glyph, tint, size = obj._glyph
             side = max(12, round(size*self.scale))

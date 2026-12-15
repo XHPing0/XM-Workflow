@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer
 from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox, QListWidget, QListWidgetItem
@@ -76,6 +77,8 @@ def clone(root, source, name):
         raise ValueError("同名工作流或文件夹已存在")
     original = documents.read(root,source)
     graph = original.graph
+    # Clones are independent modules even when their start-card IDs match.
+    graph.setdefault("settings", {})["workflow_id"]="wf_"+uuid4().hex
     for obj in graph.get("nodes", []) + graph.get("groups", []):
         if "workflow" in obj:
             obj["workflow"] = name

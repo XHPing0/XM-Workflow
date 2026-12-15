@@ -33,6 +33,14 @@ class Case:
         self.path.parent.mkdir(exist_ok=True)
         self.template = texture(atlas,"01-Editor.png",QRect(1310,228,334,127))
         self.frame = texture(atlas,"15-Demo.png",QRect(32,170,783,357))
+        if not atlas:
+            # Non-uniform calibration target for crop, offset and DPI checks without atlas assets.
+            from PySide6.QtGui import QPainter, QColor
+            painter=QPainter(self.frame)
+            painter.fillRect(315,215,198,64,QColor("#56c8e5"))
+            painter.fillRect(330,220,48,44,QColor("#2572d1"))
+            painter.fillRect(405,240,105,15,QColor("#13314c"))
+            painter.end()
         assert self.template.save(str(self.path))
         self.base = sample_graph(self.path)
         window.resize(1672,941)
@@ -182,6 +190,170 @@ class Case:
         shell.bar.undo.click()
         self.check()
 
+    def wait(self, check, ms=5000):
+        from time import monotonic, sleep
+        deadline=monotonic()+ms/1000
+        while not check() and monotonic()<deadline:
+            self.app.processEvents()
+            sleep(.01)
+            self.check()
+        assert check(), "UI job timeout"
+
+    def vision(self):
+        from mainapp.xm_control.fusion_capture import Source
+        from mainapp.xm_control.frames import Frame
+        from mainapp.zujian import window_target_store
+        import types
+        frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"测试")
+        self.editor()
+        self.shell.open("detail",node=self.window.scene.nodes[2])
+        detail=self.shell.pages.currentWidget()
+        detail.test.click()
+        rec=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="recognition"
+        rec.set_frame(frame)
+        rec.picked([245,46,343,268])
+        rec.pick("template")
+        rec.picked([315,215,198,64])
+        rec.test.click()
+        self.wait(lambda:rec.work.future is None,15000)
+        assert rec.result.get("matched"),rec.failure.text()
+        assert rec.result["hit_rect"]==[315,215,198,64],rec.result.get("hit_rect")
+        original=rec.result["frame_id"]
+        self.snap(5)
+        rec.paint.controls[0].click()
+        assert not rec.image.boxes
+        rec.reverse.click()
+        rec.compare()
+        self.wait(lambda:rec.work.future is None)
+        assert not rec.result["matched"] and rec.result["raw_match"]
+        rec.reverse.click()
+        rec.tab(2)
+        rec.point((343,235))
+        rec.compare()
+        self.wait(lambda:rec.work.future is None)
+        assert rec.result.get("matched") and rec.result["frame_id"]==original,rec.failure.text()
+        rec.tab(0)
+        rec.compare()
+        self.wait(lambda:rec.work.future is None)
+        assert rec.result["frame_id"]==original
+        rec.save.click()
+        assert self.shell.page_id()=="detail"
+        assert detail.result.get("matched") and "识别模板" in self.window.scene.nodes[2].params["图片列表"][0]["name"]
+        self.shell.back()
+        self.shell.bar.undo.click()
+        assert self.window.scene.nodes[2].params["图片列表"][0]["name"]=="领取-90"
+        self.shell.switch(2)
+        names=["游戏窗口","资源管理器","记事本"]
+        rows=[dict(pid=44+i,hwnd=80+i,title=name,process_path="sample.exe",class_name="Demo",
+                   client_rect=[0,0,783,357],window_id=str(i),minimized=False,dpi=96) for i,name in enumerate(names)]
+        provider=types.SimpleNamespace(options={r["window_id"]:r for r in rows},
+                                       list_windows=lambda *args:dict(windows=rows))
+        saved=[]
+        def save(entry):
+            saved.append(entry)
+        with patch.object(Source,"grab",return_value=frame),patch.object(Source,"validate",return_value=rows[0]), \
+                patch.object(window_target_store,"load_window_bindings",return_value=saved), \
+                patch.object(window_target_store,"add_window_binding",side_effect=save):
+            page=self.shell.open("window",provider=provider)
+            page.windows.setCurrentRow(0)
+            self.wait(lambda:page.frame is not None)
+            for zoom in (0,1,3):
+                page.zoom.setCurrentIndex(zoom)
+                area=page.preview.display_rect((310,140,20,14))
+                assert page.preview.local(area.center())==(320,147)
+            page.zoom.setCurrentIndex(0)
+            page.picked((254,58,314,238))
+            self.snap(6)
+            page.confirm_button.click()
+            assert saved[0]["xm_capture"]["region"]==[254,58,314,238]
+            assert self.shell.page_id()=="tools"
+            assert not self.controls.visual.isChecked() and not self.controls.recordings.grant.isChecked()
+        self.shell.capture_source=None
+        self.window._refresh_window_binding_status()
+        self.shell.switch(0)
+        self.check()
+
+    def scenes(self):
+        from mainapp.script_engine import scenes
+        from mainapp.xm_control.frames import Frame
+        from PySide6.QtCore import QPointF
+        self.editor()
+        graph=self.window.scene
+        names=["背包已满","奖励弹窗","任务列表","游戏主页"]
+        keys=["bag_full","reward","tasks","home"]
+        settings=graph.workflow_settings
+        entries=[]
+        for i,(name,key) in enumerate(zip(names,keys)):
+            args={"坐标":"377,228","颜色":self.frame.pixelColor(377,228).name() if i==1 else "#ff0000"}
+            entries.append(scenes.from_card(key,name,"颜色",args))
+        settings["scenes"]=entries
+        settings["workflow_id"]="test_task"
+        values=[dict(branch_id=k,scene_id=k,priority=100-20*i,confirm_frames=[1,2,2,3][i],
+                     hold_ms=300 if i==1 else 0,enabled=True) for i,k in enumerate(keys)]
+        node=graph.add_node("场景",QPointF(1300,120),self.name,initial_params=dict(candidates=values))
+        self.window.view._open_node_editor(node.node_id)
+        page=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="scenes"
+        page.table.setCurrentCell(1,0)
+        page.preview(Frame(self.frame,[0,0,783,357],"测试"))
+        self.wait(lambda:page.work.future is None)
+        assert page.results["reward"]["matched"]
+        self.snap(7)
+        page.fields["priority"].setValue(91)
+        page.move(1,0)
+        page.toggles[2].click()
+        page.apply()
+        assert node.params["candidates"][0]["priority"]==91
+        assert node.params["candidates"][0]["branch_id"]=="reward"
+        assert not node.params["candidates"][2]["enabled"]
+        assert "场景·reward" in dict(node.outputs)
+        self.shell.bar.undo.click()
+        assert node.params["candidates"][1]["priority"]==80
+        assert "场景·reward" in dict(node.outputs)
+        self.shell.bar.redo.click()
+        assert node.params["candidates"][0]["priority"]==91
+        self.shell.bar.undo.click()
+        self.check()
+
+    def calls(self):
+        from PySide6.QtCore import QPointF
+        self.editor()
+        graph=self.window.scene
+        graph.workflow_settings["contract"]={"inputs":[dict(name="目标区域",type="rect")],"results":["无奖励"]}
+        names=["领取奖励","整理背包子流程","确认弹窗","返回主界面"]
+        for i,name in enumerate(names):
+            sub=sample_graph(self.path,name)
+            sub["settings"].update(workflow_id=f"child{i}",contract={
+                "inputs":[dict(name="识别区域",type="rect"),dict(name="次数上限",type="integer")],
+                "outputs":[dict(name="领取数量",type="integer")],"results":["无奖励"]})
+            sub["nodes"][-1]["params"]["values"]={"领取数量":2}
+            self.create(name,sub)
+        values=dict(workflow_id="child0",inputs={"识别区域":{"var":"目标区域"},"次数上限":3},
+                    outputs={"领取数量":"已领取"},results=["无奖励"],timeout_ms=30000)
+        node=graph.add_node("调用",QPointF(1650,230),self.name,initial_params=deepcopy(values))
+        self.window.view._open_node_editor(node.node_id)
+        page=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="subflows" and page.params()["inputs"]==values["inputs"]
+        self.snap(8)
+        page.retry.setCurrentIndex(1)
+        try:
+            page.params()
+            raise AssertionError("unsafe retries")
+        except ValueError as exc:
+            assert "外部动作" in str(exc),str(exc)
+        page.retry.setCurrentIndex(0)
+        page.current["inputs"]["次数上限"]="错误类型"
+        page.validate()
+        assert "请检查" in page.valid.text()
+        page.current["inputs"]["次数上限"]=7
+        page.lock.setChecked(True)
+        page.apply()
+        assert node.params["inputs"]["次数上限"]==7 and len(node.params["revision"])==64
+        self.shell.bar.undo.click()
+        assert node.params["inputs"]["次数上限"]==3 and "revision" not in node.params
+        self.check()
+
 def run(atlas=None,output=None,only=()):
     app = QApplication([])
     for face in ("msyh.ttc","msyhbd.ttc","arial.ttf","arialbd.ttf"):
@@ -201,7 +373,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties"]
+            cases=["library","properties","vision","scenes","calls"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

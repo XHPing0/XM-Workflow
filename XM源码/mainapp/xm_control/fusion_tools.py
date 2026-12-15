@@ -429,7 +429,12 @@ class FusionTools(QWidget):
     def launch(self, key):
         window = self.controls.window
         try:
-            if key in ("settings", "mcp"):
+            shell = getattr(window, "fusion", None)
+            if shell and key == "window":
+                shell.open("window")
+            elif shell and key == "recognition" and not self.controls.canvas.name:
+                shell.open("recognition")
+            elif key in ("settings", "mcp"):
                 self.navigate(key)
             elif key == "manager":
                 window.on_run_manager()
@@ -445,7 +450,8 @@ class FusionTools(QWidget):
                 node = _pick_card(self.controls, key)
                 if node is None:
                     return
-                self.navigate("editor")
+                if not shell or key != "recognition":
+                    self.navigate("editor")
                 if key == "recognition":
                     open_recognition(self.controls, node)
                 elif key == "routes":

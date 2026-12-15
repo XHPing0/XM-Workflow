@@ -11,4 +11,16 @@ def create(shell, page, **kwargs):
     if page == "properties":
         from .fusion_mouse import MousePage
         return MousePage(shell, **kwargs), 0
+    if page == "recognition":
+        from .fusion_recognition import RecognitionPage
+        return RecognitionPage(shell, **kwargs), shell.tab()
+    if page == "window":
+        from .fusion_capture import WindowPage
+        return WindowPage(shell, **kwargs), shell.tab()
+    if page == "scenes":
+        from .fusion_scenes import ScenesPage
+        return ScenesPage(shell, **kwargs), 0
+    if page == "subflows":
+        from .fusion_calls import CallPage
+        return CallPage(shell, **kwargs), 0
     raise ValueError(f"未知工作区 {page}")

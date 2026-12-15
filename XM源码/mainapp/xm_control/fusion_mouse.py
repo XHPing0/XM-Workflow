@@ -39,7 +39,7 @@ class MousePage(Draft):
         for i,(glyph,tip,fn) in enumerate((
                 ("layers","卡片库",shell.back),
                 ("workflow","工作流",lambda:shell.open("library")),
-                ("monitor","窗口绑定",self.host.on_window_bind),
+                ("monitor","窗口绑定",lambda:shell.open("window")),
                 ("clock","后置等待",lambda:self.tab(1)))):
             self.action(self.rail,"",fn,10,11+56*i,52,48,glyph,"plain",tip=tip,size=26)
         self.action(self.rail,"",lambda:self.shell.navigate("settings"),10,776,52,48,
