@@ -7,8 +7,8 @@ from .fusion_kit import INK, MUTED, TINT, ACCENT, GREEN, RED, font, icon
 from .frames import safe_template
 
 CARD_ICONS = {"图片":"image","颜色":"palette","鼠标":"mouse","启停":"play","返回":"stop",
-    "键盘":"keyboard","系统":"settings","OCR":"ocr","录制":"film","延迟":"clock","场景":"layers",
-    "稳定":"monitor","变化":"scan","调用":"workflow","进度":"flag","中转":"link","组合":"box","顺序":"list"}
+    "键盘":"keyboard","系统":"settings","OCR":"ocr","录制":"film","延迟":"clock","场景":"stack",
+    "稳定":"monitor","变化":"scan","调用":"workflow","进度":"flag","中转":"link","组合":"layers","顺序":"list"}
 
 
 def node_title(node):

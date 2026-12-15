@@ -827,7 +827,9 @@ def _xf8f7(edge, geom):
         eid = int(id(edge))
     except Exception:
         eid = 0
+    from .fusion_graph import wire_label
     return {
+        "memberLabel":wire_label(edge) if getattr(edge.start_port.node, "_fusion_panel", None) or getattr(edge.end_port.node, "_fusion_panel", None) else "",
         _afd('Mgx6QSUd'): eid,
         _afd('KAx+Xhgh'): geom[_afd('KAx+Xhgh')],
         _afd('KAx+Xhgg'): geom[_afd('KAx+Xhgg')],
@@ -1452,6 +1454,10 @@ class EdgeListModel(_x16ff):
                 p2 = p2 + delta
         except Exception:
             pass
+        panels=self._view.port_panels
+        if panels and panels.active:
+            p1=panels.anchor(edge.start_port,p1)
+            p2=panels.anchor(edge.end_port,p2)
         start_sign = _x3610(getattr(edge, _afd('KAx+Xhgmt9f76w=='), None), 1.0)
         ep = getattr(edge, _afd('PhZ7cxwWtcw='), None)
         end_sign = -start_sign
@@ -1834,6 +1840,17 @@ class CanvasBridge(QObject):
     gridChanged = Signal()
     engineLockChanged = Signal()
     pendingEdgeChanged = Signal()
+    portPanelsChanged = Signal()
+
+    @Property("QVariantList",notify=portPanelsChanged)
+    def portPanels(self):
+        panels=self._view.port_panels
+        return list(panels.active) if panels else []
+
+    @Slot(int)
+    def togglePorts(self,node_id):
+        if self._view.port_panels:
+            self._view.port_panels.toggle(node_id)
     requestedContextMenu = Signal(_afd('Ci5+XgUYqcw='))
     requestedGroupMenu = Signal(_afd('Ci5+XgUYqcw='), _afd('Ci5+XgUYqcw='))
     requestedCanvasMenu = Signal(_afd('Ci5+XgUYqcw='))
@@ -2756,6 +2773,7 @@ class QuickGraphView(QQuickWidget):
     def __init__(self, scene):
         super().__init__()
         self._fusion = False
+        self.port_panels = None
         self.fusion_dots = True
         self._scene = scene
         try:
@@ -3161,7 +3179,10 @@ class QuickGraphView(QQuickWidget):
         bounds = QRectF()
         for node in self._scene.nodes.values():
             if node.isVisible():
-                bounds = bounds.united(node.sceneBoundingRect())
+                rect = node.sceneBoundingRect()
+                if getattr(node,"_fusion_panel",None):
+                    rect.adjust(0,-52,0,0)
+                bounds = bounds.united(rect)
         for group in self._scene.groups.values():
             if group.isVisible():
                 bounds = bounds.united(_xf0a1(group))
@@ -3807,6 +3828,11 @@ class QuickGraphView(QQuickWidget):
     def set_fusion(self, enabled):
         """Use the compact light graph in the new editor only."""
         self._fusion = bool(enabled)
+        if self._fusion and self.port_panels is None:
+            from .fusion_ports import PortPanels
+            self.port_panels=PortPanels(self)
+        if self.port_panels:
+            self.port_panels.dismiss()
         if self.rootObject() is not None:
             self.rootObject().setProperty("fusion", self._fusion)
         if not self._fusion:
@@ -4724,11 +4750,14 @@ class QuickGraphView(QQuickWidget):
             _, port = ports[int(portIndex)]
         except Exception:
             return
+        if self._fusion and (scene.engine_locked or port.port_type!="output"):
+            return
         try:
             scene.start_connection(port)
         except Exception:
             pass
         self._pending_start_port = port
+        self._connect_snap_port = None
         self._apply_snap_port(None)
 
     def _update_connection(self, viewX, viewY):
@@ -4740,7 +4769,11 @@ class QuickGraphView(QQuickWidget):
             snap = None
             radius = 14.0 / max(self._zoom, 1e-6)
             sp_obj = getattr(scene, _afd('Kx1xSAUXoOf668XOAnAmX8ji'), None)
-            if sp_obj is not None:
+            if sp_obj is not None and self._fusion and self.port_panels:
+                snap,over_panel=self.port_panels.drag(sp_obj,QPointF(viewX,viewY))
+            else:
+                over_panel=False
+            if sp_obj is not None and not over_panel:
                 cands = []
                 try:
                     fn = getattr(scene, _afd('Mgx6XjMQqcj86/vMGV0iQ+X4QbzG'), None)
@@ -4758,6 +4791,8 @@ class QuickGraphView(QQuickWidget):
                 best = None
                 nd = 1e18
                 for p in cands:
+                    if self._fusion and p.name in getattr(p.node,"_fusion_panel",{}):
+                        continue
                     try:
                         ok, _r = scene._can_connect_ports(sp_obj, p)
                     except Exception:
@@ -4777,7 +4812,8 @@ class QuickGraphView(QQuickWidget):
                 snap = best
             try:
                 if snap is not None:
-                    scene.update_pending_edge(snap.scenePos())
+                    endpoint=self.port_panels.anchor(snap,snap.scenePos()) if self.port_panels else snap.scenePos()
+                    scene.update_pending_edge(endpoint)
                     self._connect_snap_port = snap
                 else:
                     scene.update_pending_edge(sp)
@@ -4791,7 +4827,7 @@ class QuickGraphView(QQuickWidget):
         snap_scene_pos = None
         try:
             if snap is not None:
-                snap_scene_pos = snap.scenePos()
+                snap_scene_pos = endpoint
         except Exception:
             snap_scene_pos = None
         self._update_pending_edge_bridge(
@@ -4864,6 +4900,8 @@ class QuickGraphView(QQuickWidget):
             pass
         self._pending_start_port = None
         self._connect_snap_port = None
+        if self.port_panels:
+            self.port_panels.finished()
         self._update_pending_edge_bridge(QPointF(0.0, 0.0), active=False)
         self._apply_snap_port(None)
         self._request_full_refresh()
@@ -4949,6 +4987,8 @@ class QuickGraphView(QQuickWidget):
             return
         try:
             start = sp.scenePos()
+            if self.port_panels:
+                start=self.port_panels.anchor(sp,start)
         except Exception:
             start = QPointF(0.0, 0.0)
 

@@ -79,8 +79,9 @@ FocusScope {
             var e = es[i]
             if (!e.visible) continue
             if (!canvas.edgeInView(e, vx0, vy0, vx1, vy1)) continue
-            var segs = strokes[e.color]
-            if (segs === undefined) { segs = []; strokes[e.color] = segs }
+            var stroke = e.color + (e.memberLabel ? ":branch" : "")
+            var segs = strokes[stroke]
+            if (segs === undefined) { segs = []; strokes[stroke] = segs }
             segs.push(e)
             if (!cheap && !canvas.fusion) {
                 var ds = dots[e.color]
@@ -106,8 +107,10 @@ FocusScope {
                     ctx.bezierCurveTo(e.c1x, e.c1y, e.c2x, e.c2y, e.endX, e.endY)
                 }
             }
-            ctx.strokeStyle = color
+            ctx.strokeStyle = s[0].color
+            if (s[0].memberLabel) ctx.setLineDash([6, 5])
             ctx.stroke()
+            if (s[0].memberLabel) ctx.setLineDash([])
         }
         if (!cheap && !canvas.fusion) {
             // 中点圆点：仅在静止高缩放态绘制（t=0.5 处的贝塞尔点 =
@@ -127,6 +130,26 @@ FocusScope {
                 }
                 ctx.fillStyle = color
                 ctx.fill()
+            }
+        }
+        // Label accessible member and scenario links even when their panel is closed.
+        if (canvas.fusion && z >= .43) {
+            var occupied = {}
+            ctx.font = "16px 'Microsoft YaHei UI'"
+            ctx.textAlign = "center"
+            for (i = 0; i < es.length; ++i) {
+                e = es[i]
+                if (!e.visible || !e.memberLabel || !canvas.edgeInView(e, vx0, vy0, vx1, vy1)) continue
+                var tx = (e.startX + e.endX + 3 * (e.c1x + e.c2x)) / 8
+                var ty = (e.startY + e.endY + 3 * (e.c1y + e.c2y)) / 8
+                var bucket = Math.floor(tx / 120) + "," + Math.floor(ty / 24)
+                if (occupied[bucket] && !e.emphasis) continue
+                occupied[bucket] = true
+                var tw = ctx.measureText(e.memberLabel).width
+                ctx.fillStyle = "#f5f6fa"
+                ctx.fillRect(tx-tw/2-4, ty-29, tw+8, 22)
+                ctx.fillStyle = e.color === "#9467dc" ? "#7142cb" : "#465689"
+                ctx.fillText(e.memberLabel,tx,ty-12)
             }
         }
         // Draw emphasized connections last so they remain visible at crossings.
@@ -712,7 +735,10 @@ FocusScope {
                      onMemberDoubleClicked: function(memberIndex, sx, sy) { canvasBridge.openMemberEditor(itemId, memberIndex, (sx - canvas.sceneOffset) * canvas.zoom + canvas.panX, (sy - canvas.sceneOffset) * canvas.zoom + canvas.panY) }
                      onConnectionStarted: function(portName, direction, portIndex, sx, sy) { canvasBridge.beginConnection(itemId, direction, portIndex) }
                      onConnectionUpdated: function(sx, sy) { canvasBridge.updateConnection((sx - canvas.sceneOffset) * canvas.zoom + canvas.panX, (sy - canvas.sceneOffset) * canvas.zoom + canvas.panY) }
-                     onConnectionFinished: function(portName, direction, portIndex, sx, sy) { canvasBridge.finishConnection(-1) }
+                     onConnectionFinished: function(portName, direction, portIndex, sx, sy) {
+                         if (canvas.fusion) canvasBridge.updateConnection((sx - canvas.sceneOffset) * canvas.zoom + canvas.panX, (sy - canvas.sceneOffset) * canvas.zoom + canvas.panY)
+                         canvasBridge.finishConnection(-1)
+                     }
                      onClearPortRequested: function(portName, direction, portIndex) { canvasBridge.clearPortEdges(itemId, direction, portIndex) }
                      onCycleInfoRequested: function(key, step) { canvasBridge.cycleInfo(itemId, key, step) }
                      onMemberMenuRequested: function(memberIndex, sx, sy) { canvasBridge.showMemberMenu(itemId, memberIndex, (sx - canvas.sceneOffset) * canvas.zoom + canvas.panX, (sy - canvas.sceneOffset) * canvas.zoom + canvas.panY) }

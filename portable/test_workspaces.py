@@ -1896,6 +1896,121 @@ class Case:
             self.window.on_save()
             self.controls.canvas.open(self.name)
             self.editor()
+    def ports(self):
+        from PySide6.QtCore import QPointF
+        from mainapp.qml_canvas.fusion_graph import wire_label
+        self.editor()
+        w,s,v=self.window,self.window.scene,self.window.view
+        w.on_save()
+        name="端口验证"
+        self.create(name,sample_graph(self.path,name))
+        self.controls.canvas.open(name)
+        self.editor()
+        for i,node in enumerate(s.nodes.values()):
+            node.setPos(-3000+i*220,400)
+        def add(kind,x,y,params,title):
+            n=s.add_node(kind,v.mapToScene(QPointF(x,y)),name,initial_params=params)
+            n._display_name=title
+            return n
+        def pin(port):
+            return v.mapFromScene(port.scenePos()).toPoint()
+        def tap(n):
+            pos=v.mapFromScene(n.scenePos()+QPointF(78,-32)).toPoint()
+            QTest.mouseClick(v,Qt.LeftButton,pos=pos)
+            QTest.qWait(155)
+            self.check()
+            return v.port_panels.active.get(n.node_id)
+        def link(a,out,b):
+            s.start_connection(dict(a.outputs)[out])
+            assert s.finish_connection(dict(b.inputs)["入口"])
+        labels=["任务背景","任务标题","领取按钮","剩余次数","奖励图标","领取状态"]
+        group=add("组合",690,603,{"成员":["图片","OCR"]*3,"成员显示":labels,"成员设置":[{} for _ in labels]},"组合识别")
+        mouse=add("鼠标",1080,390,{},"点击领取")
+        start=add("启停",361,603,{},"开始")
+        end=add("返回",1080,666,{},"结束流程")
+        link(start,"启动",group)
+        link(group,"正则",mouse)
+        link(group,"负则",end)
+        v._do_full_refresh()
+        QTest.qWait(180)
+        point=group.pos()
+        original=s.serialize()
+        panel=tap(group)
+        assert len(panel.pins)==11 and s.serialize()==original
+        output=dict(group.outputs)["#3 参数"]
+        dest=dict(mouse.inputs)["参数"]
+        a=panel.locations[output].toPoint()
+        q=pin(dest)-panel.pos()
+        QTest.mousePress(panel,Qt.LeftButton,pos=a)
+        QTest.mouseMove(panel,q,16)
+        assert v._connect_snap_port is dest
+        QTest.mouseRelease(panel,Qt.LeftButton,pos=q)
+        QTest.qWait(190)
+        QTest.mouseMove(panel,a)
+        assert output.edges and output.edges[0].end_port is dest
+        self.snap("Ports-open",small=False)
+        assert tap(group) is None and group.pos()==point
+        assert wire_label(output.edges[0])=="#3 领取按钮"
+        self.snap("Ports-closed",small=False)
+        group.setPos(-2260,0)
+        names=["识别项目"+str(i+1) for i in range(31)]+["最终奖励"]
+        n=add("组合",690,603,{"成员":["OCR"]*32,"成员显示":names,"成员设置":[{} for _ in names]},"多条件")
+        image=add("图片",343,465,{},"任务标题")
+        v._do_full_refresh()
+        QTest.qWait(110)
+        assert n.boundingRect()==mouse.boundingRect()
+        panel=tap(n)
+        assert panel.scroll.maximum()>0 and len(panel.pins)==66
+        panel.search.setText("最终奖励")
+        assert len(panel.filtered)==1
+        panel.search.clear()
+        panel.scroll.setValue(panel.scroll.maximum())
+        panel.search.setText("#32")
+        assert len(panel.filtered)==1 and panel.filtered[0][0].row==31
+        QTest.mouseClick(v,Qt.LeftButton,pos=QPoint(420,40))
+        assert not v.port_panels.active
+        src=dict(image.outputs)["参数"]
+        QTest.mouseMove(v,v.mapFromScene(image.scenePos()+QPointF(110,45)).toPoint())
+        QTest.qWait(60)
+        QTest.mouseMove(v,pin(src))
+        QTest.mousePress(v,Qt.LeftButton,pos=pin(src))
+        QTest.mouseMove(v,v.mapFromScene(n.scenePos()+QPointF(50,53)).toPoint(),20)
+        QTest.qWait(120)
+        panel=v.port_panels.active[n.node_id]
+        assert panel.automatic and len(panel.allowed)==32
+        panel.scroll.setValue(panel.scroll.maximum())
+        target=dict(n.inputs)["#32 参数"]
+        pt=panel.pos()+panel.locations[target].toPoint()
+        QTest.mouseMove(v,pt,20)
+        assert v._connect_snap_port is target
+        self.snap("Ports-32",small=False)
+        QTest.mouseRelease(v,Qt.LeftButton,pos=pt)
+        QTest.qWait(130)
+        assert not v.port_panels.active and target.edges and target.edges[-1].start_port is src
+        assert wire_label(target.edges[-1])=="#32 最终奖励"
+        n.setPos(-2260,750)
+        seq=add("顺序",590,440,{"成员":["鼠标","延迟","键盘"],"成员显示":["点开","等动画","提交"],
+                                "成员设置":[{},{},{}]},"顺序")
+        v._do_full_refresh()
+        panel=tap(seq)
+        pins=[p for p in panel.pins if p.row==0]
+        assert len(pins)==2 and panel.locations[pins[0].port]!=panel.locations[pins[1].port]
+        QTest.mouseDClick(panel,Qt.LeftButton,pos=QPoint(180,round(panel.locations[pins[0].port].y())))
+        QTest.qWait(150)
+        inspector=self.shell.editor.inspector
+        assert inspector.member==0 and not v.port_panels.active
+        inspector.show_member(None)
+        seq.setPos(-2000,0)
+        scene=add("场景",590,440,{"candidates":[dict(branch_id=f"b_{i}",label=f"场景{i}",scene_id=f"s{i}")
+                                                for i in range(7)]},"多分支")
+        v._do_full_refresh()
+        other=tap(scene)
+        assert scene._fusion_visual["branchCount"]==7
+        assert {p.port.name for p in other.pins}>={"场景·b_0","场景·b_6","未知画面","采集失败","循环"}
+        QTest.keyClick(other,Qt.Key_Escape)
+        assert not v.port_panels.active
+        print("PASS folded wires, 32-member filtering, live drag in both directions, sequence and scene panels")
+
 
 def run(atlas=None,output=None,only=()):
     app = QApplication([])
@@ -1916,7 +2031,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","pixels","capture","binding_disk","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
+            cases=["library","properties","vision","pixels","capture","binding_disk","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary","ports"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

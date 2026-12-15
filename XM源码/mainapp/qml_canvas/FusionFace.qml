@@ -10,7 +10,7 @@ Item {
     readonly property bool showPorts: host.hovered || host.activePortIndex >= 0 || linking
     readonly property bool busy: dataModel.outcome === "running"
     readonly property color stateColor: busy ? "#4185ff" : dataModel.outcome === "ok" ? "#1ba26e"
-            : dataModel.outcome === "failed" ? "#dc4b63" : host.selected || host.mergeTarget
+            : dataModel.outcome === "failed" ? "#dc4b63" : host.selected || face.panelOpen || host.mergeTarget
             ? "#7283ff" : host.hovered ? "#b0bbeb" : "#eff1f8"
     property real lift: host.dragging ? 4 : host.hovered && !linking ? 1.8 : 0
     readonly property real side: 108
@@ -18,15 +18,56 @@ Item {
     opacity: dataModel.disabled ? .47 : 1
     Behavior on lift { NumberAnimation { duration: 125; easing.type: Easing.OutCubic } }
 
-    Repeater {
-        model: face.rail > face.side ? 2 : 0
-        Rectangle {
-            x: (face.width - face.side) / 2 + index * face.side - 1
-            y: 12
-            width: 2
-            height: face.rail - 24
-            color: "#ccd4e7"
-            visible: index === 0 ? host.inputs.length > 5 : host.outputs.length > 5
+    readonly property bool complexCard: (dataModel.panelCount || 0) > 0
+    readonly property bool panelOpen: complexCard && canvasBridge.portPanels.indexOf(Number(host.itemId)) >= 0
+    Loader {
+        active: face.complexCard && (host.zoom >= .28 || host.hovered || face.linking)
+        x: (parent.width - width) / 2
+        y: -51
+        z: 6
+        sourceComponent: Rectangle {
+            width: 132; height: 38; radius: height/2
+            color: face.panelOpen ? "#f4f1ff" : "#ffffff"
+            border.color: face.panelOpen || hit.containsMouse ? "#966cfa" : "#d4d7eb"
+            border.width: 1.5
+            antialiasing: true
+            Text {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: 2
+                text: face.dataModel.branchCount ? "分支 " + face.dataModel.branchCount : "端口 " + face.dataModel.panelCount
+                font.family: host.uiFontFamily; font.pixelSize: 17; font.weight: Font.DemiBold
+                color: face.panelOpen || hit.containsMouse ? "#7145df" : "#4f5174"
+            }
+            Item {
+                x: 24; y: 17
+                Rectangle { x: -8; y: 0; width: 16; height: 1.8; radius: 1; color: "#8765ed" }
+                Repeater {
+                    model: 3
+                    Item {
+                        x: index===0 ? -7 : index===1 ? 0 : 7
+                        Rectangle { x: -0.9; y: index===1 ? -4 : 1; width: 1.8; height: 5; color: "#8765ed" }
+                        Rectangle { x: -3.5; y: index===1 ? -10 : 5; width: 7; height: 7; radius: 3.5; border.color: "#8765ed"; border.width: 1.8 }
+                    }
+                }
+            }
+            Item {
+                x: 110; y: 18
+                rotation: face.panelOpen ? 180 : 0
+                Behavior on rotation { NumberAnimation { duration: 130 } }
+                Rectangle { x: -6; y: 0; width: 8; height: 2; rotation: -42; color: "#7869c2" }
+                Rectangle { x: 0; y: 0; width: 8; height: 2; rotation: 42; color: "#7869c2" }
+            }
+            MouseArea {
+                id: hit
+                objectName: "portPanel:" + host.itemId
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (!face.panelOpen && !host.selected) host.selectRequested(0)
+                    canvasBridge.togglePorts(Number(host.itemId))
+                }
+            }
         }
     }
     Item {
@@ -58,7 +99,7 @@ Item {
                 GradientStop { position: 1; color: "#edf0f7" }
             }
             border.color: face.stateColor
-            border.width: host.selected || host.mergeTarget || face.dataModel.outcome ? 3 : host.hovered ? 2 : 1
+            border.width: host.selected || face.panelOpen || host.mergeTarget || face.dataModel.outcome ? 3 : host.hovered ? 2 : 1
             Behavior on border.color { ColorAnimation { duration: 115 } }
         }
         Rectangle {
@@ -68,7 +109,7 @@ Item {
             border.color: face.busy ? "#4e88ff" : "#7083ff"
             border.width: 4
             property real pulse: .14
-            opacity: face.busy ? pulse : host.selected || host.mergeTarget ? .15 : 0
+            opacity: face.busy ? pulse : host.selected || face.panelOpen || host.mergeTarget ? .15 : 0
             SequentialAnimation on pulse {
                 running: face.busy
                 loops: Animation.Infinite
@@ -115,7 +156,7 @@ Item {
     Loader {
         active: hoverDelay.ready
         x: (face.width - width)/2
-        y: -height - 12
+        y: -height - (face.complexCard ? 62 : 12)
         z: 4
         sourceComponent: Rectangle {
             width: Math.min(338, summary.implicitWidth + 28)
@@ -139,9 +180,9 @@ Item {
         id: hoverDelay
         property bool ready: false
         interval: 500
-        running: host.hovered && !host.dragging && !face.linking && !ready
+        running: overCard && !ready
         onTriggered: ready = true
-        property bool overCard: host.hovered && !host.dragging && !face.linking
+        property bool overCard: host.hovered && !host.dragging && !face.linking && !face.panelOpen
         onOverCardChanged: if (!overCard) ready = false
     }
     Repeater {
@@ -157,8 +198,8 @@ Item {
                                             || (input && host.snapPort === portIndex)
             x: info.x || 0
             y: info.y || 0
-            visible: active || face.showPorts || portHover.containsMouse || host.traced(info)
-                     || (host.connected(info) && !info.folded) || (Boolean(info.primary) && info.raw !== "出口" && !branch)
+            visible: !info.panel && (active || face.showPorts || portHover.containsMouse || host.traced(info)
+                     || (host.connected(info) && !info.folded) || (Boolean(info.primary) && (face.complexCard || (info.raw !== "出口" && !branch))))
             Rectangle {
                 anchors.centerIn: parent
                 width: pin.active || portHover.containsMouse ? 18 : 13

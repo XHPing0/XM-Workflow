@@ -11,13 +11,13 @@ from .fusion_motion import Tween, Button
 
 GROUPS = (
     ("识别", (("图片", "图片条件", "image"), ("颜色", "颜色条件", "palette"),
-             ("OCR", "OCR 条件", "ocr"), ("场景", "多场景识别", "layers"))),
+             ("OCR", "OCR 条件", "ocr"), ("场景", "多场景识别", "stack"))),
     ("操作", (("鼠标", "鼠标操作", "mouse"), ("键盘", "键盘操作", "keyboard"),
              ("延迟", "间隔延迟", "clock"))),
     ("流程", (("稳定", "等待画面稳定", "monitor"), ("调用", "子工作流", "workflow"))),
 )
 GLYPHS = {"启停": "play", "返回": "stop", "中转": "link", "录制": "film",
-          "组合": "stack", "顺序": "sequence", "变化": "scan", "进度": "activity", "系统": "settings"}
+          "组合": "layers", "顺序": "sequence", "变化": "scan", "进度": "activity", "系统": "settings"}
 
 
 class Card(Button):

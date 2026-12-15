@@ -12,13 +12,13 @@ WIDTH = 156
 ICONS = {
     "启停": ("play", "#32d7a0"), "图片": ("image", "#627aff"),
     "颜色": ("palette", "#e67577"), "OCR": ("ocr", "#4181ef"),
-    "场景": ("layers", "#8a60de"), "变化": ("scan-motion", "#4488db"),
+    "场景": ("stack", "#8a60de"), "变化": ("scan-motion", "#4488db"),
     "鼠标": ("mouse", "#4385ff"), "键盘": ("keyboard", "#308daf"),
     "延迟": ("clock", "#c77c37"), "稳定": ("stable", "#19a58a"),
     "调用": ("workflow", "#7060ed"), "返回": ("stop", "#586479"),
     "进度": ("flag", "#2da989"), "中转": ("route-nodes", "#9961da"),
     "系统": ("settings", "#5e738e"), "录制": ("film", "#dc6178"),
-    "组合": ("stack", "#8258d1"), "顺序": ("sequence", "#6071e4"),
+    "组合": ("layers", "#8b70ff"), "顺序": ("sequence", "#6071e4"),
 }
 SIZES = {name: (WIDTH, TILE + CAPTION) for name in ICONS}
 PRIMARY = {"入口", "启动", "正则", "负则", "出口"}
@@ -55,7 +55,7 @@ def connection_style(start, end, name, extras):
         handle = min(200, (end.x() - start.x()) * 0.5)
         extras.update(c1x=start.x() + handle, c1y=start.y(),
                       c2x=end.x() - handle, c2y=end.y())
-    return COLORS.get(name, FLOW)
+    return COLORS.get(name.split(" ")[-1], FLOW)
 
 
 def bundled(edge):
@@ -71,11 +71,70 @@ def bundled(edge):
                for name, out in start.node.outputs if name == "正则" for link in out.edges)
 
 
+def caption(node):
+    return str(getattr(node,"_display_name",None) or node.effective_title() or node.spec.name)
+
+
+def panel_ports(node):
+    """The branch strip is display-only. Native keys and indices remain authoritative."""
+    if node.spec.name not in ("组合","顺序","场景") and max(len(node.inputs),len(node.outputs))<=4:
+        return {}
+    p=node.params
+    kinds=p.get("成员") or []
+    labels=p.get("成员显示") or []
+    candidates=p.get("candidates") or []
+    branches={}
+    if node.spec.name=="场景":
+        from ..script_engine.scenes import definitions
+        try:
+            local=definitions(node.scene().workflow_settings)
+        except (TypeError,ValueError,AttributeError):
+            local={}
+        for i,entry in enumerate(candidates):
+            if isinstance(entry,dict):
+                key=entry.get("scene_id","")
+                name=entry.get("label") or local.get(str(key),{}).get("name") or key
+                branches["场景·"+str(entry.get("branch_id",""))]=(i,str(name) or f"分支 {i+1}")
+    result={}
+    for name,_ in node.inputs+node.outputs:
+        if name in PRIMARY:
+            continue
+        prefix,_,role=name.partition(" ")
+        index=-1
+        title=caption(node)
+        glyph=node.spec.name
+        if prefix.startswith("#") and prefix[1:].isdecimal():
+            index=int(prefix[1:])-1
+            if 0<=index<len(kinds):
+                glyph=str(kinds[index])
+                title=str((labels[index] if index<len(labels) else "") or glyph)
+        elif name in branches:
+            index,title=branches[name]
+            role="分支"
+        elif node.spec.name=="场景" and name!="循环":
+            title,role=name,"分支"
+        result[name]=(index,title,glyph,role or name)
+    return result
+
+
+def wire_label(edge):
+    labels=[]
+    for port in (edge.start_port,edge.end_port):
+        if not port or not port.node.isVisible():
+            continue
+        info=getattr(port.node,"_fusion_panel",{}).get(port.name)
+        if info:
+            i,title,kind,role=info
+            labels.append(f"#{i+1} {title}" if i>=0 and kind!="场景" else title if role=="分支" else role)
+    return " → ".join(t[:14] for t in labels)
+
+
 def port_data(name, port):
     links = port.edges
     negative = name == "入口" and links and all(e.start_port.name == "负则" for e in links)
     tone = "负则" if negative else name.split(" ")[-1]
     return dict(primary=name in PRIMARY or port.node.spec.name == "中转", raw=name,
+                panel=name in getattr(port.node,"_fusion_panel",{}),
                 folded=bool(links and all(bundled(e) for e in links)),
                 color=COLORS.get(tone, FLOW))
 
@@ -107,7 +166,9 @@ def _summary(kind, params):
 
 def _face(node):
     kind, p = node.spec.name, node.params
-    return dict(kind=kind, title=node.effective_title() or kind,
+    return dict(kind=kind, title=caption(node),
+                panelCount=sum(n in node._fusion_panel for n,_ in node.inputs+node.outputs),
+                branchCount=sum(name.startswith("场景·") for name,_ in node.outputs),
                 detail=_summary(kind, p), breakpoint=bool(p.get("调试断点")),
                 disabled=not node.isEnabled(), outcome=getattr(node, "_xm_outcome", ""))
 
@@ -129,8 +190,9 @@ def _slots(ports, height):
 
 def _place_ports(node, size):
     for direction, ports in enumerate((node.inputs, node.outputs)):
-        slots = _slots(ports, size[1] - CAPTION) if size else [0] * len(ports)
-        for (_, port), y in zip(ports, slots):
+        main=[pair for pair in ports if pair[0] not in node._fusion_panel]
+        slots=iter(_slots(main,TILE) if size else ())
+        for name,port in ports:
             if not size:
                 if hasattr(port, "_fusion_original"):
                     port.setPos(port._fusion_original)
@@ -138,16 +200,18 @@ def _place_ports(node, size):
                 continue
             if not hasattr(port, "_fusion_original"):
                 port._fusion_original = port.pos()
-            port.setPos(size[0] / 2 + (direction - .5) * TILE, y)
+            if name in node._fusion_panel:
+                port.setPos(WIDTH/2+(direction-.5)*120,-32)
+            else:
+                port.setPos(WIDTH/2+(direction-.5)*TILE,next(slots))
 
 
 def _face_size(node):
-    count = max(len(node.inputs), len(node.outputs))
-    return (WIDTH, max(TILE, 20 * (count - 1) + 24) + CAPTION)
+    return WIDTH, TILE+CAPTION
 
 
 def placement_rect(node):
-    return QRectF(0, 0, *_face_size(node))
+    return QRectF(0, 0, *_face_size(node)).adjusted(0,-52 if panel_ports(node) else 0,0,0)
 
 
 def refresh_layout(view):
@@ -158,6 +222,7 @@ def refresh_layout(view):
         if not size and not getattr(node, "_fusion_rect", None):
             continue
         ports = node.inputs + node.outputs
+        node._fusion_panel = panel_ports(node) if size else {}
         # The native editor can rebuild port objects or reset their positions
         # when parameters change. Track both, and only touch Qt on a change.
         state = (size, [(id(p), p.pos(), tuple(map(id, p.edges))) for _, p in ports])
@@ -172,6 +237,9 @@ def refresh_layout(view):
     for edge in dirty:
         edge.update_path()
         edge._af_geom = None
+    panels=getattr(view,"port_panels",None)
+    if panels:
+        panels.check()
     return bool(dirty)
 
 
