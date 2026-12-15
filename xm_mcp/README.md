@@ -4,7 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v3.0.0**　保存并退出旧编辑器，完整解压 [v3.0.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.0.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.0.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.0.0/XM-Workflow-MCP-v3.0.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v3.1.0**　保存并退出旧编辑器，完整解压 [v3.1.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.1.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.1.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.1.0/XM-Workflow-MCP-v3.1.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
@@ -41,11 +41,11 @@ py -3.11 .\install_mcp.py
 
 ## 工作流工具使用示例
 
-[v3.0 运行中心与查询示例](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.0 联调验收](../docs/v3-acceptance.md) · [工具列表](#能力和边界)
+[v3.1 工作区与运行中心查询](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.1 联调验收](../docs/v3.1-acceptance.md) · [工具列表](#能力和边界)
 
 ### 运行中心
 
-融合界面预览版中，`xm_editor_status` 增加可选字段 `workspace`。`page` 为 `editor`、`run`、`tools` 或 `classic`。集成运行中心额外返回 `session_id`、`following_live` 和 `position_ms`。拖动回看只改变当前浏览位置。执行控制仍需核对会话和原有授权，工作区状态不包含画面。旧版不返回该字段。
+v3.1.0 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和当前模块 `module`。当 `pending_edits` 为真时，子页面还有待处理的修改，请先确认本机编辑意图。另行检查画布保存状态。运行中心的 `position_ms` 和 `following_live` 用于回看，暂停回看时流程仍可继续。工作区不提供画面、录音或草稿内容。旧版本可缺少这个字段。[字段和兼容性](../docs/mcp-v3.md)
 
 通过 `xm_run_overview` 从同一次运行读取状态、进度、断点、性能、触发器、异常与录制摘要。建议先空参查看 `sessions`，确定编号后在后续查询中明确传 `session_id`。历史摘要只供查阅。待人工接管时先核对异常，禁止擅自补发操作。
 
@@ -198,7 +198,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_record_demo` | 请求录制示范、查询、结束或丢弃 |
 | `xm_demo_to_workflow` | 将示范转换为可编辑流程，预览或新建 |
 
-窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.7.0。请在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
+窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.7.0。请在 **软件设置 → MCP 权限** 单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
 
 自然语言由连接 MCP 的智能体理解。服务与智能体通过本地标准输入输出通信，不需要单独的模型密钥，也不开放网络端口。智能体仍按其自身的模型与数据设置处理对话和工具结果。
 
@@ -231,11 +231,11 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 便携版 v2.1.0 起提供同一 Windows 用户的 Qt 本机通道，按工作流库区分。编辑器未启动时仍能使用文件工具。先退出旧版，再启动新版。当前库由一个窗口负责连接，其他窗口请先关闭。源码编辑模式只提供编辑功能。
 
-1. 查看 `xm_editor_status`。状态栏的 MCP 菜单可以暂停画布连接，暂停后仍能停止运行。编辑器持有库锁时，修改已有文件要经由该窗口。连接失败不会绕过它写入磁盘。
+1. 查看 `xm_editor_status`。**软件设置 → MCP 权限** 可以暂停画布连接，暂停后仍能停止运行。编辑器持有库锁时，修改已有文件要经由该窗口。连接失败不会绕过它写入磁盘。
 2. 用 `xm_open_workflow` 打开文档或用 `xm_get_canvas` 读取当前画布。卡片定位示例为 `{"name":"分段等待","node_ids":[2],"zoom_percent":110}`。清空选区并适配全图传空数组。
 3. 用 `xm_edit_canvas` 传入 `name`、`canvas_revision`、`patch`。预览后设置 `apply=true` 以改动画布。读取新版本，再选择 `xm_undo_canvas` 或将 `canvas_revision` 和磁盘 `revision` 一同传给 `xm_save_canvas`。手动修改、切换文件或磁盘版本变化后不要复用旧版本。
 4. 仅在用户要求执行时，用已保存的 `name` 和 `revision` 调用 `xm_run_workflow`。可选 `wait_ms` 最长 10000，观察超时不会停止。热键模式的 ARMED 表示等待触发。停止时传 `session_id` 可避免误停下一次运行。
-5. 纯延迟测试无需额外设置。外部操作可能改变桌面、发送输入或执行系统动作，需用户在 XM 状态栏开启本次授权。撤销授权后将拒绝后续输入。已发送动作的外部效果无法撤销，如需停止请用工具或编辑器的停止按钮。
+5. 纯延迟测试无需额外设置。外部操作可能改变桌面、发送输入或执行系统动作，需用户在 **软件设置 → MCP 权限** 开启本次授权。撤销授权后将拒绝后续输入。已发送动作的外部效果无法撤销，如需停止请用工具或编辑器的停止按钮。
 
 ## 断点、日志与修复
 
