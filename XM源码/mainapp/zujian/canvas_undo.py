@@ -1,6 +1,8 @@
-"""Operation-local undo for the existing Qt/QML canvas."""
+"""Operation-local undo and guarded redo for the existing Qt/QML canvas."""
 import copy
 from contextlib import contextmanager
+import hashlib
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -59,6 +61,14 @@ class EditCommand(QUndoCommand):
         self.backup = None
         self.resources = []
         self.applied = True
+        # Only pure card translations can be replayed. Restoring a deletion may
+        # involve disk resources, links or groups that must not be deleted again.
+        self.destinations = {}
+        if (label == '移动' and self.positions and not self.memberships
+                and nodes.keys() == scene.nodes.keys() and groups.keys() == scene.groups.keys()
+                and not self.edges and len(edges) == len(scene.edges) and not self.pending):
+            self.destinations = {nid: (nodes[nid].card_id, QPointF(scene.nodes[nid].pos()))
+                                 for nid in self.positions}
 
     def _backup_resources(self):
         from mainapp.zujian.image_recognition import card_image_base_dir
@@ -97,9 +107,23 @@ class EditCommand(QUndoCommand):
             shutil.copytree(backup, source, dirs_exist_ok=True,
                             copy_function=lambda src, dst: dst if Path(dst).exists() else shutil.copy2(src, dst))
 
+    def can_redo(self):
+        scene = self.history.scene
+        return (not self.applied and bool(self.destinations)
+                and all(nid in scene.nodes and scene.nodes[nid].card_id == card_id
+                        and scene.nodes[nid].pos() == self.positions[nid]
+                        for nid, (card_id, _) in self.destinations.items()))
+
     def redo(self):
-        # The original canvas handler already performed the operation before push().
-        pass
+        # QUndoStack.push() also invokes redo, after the original canvas handler.
+        if self.applied or not self.can_redo():
+            return
+        scene = self.history.scene
+        with self.history.suspend():
+            for nid, (_, pos) in self.destinations.items():
+                scene.nodes[nid].setPos(pos)
+            refresh(scene)
+        self.applied = True
 
     def undo(self):
         from mainapp import ui
@@ -200,7 +224,7 @@ class CanvasHistory:
             self.stack().push(command)
 
     def undo(self):
-        if self.scene.engine_locked:
+        if self.depth or self.switching or self.scene.engine_locked:
             return False
         stack = self.stack()
         if not stack.canUndo():
@@ -212,6 +236,33 @@ class CanvasHistory:
             QMessageBox.warning(None, '无法撤销', str(exc))
             return False
         stack.undo()
+        if callable(getattr(command, 'can_redo', None)) and command.can_redo():
+            command._af_redo_revision = self._revision()
+        return True
+
+    def _revision(self):
+        # Some edits bypass QUndoStack. Keep only a digest, not a second copy of
+        # the workflow, and compare it before replaying any command.
+        try:
+            data = json.dumps(self.scene.serialize(), ensure_ascii=False, sort_keys=True)
+            return hashlib.sha256(data.encode('utf-8')).digest()
+        except (TypeError, ValueError, RuntimeError):
+            return None
+
+    def can_redo(self):
+        if self.depth or self.switching or self.scene.engine_locked:
+            return False
+        stack = self.stacks.get(self.scene.active_workflow_name)
+        if stack is None or not stack.canRedo():
+            return False
+        command = stack.command(stack.index())
+        expected = getattr(command, '_af_redo_revision', None)
+        return expected is not None and command.can_redo() and expected == self._revision()
+
+    def redo(self):
+        if not self.can_redo():
+            return False
+        self.stack().redo()
         return True
 
     def clear(self, name=None):
@@ -277,16 +328,20 @@ def install_editor():
 
     original_key = quick.QuickGraphView.keyPressEvent
     def key(self, event):
-        if event.matches(QKeySequence.Undo):
+        redo = event.matches(QKeySequence.Redo)
+        if redo or event.matches(QKeySequence.Undo):
             from mainapp.script_engine.hotkeys import hotkeys_enabled
             if hotkeys_enabled():
-                history(self._scene).undo()
+                hub = history(self._scene)
+                hub.redo() if redo else hub.undo()
                 event.accept()
                 return
         return original_key(self, event)
     quick.QuickGraphView.keyPressEvent = key
     original_action = quick.QuickGraphView._key_action
     def action(self, name):
+        if str(name).lower() in ('redo', 'ctrl_y'):
+            return history(self._scene).redo()
         if str(name).lower() in ('undo', 'ctrl_z'):
             return history(self._scene).undo()
         return original_action(self, name)

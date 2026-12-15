@@ -1,0 +1,164 @@
+"""Run the actual three workspaces on a disposable library, optionally export review screenshots."""
+import os
+from pathlib import Path
+from unittest.mock import patch
+import sys
+
+BASE = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(BASE / "XM源码"), str(BASE / "portable"), str(BASE)]
+os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_DISABLE_DISK_CACHE="1",
+                  XM_TEST_SOURCE="1")
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtGui import QImage, QImageReader, QFontDatabase, QFont
+from PySide6.QtWidgets import QApplication
+from PySide6.QtTest import QTest
+from xm_mcp.window_fixture import Window, isolated_window, Controls
+from mainapp import ui
+from mainapp.xm_control import documents
+from mainapp.xm_control.fusion_shell import FusionShell
+from mainapp.qml_canvas.fusion_graph import sample_graph, position_sample
+from mainapp.xm_control.fusion_run_test import preview_sample
+
+
+def texture(source, filename, rect):
+    # Read only the game artwork inside the example. No XM controls are baked into the UI.
+    if source:
+        reader = QImageReader(str(source / filename))
+        reader.setClipRect(rect)
+        image = reader.read()
+        assert not image.isNull(), reader.errorString()
+        return image
+    result = QImage(rect.size(), QImage.Format_RGB32)
+    result.fill(Qt.blue)
+    return result
+
+
+def run(source=None, output=None):
+    app = QApplication([])
+    for face in ("msyh.ttc", "msyhbd.ttc", "arial.ttf", "arialbd.ttf"):
+        QFontDatabase.addApplicationFont("C:/Windows/Fonts/" + face)
+    app.setFont(QFont("Microsoft YaHei", 10))
+    errors = []
+
+    def record(*args):
+        errors.append(str(args[1]))
+        if len(errors) <= 3:
+            sys.__excepthook__(*args)
+
+    sys.excepthook = record
+    if output:
+        output.mkdir(exist_ok=True, parents=True)
+    with isolated_window(app, Window) as (w, base):
+        controls = Controls(w)
+        w._xm_controls = controls
+        shell = None
+        try:
+            assert controls.root.is_relative_to(base)
+            shell = FusionShell(controls)
+            w.resize(1672, 941)
+            w.show()
+            QTest.qWait(150)
+            assert shell.pages.size().height() == 875
+
+            def capture(name):
+                QTest.qWait(135)
+                shell.refresh()
+                app.processEvents()
+                assert not errors, errors[:2]
+                assert not w.view.errors(), w.view.errors()
+                if output:
+                    assert w.grab().save(str(output / (name + ".png")))
+
+            capture("empty")
+            assert shell.editor.welcome.isVisible()
+            shell.bar.logo.click()
+            QTest.qWait(30)
+            menu = app.activePopupWidget()
+            assert menu and any(a.text() == "画面录制" for a in menu.actions())
+            menu.close()
+            QTest.qWait(20)
+            assert not errors, errors[:1]
+            name = "每日奖励领取"
+            path = controls.root / ".xm-assets" / "领取.png"
+            path.parent.mkdir(exist_ok=True)
+            asset = texture(source, "01-Editor.png", QRect(1310, 228, 334, 127))
+            assert asset.save(str(path))
+            (controls.root / name).mkdir()
+            documents.save_new_canvas(controls.root, name, sample_graph(path))
+            controls.canvas.open(name)
+            QTest.qWait(220)
+            position_sample(w)
+            capture("01-Editor")
+            assert len(w.scene.nodes) == 4 and len(w.scene.edges) == 4
+            camera = controls.canvas.snapshot(False)
+            shell.bar.tabs[1].click()
+            frame = texture(source, "15-Demo.png", QRect(32, 170, 783, 357))
+            preview_sample(shell.center, frame)
+            shell.center.preview.overlay = ((314, 219, 193, 59), (0, 0, 783, 357), .968)
+            capture("23-Run-navigation")
+            status = controls.status()["workspace"]
+            assert status["page"] == "run" and not status["following_live"] and status["position_ms"] == 12400
+            shell.bar.tabs[2].click()
+            capture("24-Toolbox")
+            shell.bar.tabs[0].click()
+            assert controls.canvas.snapshot(False)["canvas_revision"] == camera["canvas_revision"]
+            assert w.scene.nodes[2].isSelected()
+            assert controls.status()["workspace"]["page"] == "editor"
+            props = shell.editor.inspector
+            props.slider.setValue(84)
+            assert w.scene.nodes[2].params["图片列表"][0]["name"] == "领取-84"
+            shell.bar.undo.click()
+            assert props.slider.value() == 90
+            shell.bar.redo.click()
+            assert props.slider.value() == 84
+            props.reverse.click()
+            assert controls.canvas.graph()["nodes"][1]["params"]["反向判断"]
+            shell.bar.undo.click()
+            assert not props.reverse.isChecked()
+            shell.bar.undo.click()
+            assert props.slider.value() == 90
+            for size in ((1280, 720), (1024, 640), (960, 600), (960, 510)):
+                w.resize(*size)
+                for i in range(3):
+                    shell.bar.tabs[i].click()
+                    QTest.qWait(45)
+                    assert (w.width(), w.height()) == size, w.minimumSizeHint()
+                    assert shell.pages.currentIndex() == i
+                    if output and size[0] == 1280:
+                        if i == 1:
+                            preview_sample(shell.center, frame)
+                            shell.center.preview.overlay = ((314, 219, 193, 59), (0, 0, 783, 357), .968)
+                        capture(f"small-{i}")
+            shell.switch(0)
+            library = shell.editor.library
+            library.select(1)
+            assert w.script_list.isVisible()
+            library.select(0)
+            library.query.setText("延迟")
+            assert library.cards["延迟"].isVisible() and not library.cards["图片"].isVisible()
+            item = library.cards["延迟"]
+            with patch.object(ui.DraggableButton, "start_drag") as start_drag:
+                QTest.mousePress(item, Qt.LeftButton, Qt.NoModifier, QPoint(12, 18))
+                QTest.mouseMove(item, QPoint(85, 18))
+                QTest.mouseRelease(item, Qt.LeftButton, Qt.NoModifier, QPoint(85, 18))
+                assert start_drag.call_count == 1
+            library.first()
+            QTest.qWait(110)
+            assert len(w.scene.nodes) == 5
+            shell.bar.save.click()
+            QTest.qWait(70)
+            assert len(documents.read(controls.root, name).graph["nodes"]) == 5
+            shell.editor.create.click()
+            QTest.qWait(160)
+            assert w.active_script and w.active_script != name
+            assert not errors, errors[:3]
+            print("PASS shell, 3 workspaces, navigation, real .af, editing, undo/redo, insertion and resizing")
+        finally:
+            if shell is not None:
+                shell.shutdown()
+            controls.close()
+    assert not errors, errors[:3]
+
+
+if __name__ == "__main__":
+    run(*(Path(p).resolve() for p in sys.argv[1:]))

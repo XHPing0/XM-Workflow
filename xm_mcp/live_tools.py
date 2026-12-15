@@ -25,7 +25,7 @@ def call(method, **args):
 
 
 def xm_editor_status() -> dict[str, Any]:
-    """查看本机 XM 窗口连接、当前画布、运行中名称以及外部操作授权状态。"""
+    """查看本机 XM 窗口连接、当前画布、运行中名称以及外部操作授权状态。新版 workspace 同步当前页面、运行中心会话与回看位置。"""
     try:
         return call("status")
     except ConnectionError as exc:

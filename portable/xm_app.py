@@ -123,6 +123,10 @@ def main():
     server.newConnection.connect(activate)
     from mainapp.xm_control.editor import install
     controls = install(window)
+    shell = None
+    if controls is not None and os.getenv("XM_CLASSIC_UI") != "1":
+        from mainapp.xm_control.fusion_shell import FusionShell
+        shell = FusionShell(controls)
     window.show()
     if server.hasPendingConnections():
         activate()
@@ -130,6 +134,8 @@ def main():
     try:
         return app.exec()
     finally:
+        if shell is not None:
+            shell.shutdown()
         if controls is not None:
             controls.close()
         server.close()

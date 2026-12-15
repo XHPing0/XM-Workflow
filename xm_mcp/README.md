@@ -45,6 +45,8 @@ py -3.11 .\install_mcp.py
 
 ### 运行中心
 
+融合界面预览版中，`xm_editor_status` 增加可选字段 `workspace`。`page` 为 `editor`、`run`、`tools` 或 `classic`。集成运行中心额外返回 `session_id`、`following_live` 和 `position_ms`。拖动回看只改变当前浏览位置。执行控制仍需核对会话和原有授权，工作区状态不包含画面。旧版不返回该字段。
+
 通过 `xm_run_overview` 从同一次运行读取状态、进度、断点、性能、触发器、异常与录制摘要。建议先空参查看 `sessions`，确定编号后在后续查询中明确传 `session_id`。历史摘要只供查阅。待人工接管时先核对异常，禁止擅自补发操作。
 
 ### 运行监护与触发器

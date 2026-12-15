@@ -2,6 +2,9 @@ import QtQuick 2.15
 
 Item {
     id: card
+    property bool fusion: false
+    property var fusionFace: ({})
+    readonly property bool special: Boolean(fusionFace && fusionFace.kind)
     property string itemId: ""
     property string title: ""
     property string cardId: ""
@@ -30,7 +33,7 @@ Item {
     property real portScale: 1
     // 卡片描边宽度（选中/合并目标/运行 2px，普通 1px），标题栏据此内缩来露出边框线
     property int borderW: selected || running || mergeTarget ? 4 : 1.5
-    property color selectionColor: dark ? "#ffb450" : "#3b82f6"
+    property color selectionColor: fusion ? "#5363ff" : dark ? "#ffb450" : "#3b82f6"
     property bool hovered: false
     // 与选中卡片直接相连（最近一级上下游）时由模型标记：整卡呼吸
     property bool related: false
@@ -46,7 +49,7 @@ Item {
     // 正在从本卡片哪个端口拖出连线（用于起点端口变实心）
     property string activePortDir: ""
     property int activePortIndex: -1
-    property bool breathe: card.hovered || card.related
+    property bool breathe: !special && (card.hovered || card.related)
     property real glowOpacity: card.breathe && !card.selected ? (0.3 + 0.65 * card.breath) : 0
     // 呼吸计数：悬停/选中邻居时向画布挂账（+1），退出时销账（-1）。
     // 计数归零后画布停掉全局呼吸动画，避免无限循环动画让渲染循环永不空闲。
@@ -116,6 +119,7 @@ Item {
 
     Rectangle {
         id: body
+        visible: !card.special
         anchors.fill: parent
         // 缩略模式去圆角：骨架化后直角矩形更干净
         radius: card.lowDetail ? 0 : 9
@@ -125,6 +129,7 @@ Item {
 
     Rectangle {
         // 边框已向外扩展到父 Item 之外，header 紧贴 body 边缘
+        visible: !card.special
         x: 1
         y: 1
         width: parent.width - 2
@@ -135,7 +140,7 @@ Item {
         bottomLeftRadius: 0
         bottomRightRadius: 0
         antialiasing: true
-        color: card.dark ? "#27272e" : "#E3E7EE"
+        color: card.fusion ? "#f4f5fb" : card.dark ? "#27272e" : "#E3E7EE"
     }
 
     // 边框：单独一层，向外扩展 borderW/2（绘制在父 Item 之外），
@@ -145,7 +150,7 @@ Item {
     // 保证缩略时也能看清当前选中的卡片
     Rectangle {
         id: borderRing
-        visible: !card.lowDetail || card.selected || card.mergeTarget
+        visible: !card.special && (!card.lowDetail || card.selected || card.mergeTarget)
         // 缩略模式：外扩 1px 与细线一致，边框紧贴卡片；正常模式按 borderW 外扩
         x: card.lowDetail ? -0.5 : -card.borderW / 2
         y: card.lowDetail ? -0.5 : -card.borderW / 2
@@ -201,7 +206,7 @@ Item {
         sourceSize.width: card.iconSourcePx()
         sourceSize.height: card.iconSourcePx()
         fillMode: Image.PreserveAspectFit
-        visible: source !== "" && !card.lowDetail
+        visible: !card.special && source !== "" && !card.lowDetail
     }
     // 缩略模式：标题栏图标简化为纯色矩形占位（位置/大小与原图标一致），
     // 颜色取图标本身的主色调，取不到时退回浅灰；缩略模式无圆角
@@ -211,7 +216,7 @@ Item {
         anchors.verticalCenterOffset: -parent.height / 2 + 14.5
         radius: 0
         color: card.iconColor || "#dde2e8"
-        visible: card.lowDetail && card.iconSource !== ""
+        visible: !card.special && card.lowDetail && card.iconSource !== ""
     }
     Text {
         x: 30; width: parent.width - 70; height: 19
@@ -222,7 +227,7 @@ Item {
         font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.weight: Font.Bold
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        visible: !card.lowDetail
+        visible: !card.special && !card.lowDetail
     }
     Text {
         anchors.right: parent.right; anchors.rightMargin: 7; height: 17
@@ -232,7 +237,7 @@ Item {
         color: dark ? "#aeb6c2" : "#737b86"
         font.family: uiFontFamily; font.pointSize: 7 * card.uiFontScale; font.bold: true
         verticalAlignment: Text.AlignVCenter
-        visible: !card.lowDetail
+        visible: !card.special && !card.lowDetail
     }
 
     MouseArea {
@@ -256,6 +261,7 @@ Item {
 
     Item {
         id: content
+        visible: !card.special
         z: 1
         x: 0; y: 40; width: parent.width; height: parent.height - y
         // 缩略简化：隐藏参数文字后，用灰色骨架条代替参数行（参考备份版的 low-detail 画法）
@@ -615,6 +621,13 @@ Item {
         }
         onPositionChanged: function(mouse) { if (!card.locked && pressed && mouse.buttons & Qt.LeftButton) card.dragUpdated(card.x + mouse.x, card.y + mouse.y) }
         onReleased: function(mouse) { if (!card.locked && mouse.button === Qt.LeftButton) card.dragEnded(card.x + mouse.x, card.y + mouse.y) }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: card.special
+        z: 11
+        sourceComponent: FusionFace { host: card }
     }
 
     Rectangle {

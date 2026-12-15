@@ -54,7 +54,7 @@ def _check_document(window, root):
 def _check_run(app, window):
     events = []
     window._engine_manager.subscribe(events.append)
-    run = window.middle_controls.buttons["运行"]
+    run = window.fusion.bar.run if hasattr(window, "fusion") else window.middle_controls.buttons["运行"]
     _require(run.isEnabled(), "运行按钮不可用")
     run.click()
     deadline = time.monotonic() + 5
@@ -72,7 +72,7 @@ def _check_run(app, window):
 
 
 @contextmanager
-def isolated_window(app, window_class, *, storage=None):
+def isolated_window(app, window_class, *, storage=None, show=True):
     """Isolate document storage, settings, drivers, global input, tray and audio."""
     from PySide6.QtGui import QFont, QFontDatabase
     from mainapp.script_engine.hotkeys import GlobalInputMonitor
@@ -117,9 +117,10 @@ def isolated_window(app, window_class, *, storage=None):
                  "自测未能隔离工作流目录")
         window = window_class()
         try:
-            window.show()
-            app.processEvents()
-            _require(window.isVisible() and window.view.rootObject() is not None and not window.view.errors(),
+            if show:
+                window.show()
+                app.processEvents()
+            _require((not show or window.isVisible()) and window.view.rootObject() is not None and not window.view.errors(),
                      f"主窗口或 QML 画布加载失败 {window.view.errors()}")
             yield window, root
         finally:
@@ -130,16 +131,34 @@ def isolated_window(app, window_class, *, storage=None):
 
 def verify(app, window_class) -> str:
     """Verify the supplied XM window on the Qt main thread, without personal data."""
-    with isolated_window(app, window_class) as (window, root):
+    with isolated_window(app, window_class, show=False) as (window, root):
         from mainapp.xm_control.editor import Controls
         controls = Controls(window)
+        from mainapp.xm_control.fusion_shell import FusionShell
+        window._xm_controls = controls
+        shell = FusionShell(controls)
+        window.show()
+        app.processEvents()
         try:
+            _require(shell.isVisible() and shell.editor.isVisible(), "编排页未显示")
+            shell.bar.tabs[2].click()
+            _require(shell.tools.isVisible() and len(shell.tools.cards) == 6 and
+                     all(not card.art.isNull() for card in shell.tools.cards.values()), "工具箱或插图未加载")
+            shell.bar.tabs[0].click()
             _check_document(window, root)
             _require(not controls.status()["vision"]["enabled"] and not controls.status()["external_actions"],
                      "窗口观察和外部动作应默认关闭")
             _require(controls.status()["canvas"]["nodes"] == 2, "MCP 未能读取画布")
             _check_run(app, window)
             _require(controls.run_status(window.active_script)["state"] == "COMPLETED", "MCP 未读到运行结果")
+            shell.bar.tabs[1].click()
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline and shell.center.data.get("state") != "COMPLETED":
+                app.processEvents()
+                time.sleep(.01)
+            _require(shell.center.isVisible() and shell.center.data.get("state") == "COMPLETED",
+                     "集成运行中心未收到完成事件")
+            _require(controls.status()["workspace"]["page"] == "run", "MCP 工作区未同步")
             controls.show_center()
             center = controls.center
             center.render(controls.overview.read(controls))
@@ -155,6 +174,7 @@ def verify(app, window_class) -> str:
             panel.pause.setChecked(True)
             panel.hide()
         finally:
+            shell.shutdown()
             controls.close()
         # Exercise quick exit with startup callbacks still pending.
         window._tray_quit_requested = True
@@ -164,4 +184,4 @@ def verify(app, window_class) -> str:
         QTimer.singleShot(10, window.close)
         _require(app.exec() == 0 and not window.isVisible(), "主窗口未正常退出")
         watchdog.stop()
-    return f"XM v{app.applicationVersion()} 主窗口和 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。"
+    return f"XM v{app.applicationVersion()} 编排、运行中心、工具箱和 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。"

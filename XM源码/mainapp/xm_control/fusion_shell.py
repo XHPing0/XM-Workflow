@@ -1,0 +1,392 @@
+"""One window, one native document and one run controller for the three workspaces."""
+from PySide6.QtCore import Qt, QPoint, QSize, QTimer
+from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import QFrame, QLabel, QMenu, QStackedWidget, QVBoxLayout, QWidget
+
+from mainapp.zujian.canvas_undo import history
+from .fusion_style import HEADER, INK, button, font, icon, shadow
+
+
+class TitleBar(QFrame):
+    def __init__(self, shell):
+        super().__init__()
+        self.shell = shell
+        self.host = w = shell.host
+        self.setObjectName("xmHeader")
+        self.setFixedHeight(HEADER)
+        self.setStyleSheet("""
+            #xmHeader { background:#fdfdff; border:0; border-bottom:1px solid #dde2ec; }
+            #xmHeader QLabel { background:transparent; color:#131621; border:0; padding:0; }
+            #xmHeader QPushButton { font:21px 'Microsoft YaHei UI'; background:transparent;
+                color:#11141d; padding:0; margin:0; border:0; border-radius:10px; }
+            #xmHeader QPushButton:hover { background:#e9ecf6; }
+            #xmHeader QPushButton:pressed { background:#dce0f2; }
+            #xmHeader QPushButton[kind="tab"] { border-radius:20px; }
+            #xmHeader QPushButton[kind="tab"]:checked { background:white; }
+            #xmHeader QPushButton[kind="run"] { color:white;background:#5363ff; border-radius:12px; }
+            #xmHeader QPushButton[kind="run"]:hover { background:#384be8; }
+            #xmHeader QPushButton[kind="stop"] { color:#aa241d;background:#ffe7e6; border-radius:20px; }
+            #xmHeader QPushButton[kind="stop"]:hover {background:#ffd2d1;}
+            #xmHeader QPushButton[kind="pause"] {background:white;border:1px solid #d6dcef;border-radius:20px;}
+            #xmHeader QPushButton[kind="close"]:hover { background:#ffc8c5; }
+            #xmHeader QPushButton[kind="file"] { text-align:left; padding-left:8px; }
+            #xmHeader QPushButton[kind="xm"] { font:bold 33px 'Arial'; color:#090a0e; }
+            #xmHeader #navWell { background:#eef0f6; border:0; border-radius:25px; }
+            #xmHeader #separator { background:#d6dbe7; }
+        """)
+
+        def make(text, action, glyph="", tip="", kind="plain", color=INK, size=24):
+            b = button(text, action, glyph, color=color, size=size, tip=tip, kind=kind)
+            b.setParent(self)
+            return b
+
+        self.logo = make("XM", shell.file_menu, tip="工作流菜单", kind="xm")
+        self.filename = make("", shell.file_menu, tip="工作流菜单", kind="file")
+        self.arrow = make("", shell.file_menu, "chevron-down", "工作流菜单", size=22)
+        self.saved = make("", w.act_save.trigger, "cloud", "保存到本机", size=34)
+        self.tick = QLabel(self.saved)
+        self.tick.setPixmap(icon("cloud-check", "#1fa359", 34).pixmap(34))
+        self.tick.setGeometry(5, 5, 34, 34)
+        self.tick.setMask(self.tick.rect().adjusted(10, 11, -11, -10))
+        self.tick.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.well = QFrame(self)
+        self.well.setObjectName("navWell")
+        self.tabs = []
+        for i, (name, glyph) in enumerate((("编排", "workflow"), ("运行中心", "activity"), ("工具箱", "toolbox"))):
+            b = make(" " + name, lambda n=i: shell.switch(n), glyph, name, "tab", size=27)
+            b.setCheckable(True)
+            b.setAutoExclusive(True)
+            self.tabs.append(b)
+        self.undo = make("", lambda: shell.edit(False), "undo", "撤销")
+        self.redo = make("", lambda: shell.edit(True), "redo", "重做")
+        self.save = make("", w.act_save.trigger, "save", "保存", size=27)
+        self.capture = make("", shell.controls.recordings.show, tip="画面录制")
+        self.capture.setStyleSheet("#xmHeader QPushButton{font:15px 'Microsoft YaHei UI';"
+                                   "background:#fff0ef;color:#b42322;border-radius:10px;}")
+        self.run = make(" 运行", shell.start, "play", "运行当前工作流", "run", "white", 21)
+        self.state = QLabel(self)
+        self.state.setFont(font(21))
+        self.pause = make("", shell.pause, "pause", "暂停", "pause", size=22)
+        self.stop = make(" 停止", lambda: shell.command("stop"), "stop", "停止当前会话", "stop", "#a0291a", 21)
+        self.system = [make("", w.showMinimized, "minus", "最小化"),
+                       make("", self.maximize, "maximize", "最大化"),
+                       make("", w.close, "close", "关闭", "close")]
+        self.rules = [QFrame(self) for _ in range(3)]
+        for rule in self.rules:
+            rule.setObjectName("separator")
+        self.state_key = None
+        self.shadowed = -1
+        self.shown_session = None
+
+    def refresh(self):
+        shell, w = self.shell, self.host
+        data = shell.selected_data()
+        name = data.get("name") or w.active_script or ""
+        paused = bool((data.get("debug") or {}).get("paused"))
+        self.shown_session = data.get("session_id")
+        recording = shell.controls.recordings.button.text()
+        if recording == "画面录制":
+            recording = ""
+        active = bool(w.active_script and shell.controls.manager.is_active(w.active_script))
+        key = (shell.pages.currentIndex(), self.width(), name, w.isMaximized(),
+               name in w.script_dirty, bool(data.get("active")), paused, bool(data.get("debug")), recording, active)
+        if key == self.state_key:
+            return
+        self.state_key = key
+        idx, width, name, maximized, dirty, running, paused, debug, recording, active = key
+        compact = width < 1370
+        small = width < 1120
+        for k, b in enumerate(self.tabs):
+            b.setChecked(idx == k)
+            if self.shadowed != idx:
+                if idx == k:
+                    shadow(b, 10, 3)
+                else:
+                    b.setGraphicsEffect(None)
+        self.shadowed = idx
+        self.system[1].setIcon(icon("restore" if maximized else "maximize"))
+        self.system[1].setToolTip("还原" if maximized else "最大化")
+        x = width - 10
+        for b in reversed(self.system):
+            size = 38 if small else 45 if compact else (64 if idx == 2 else 54)
+            x -= size
+            b.setGeometry(x, 10, size, 42)
+        x -= 8 if compact else (22 if idx == 2 else 14)
+        self.rules[2].setGeometry(x, 18, 2, 26)
+        x -= 10 if compact else 20
+        self.rules[1].setVisible(idx != 2 and not running and not compact)
+        for b in (self.pause, self.stop, self.state):
+            b.setVisible(running)
+        current = name == (w.active_script or "")
+        for b in (self.undo, self.redo, self.save):
+            b.setVisible(current and not running and not (small and b != self.save))
+        self.run.setVisible(idx != 2 and not running and current)
+        self.run.setText(" 查看" if active else " 运行")
+        self.run.setToolTip("查看当前会话" if active else "运行当前工作流")
+        self.run.setIcon(icon("activity" if active else "play", "white", 21))
+        if running:
+            size = 80 if compact else 118
+            x -= size
+            self.stop.setGeometry(x, 10, size, 42)
+            x -= 48 if compact else 72
+            self.pause.setGeometry(x, 10, 42, 42)
+            self.pause.setEnabled(debug)
+            self.pause.setIcon(icon("play" if paused else "pause", INK, 22))
+            self.pause.setToolTip(("继续" if paused else "暂停") if debug else "此会话未开启调试")
+            self.state.setText('<span style="color:#10b467">●</span> ' + ("已暂停" if paused else "运行中"))
+            x -= 106 if compact else 122
+            self.state.setGeometry(x, 10, 108, 42)
+        else:
+            if idx != 2:
+                x -= 85 if compact else 110
+                self.run.setGeometry(x, 10, 85 if compact else 110, 43)
+                x -= 8 if compact else 22
+                self.rules[1].setGeometry(x, 18, 2, 26)
+                x -= 0 if compact else 20
+            for b in (self.save, self.redo, self.undo):
+                if not b.isHidden():
+                    x -= 44 if compact else 54
+                    b.setGeometry(x, 10, 44 if compact else 54, 43)
+
+        total = 344 if small else 412 if compact else (542 if idx == 2 else 514)
+        left = min((width - total) // 2 - (16 if idx == 1 else 0), x - total - 10)
+        self.well.setGeometry(left, 6, total, 51)
+        lens = [round(total * .30), round(total * .34)]
+        start = left + 5
+        for i, b in enumerate(self.tabs):
+            size = lens[i] if i < 2 else left + total - 5 - start
+            b.setGeometry(start, 10, size, 43)
+            b.setIconSize(QSize(19, 19) if small else QSize(26, 26))
+            b.setText(("" if compact else " ") + b.toolTip())
+            start += size
+
+        self.logo.setGeometry(8 if compact else 21, 7, 74, 46)
+        self.rules[0].setGeometry(88 if compact else 113, 18, 2, 26)
+        start = 97 if compact else 138
+        self.capture.setVisible(bool(recording))
+        if recording:
+            length = min(160, max(50, left - start - 80))
+            self.capture.setText(recording if length >= 145 else "麦克风" if "麦克风" in recording else "录制")
+            self.capture.setToolTip(recording + "，点击管理")
+            self.capture.setGeometry(left-length-7, 13, length, 37)
+            left -= length+7
+        self.saved.setVisible(left - start > 205)
+        self.tick.setVisible(bool(name) and not dirty)
+        self.saved.setToolTip("未保存，点击保存到本机" if dirty else "已保存到本机" if name else "保存到本机")
+        space = left - start - (90 if not self.saved.isHidden() else 42)
+        title = name or "选择工作流"
+        title = self.filename.fontMetrics().elidedText(title, Qt.ElideRight, max(0, space))
+        length = self.filename.fontMetrics().horizontalAdvance(title) + 14
+        self.filename.setGeometry(start, 9, length, 44)
+        self.filename.setText(title.replace("&", "&&"))
+        self.filename.setToolTip(name or "新建或打开工作流")
+        self.arrow.setGeometry(start + length, 12, 30, 38)
+        self.saved.setGeometry(start + length + 47, 9, 44, 44)
+        self.saved.setEnabled(bool(w.active_script) and w.active_script == name)
+        self.saved.setVisible(not self.saved.isHidden() and w.active_script == name)
+
+    def resizeEvent(self, event):
+        self.refresh()
+
+    def maximize(self):
+        w = self.host
+        w.showNormal() if w.isMaximized() else w.showMaximized()
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.maximize()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton and self.host.windowHandle():
+            self.host.windowHandle().startSystemMove()
+
+
+class ResizeGrip(QWidget):
+    def __init__(self, shell, edge, cursor):
+        super().__init__(shell)
+        self.edge = edge
+        self.setCursor(cursor)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.window().windowHandle().startSystemResize(self.edge)
+
+
+class FusionShell(QWidget):
+    def __init__(self, controls):
+        from .fusion_editor import FusionEditor
+        from .fusion_run import FusionRun
+        from .fusion_tools import FusionTools
+        w = controls.window
+        super().__init__(w)
+        self.controls, self.host = controls, w
+        w._xm_fusion = True
+        w.fusion = self
+        self.setObjectName("xmShell")
+        self.setStyleSheet("#xmShell { background:#f5f6fa; }")
+        self.original = w.takeCentralWidget()
+        self.original.setParent(w)
+        self.original.hide()
+        w.toolbar.hide()
+        w.status.hide()
+        w.setWindowFlag(Qt.FramelessWindowHint)
+        w.setMinimumSize(960, 510)
+        self.pages = QStackedWidget()
+        self.editor = FusionEditor(controls, self.navigate)
+        self.center = FusionRun(controls, self.navigate)
+        self.tools = FusionTools(controls, self.navigate)
+        for page in (self.editor, self.center, self.tools):
+            self.pages.addWidget(page)
+        self.bar = TitleBar(self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.bar)
+        layout.addWidget(self.pages, 1)
+        self.notice = QLabel(self)
+        self.notice.setStyleSheet("background:#262d44;color:white;border:0;border-radius:10px;"
+                                   "font:16px 'Microsoft YaHei UI';padding:9px 16px;")
+        self.notice.hide()
+        self.timeout = QTimer(self, singleShot=True)
+        self.timeout.timeout.connect(self.notice.hide)
+        w.status.messageChanged.connect(self.message)
+        self.grips = []
+        for h in (Qt.LeftEdge, Qt.Edges(), Qt.RightEdge):
+            for v in (Qt.TopEdge, Qt.Edges(), Qt.BottomEdge):
+                if h or v:
+                    pointer = (Qt.SizeFDiagCursor if bool(h == Qt.LeftEdge) == bool(v == Qt.TopEdge)
+                               else Qt.SizeBDiagCursor) if h and v else Qt.SizeHorCursor if h else Qt.SizeVerCursor
+                    self.grips.append(ResizeGrip(self, h | v, pointer))
+        w.setCentralWidget(self)
+        self.show()
+        self.timer = QTimer(self, interval=200)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start()
+        self.switch(0)
+
+    def resizeEvent(self, event):
+        for grip in self.grips:
+            e = grip.edge
+            x = 0 if e & Qt.LeftEdge else self.width()-5 if e & Qt.RightEdge else 5
+            y = 0 if e & Qt.TopEdge else self.height()-5 if e & Qt.BottomEdge else 5
+            grip.setGeometry(x, y, 5 if e & (Qt.LeftEdge | Qt.RightEdge) else self.width()-10,
+                             5 if e & (Qt.TopEdge | Qt.BottomEdge) else self.height()-10)
+            grip.setVisible(not self.host.isMaximized())
+
+    def message(self, message):
+        if not message:
+            return self.notice.hide()
+        self.notice.setTextFormat(Qt.PlainText)
+        self.notice.setText(self.notice.fontMetrics().elidedText(message, Qt.ElideRight, self.width()-100))
+        self.notice.setToolTip(message)
+        self.notice.adjustSize()
+        self.notice.move((self.width()-self.notice.width())//2, HEADER+14)
+        self.notice.show()
+        self.notice.raise_()
+        self.timeout.start(4000)
+
+    def switch(self, index):
+        self.bar.state_key = None
+        self.pages.setCurrentIndex(index)
+        self.center.set_active(index == 1)
+        if index == 0:
+            self.host.view.setFocus()
+        elif index == 2:
+            self.tools.refresh()
+        self.refresh()
+
+    def refresh(self):
+        self.bar.refresh()
+        if self.pages.currentIndex() == 0:
+            self.editor.refresh()
+
+    def navigate(self, page):
+        if page == "settings":
+            self.host.on_software_settings()
+        elif page == "mcp":
+            self.controls.button.menu().popup(QCursor.pos())
+        else:
+            self.switch({"editor": 0, "run": 1, "center": 1, "tools": 2, "toolbox": 2}[page])
+
+    def edit(self, redo):
+        canvas = history(self.host.scene)
+        if not (canvas.redo() if redo else canvas.undo()):
+            self.message("暂无可重做的操作" if redo else "暂无可撤销的操作")
+        self.refresh()
+
+    def selected_data(self):
+        if self.pages.currentIndex() == 1:
+            return self.center.data or {}
+        return {}
+
+    def pause(self):
+        paused = (self.selected_data().get("debug") or {}).get("paused")
+        self.command("resume" if paused else "pause")
+
+    def command(self, action):
+        data = self.selected_data()
+        if self.bar.shown_session != data.get("session_id"):
+            self.refresh()
+            self.message("运行会话已切换，请核对后重新操作")
+        elif data.get("active"):
+            self.center.command(action)
+            self.refresh()
+
+    def start(self):
+        if not self.host.active_script:
+            self.switch(0)
+            self.editor.library.select(1)
+            return self.message("先新建或打开一个工作流")
+        name = self.host.active_script
+        before = self.controls.overview.available()
+        if not self.controls.manager.is_active(name):
+            self.host.on_run_script()
+        if self.controls.manager.is_active(name) or any(
+                row["name"] == name and row not in before for row in self.controls.overview.available()):
+            self.center.follow(name)
+            self.switch(1)
+
+    def file_menu(self):
+        w = self.host
+        menu = QMenu(self)
+        menu.setStyleSheet("QMenu{background:white;color:#202433;font:16px 'Microsoft YaHei UI';"
+                           "border:1px solid #dfe2ec;padding:6px} QMenu::item{padding:7px 28px 7px 18px}"
+                           "QMenu::item:selected{background:#e6eaff;border-radius:6px;}")
+        menu.addAction("工作流列表", lambda: (self.switch(0), self.editor.library.select(1)))
+        menu.addAction("新建工作流", lambda: (self.switch(0), w.act_new.trigger()))
+        if self.selected_data().get("name", w.active_script) == w.active_script:
+            for action in (w.act_save, w.act_save_as):
+                menu.addAction(action)
+            menu.addSeparator()
+            menu.addAction("撤销", lambda: self.edit(False))
+            menu.addAction("重做", lambda: self.edit(True))
+        dots = menu.addAction("点阵背景")
+        dots.setCheckable(True)
+        dots.setChecked(w.view.fusion_dots)
+        dots.toggled.connect(w.view.set_fusion_dots)
+        for action in (w.act_grid, w.act_edge_straight):
+            menu.addAction(action)
+        align = menu.addMenu(w.act_sort_menu.text())
+        align.addActions([w.act_align_left, w.act_align_right, w.act_align_top, w.act_align_bottom,
+                          w.act_align_hcenter, w.act_align_vcenter, w.act_arrange_h, w.act_arrange_v])
+        menu.addSeparator()
+        menu.addAction("运行中心", lambda: self.switch(1))
+        menu.addAction("运行管理", w.on_run_manager)
+        menu.addMenu("任务与调试").addActions(self.controls.task_menu.actions())
+        menu.addAction("画面录制", self.controls.recordings.show)
+        menu.addMenu("MCP 与录制").addActions(self.controls.button.menu().actions())
+        menu.addSeparator()
+        languages = menu.addMenu(w.act_language_menu.text())
+        languages.addActions(list(w._lang_actions.values()))
+        drivers = menu.addMenu(w.act_dd_driver_menu.text())
+        drivers.addActions([w.act_install_driver_menu, w.act_uninstall_driver_menu,
+                            w.act_install_ic_menu, w.act_uninstall_ic_menu, w.act_init_drivers])
+        for action in (w.act_sound, w.act_hotkeys, w.act_settings):
+            menu.addAction(action)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+        menu.popup(self.bar.filename.mapToGlobal(QPoint(0, 48)))
+
+    def shutdown(self):
+        self.timer.stop()
+        self.timeout.stop()
+        self.center.shutdown()

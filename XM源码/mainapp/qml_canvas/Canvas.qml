@@ -3,6 +3,8 @@ import QtQuick.Shapes 1.15
 
 FocusScope {
     id: canvas
+    property bool fusion: false
+    property bool fusionDots: true
     focus: true
     clip: true
     property bool dark: canvasBridge.theme === "dark" || canvasBridge.theme === 1
@@ -60,7 +62,7 @@ FocusScope {
         // = 真实 zoom < SCALE_BASE*0.8，与卡片骨架同阈值）；画法与旧版单 Canvas 一致：
         // 屏幕恒 1.5px 细线（1.5/z 场景单位）+ 无中点圆点；曲线仍是贝塞尔、抗锯齿保留。
         var cheap = z < canvasBridge.lowDetailThreshold
-        ctx.lineWidth = cheap ? 1.5 / z : 3
+        ctx.lineWidth = cheap ? 1.5 / z : canvas.fusion ? 3.5 : 3
         // 可视场景矩形（含边距）：屏幕 (0,0,canvas.width,canvas.height) 反投影到场景坐标。
         // 边距 8 屏幕像素 ≥ 线宽 3 + 中点圆点半径 4.5 + 抗锯齿光晕，
         // 保证边界处的边不会闪断。
@@ -80,7 +82,7 @@ FocusScope {
             var segs = strokes[e.color]
             if (segs === undefined) { segs = []; strokes[e.color] = segs }
             segs.push(e)
-            if (!cheap) {
+            if (!cheap && !canvas.fusion) {
                 var ds = dots[e.color]
                 if (ds === undefined) { ds = []; dots[e.color] = ds }
                 ds.push(e)
@@ -107,7 +109,7 @@ FocusScope {
             ctx.strokeStyle = color
             ctx.stroke()
         }
-        if (!cheap) {
+        if (!cheap && !canvas.fusion) {
             // 中点圆点：仅在静止高缩放态绘制（t=0.5 处的贝塞尔点 =
             // 0.125*P0 + 0.375*P1 + 0.375*P2 + 0.125*P3，
             // 大小 4.5（场景单位）→ 4.5*z 屏幕像素，与端口圆点保持一致）。
@@ -165,7 +167,7 @@ FocusScope {
         id: ssLayer
         anchors.fill: parent
         clip: true
-        readonly property bool layerOff: canvasBridge.dragActive || canvasBridge.panActive
+        readonly property bool layerOff: canvas.fusion || canvasBridge.dragActive || canvasBridge.panActive
         layer.enabled: !layerOff
         layer.smooth: !layerOff
         layer.textureSize: Qt.size(
@@ -173,7 +175,30 @@ FocusScope {
             Math.max(1, Math.round(height * (layerOff ? 1 : 4)))
         )
 
-    Rectangle { anchors.fill: parent; color: canvas.dark ? "#1a1a1e" : "#f4f6f9" }
+    Rectangle { anchors.fill: parent; color: canvas.fusion ? "#f5f6fa" : canvas.dark ? "#1a1a1e" : "#f4f6f9" }
+
+    Canvas {
+        id: dotGrid
+        visible: canvas.fusion && canvas.fusionDots && !canvasBridge.gridEnabled
+        property real tick: Math.max(2, canvas.gridStep * canvas.zoom)
+        // Three subdivisions for every two snap cells at the default scale.
+        property real step: (tick * 2 / 3) * Math.max(1, Math.round(24 / tick))
+        // Shift the texture when panning. Repaint only when scale or extent changes.
+        width: canvas.width + step * 2
+        height: canvas.height + step * 2
+        x: Math.round(canvas.panX % step - (canvas.panX >= 0 ? step : 0))
+        y: Math.round(canvas.panY % step - (canvas.panY >= 0 ? step : 0))
+        onStepChanged: if (visible) requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.clearRect(0, 0, width, height)
+            ctx.fillStyle = "#dce0e9"
+            for (var i = step; i < width; i += step)
+                for (var j = step; j < height; j += step)
+                    ctx.fillRect(Math.round(i) - 1, Math.round(j) - 1, 2, 2)
+        }
+    }
 
     Item {
         id: grid
@@ -662,6 +687,8 @@ FocusScope {
             Repeater {
                 model: canvasBridge.nodeModel
                 delegate: NodeCard {
+                    fusion: canvas.fusion
+                    fusionFace: canvas.fusion ? model.fusionFace : ({})
                     itemId: model.itemId
                      x: model.x + canvas.sceneOffset; y: model.y + canvas.sceneOffset; width: model.width; height: model.height
                     title: model.title; cardId: model.cardId; specName: model.specName; iconSource: model.iconSource
@@ -890,6 +917,7 @@ FocusScope {
          // 映射未就绪时的出厂兜底 (默认组合; 方向键微调为固定基础操作)
          if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) canvasBridge.deleteSelection()
          else if (event.key === Qt.Key_Z && (event.modifiers & modsMask) === Qt.ControlModifier) canvasBridge.keyAction("undo")
+         else if (event.key === Qt.Key_Y && (event.modifiers & modsMask) === Qt.ControlModifier) canvasBridge.keyAction("redo")
          else if (event.key === Qt.Key_A && event.modifiers & Qt.ControlModifier) canvasBridge.selectAll()
          else if (event.key === Qt.Key_C && event.modifiers & Qt.ControlModifier) canvasBridge.copySelection()
          else if (event.key === Qt.Key_V && event.modifiers & Qt.ControlModifier) canvasBridge.pasteFromClipboard()

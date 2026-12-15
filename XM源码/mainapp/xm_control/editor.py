@@ -175,7 +175,16 @@ class Controls(QObject):
         self.overview.observe(row, self.manager)
 
     def status(self):
-        return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
+        shell = getattr(self.window, "fusion", None)
+        workspace = {"page": "classic"}
+        if shell is not None and self.enabled.isChecked():
+            page = ("editor", "run", "tools")[shell.pages.currentIndex()]
+            workspace = {"page": page}
+            if page == "run":
+                workspace.update(session_id=shell.center.data.get("session_id"),
+                                 following_live=shell.center.live,
+                                 position_ms=shell.center.tracks.position)
+        return {"workspace": workspace, "connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
                 "debugging": self.execution,
                 "vision": self.vision.status(),
                 "recording": self.recordings.status() if self.enabled.isChecked() else None,

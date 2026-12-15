@@ -3477,6 +3477,8 @@ class NodeItem(QGraphicsItem):
             pass
 
     def boundingRect(self):
+        if getattr(self, "_fusion_rect", None) is not None:
+            return QRectF(self._fusion_rect)
         ports_end_y = self._ports_start_y() + self._ports_height()
         content_end_y = float(ports_end_y)
         if max(0, int(getattr(self, _afd('b7D5D2QVleQfdY3Q'), 0) or 0)) > 0:

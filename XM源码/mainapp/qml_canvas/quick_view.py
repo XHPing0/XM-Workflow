@@ -62,6 +62,16 @@ from PySide6.QtGui import (
     QWheelEvent,
 )
 from PySide6.QtQuickWidgets import QQuickWidget
+
+# Python's isolated Windows runtime does not add the Qt bin directory to
+# the QML plugin loader's search path. Load the matching packaged dependency
+# by absolute path, without changing PATH or searching the working directory.
+if os.name == "nt":
+    import ctypes
+    import PySide6
+    _shapes_path = os.path.join(os.path.dirname(PySide6.__file__), "Qt6QuickShapes.dll")
+    if os.path.isfile(_shapes_path):
+        _qt_shapes = ctypes.WinDLL(_shapes_path)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -531,6 +541,13 @@ def _x66c2(node, kind: str):
             _afd('OBdxQgkas93t'): connected,
             _afd('KA19'): sub,
         })
+        if getattr(node, "_fusion_rect", None):
+            from .fusion_graph import port_data
+            out[-1].update(port_data(name, port))
+            if name == "负则":
+                out[-1]["label"] = "未命中"
+            elif name == "正则" and not node.params.get("正则点击"):
+                out[-1]["label"] = "命中"
     return out
 
 
@@ -626,6 +643,8 @@ def _xeebd(node):
     
 
     parts = []
+    if hasattr(node, "_fusion_visual"):
+        parts.append(str(node._fusion_visual))
     try:
         parts.append(str(getattr(node, _afd('BBx2XxwVpsHW8cXREw=='), "") or ""))
     except Exception:
@@ -1038,6 +1057,7 @@ class NodeListModel(_x16ff):
         _afd('KR1zTRgcow=='), _afd('KBZ+XDwWtcw='), _afd('Nh1tSwktpsru+tA='), _afd('Pwp+SwsQqd8='),
         # 「抬到最上层」: 选中的卡片, 以及**被选中编组里的全部卡片** (见 card 的 z)。
         "raised",
+        "fusionFace",
     )
 
     def __init__(self, scene, view, parent=None):
@@ -1148,6 +1168,8 @@ class NodeListModel(_x16ff):
             self._raised_nodes = set()
 
     def _role_value(self, node, role_name):
+        if role_name == "fusionFace":
+            return getattr(node, "_fusion_visual", {})
         if role_name in (None, _afd('Mgx6QSUd')):
             try:
                 return int(getattr(node, _afd('NRd7STMQow=='), 0) or 0)
@@ -1439,11 +1461,7 @@ class EdgeListModel(_x16ff):
             grid_step=self._grid_step(),
             straight=self._edge_straight_mode(),
         )
-        c1x = float(extras[_afd('OEln')])
-        c1y = float(extras[_afd('OElm')])
-        c2x = float(extras[_afd('OEpn')])
-        c2y = float(extras[_afd('OEpm')])
-
+        name = ""
         try:
             sp = getattr(edge, _afd('KAx+Xhgmt9f76w=='), None)
             name = getattr(sp, _afd('NRlySQ=='), "") if sp is not None else ""
@@ -1463,15 +1481,21 @@ class EdgeListModel(_x16ff):
             straight = bool(extras.get(_afd('KAxtTQUer8w='), False))
         except Exception:
             straight = False
+        if self._view._fusion:
+            from .fusion_graph import bundled, connection_style
+            color = connection_style(p1, p2, name, extras)
+            if visible and bundled(edge) and not edge.isSelected():
+                tools = getattr(self._view, "_af_connections", None)
+                visible = bool(tools and (tools.directionActive or tools.highlights(edge)))
         return {
             _afd('KAx+Xhgh'): float(p1.x()),
             _afd('KAx+Xhgg'): float(p1.y()),
             _afd('PhZ7dA=='): float(p2.x()),
             _afd('PhZ7dQ=='): float(p2.y()),
-            _afd('OEln'): c1x,
-            _afd('OElm'): c1y,
-            _afd('OEpn'): c2x,
-            _afd('OEpm'): c2y,
+            _afd('OEln'): float(extras["c1x"]),
+            _afd('OElm'): float(extras["c1y"]),
+            _afd('OEpn'): float(extras["c2x"]),
+            _afd('OEpm'): float(extras["c2y"]),
             _afd('KAxtTQUer8w='): straight,
             _afd('LRFsRQ4Vog=='): visible,
             _afd('OBdzQx4='): str(color),
@@ -2728,6 +2752,8 @@ class QuickGraphView(QQuickWidget):
 
     def __init__(self, scene):
         super().__init__()
+        self._fusion = False
+        self.fusion_dots = True
         self._scene = scene
         try:
             scene._quick_view = self
@@ -3122,6 +3148,28 @@ class QuickGraphView(QQuickWidget):
             except Exception:
                 pass
         return rect
+
+    def fit_fusion(self, left=320, top=20, right=400, bottom=100):
+        """Frame the visible graph inside the space between floating panels."""
+        self._do_full_refresh()
+        width, height = self.width() - left - right, self.height() - top - bottom
+        if width < 16 or height < 16:
+            return
+        bounds = QRectF()
+        for node in self._scene.nodes.values():
+            if node.isVisible():
+                bounds = bounds.united(node.sceneBoundingRect())
+        for group in self._scene.groups.values():
+            if group.isVisible():
+                bounds = bounds.united(_xf0a1(group))
+        if bounds.isEmpty():
+            return
+        bounds = bounds.adjusted(-14, -14, 14, 14)
+        self._zoom = max(0.05 * SCALE_BASE, min(SCALE_BASE,
+                         width / bounds.width(), height / bounds.height()))
+        self.centerOn(bounds.center() + QPointF((right - left) / 2, (bottom - top) / 2) / self._zoom)
+        self._sync_low_detail_mode()
+        self._refresh_edges()
 
     def fitInView(self, rect, mode=Qt.IgnoreAspectRatio):
         try:
@@ -3746,14 +3794,38 @@ class QuickGraphView(QQuickWidget):
                 pass
         except Exception:
             pass
+
+    def set_fusion_dots(self, enabled):
+        """The editor's light background is independent of the legacy line grid."""
+        self.fusion_dots = bool(enabled)
+        if self.rootObject() is not None:
+            self.rootObject().setProperty("fusionDots", self.fusion_dots)
+
+    def set_fusion(self, enabled):
+        """Use the compact light graph in the new editor only."""
+        self._fusion = bool(enabled)
+        if self.rootObject() is not None:
+            self.rootObject().setProperty("fusion", self._fusion)
+        if not self._fusion:
+            from .fusion_graph import refresh_layout
+            refresh_layout(self)
+        self._do_full_refresh()
+        self._refresh_edges()
+
     def _do_full_refresh(self):
         _t0 = time.perf_counter()
         try:
             self._refresh_token += 1
             token = self._refresh_token
+            layout_changed = False
+            if self._fusion:
+                from .fusion_graph import refresh_layout
+                layout_changed = refresh_layout(self)
             self._node_model.refresh_from_scene(token)
             self._edge_model.refresh_from_scene(token)
             self._group_model.refresh_from_scene(token)
+            if layout_changed:
+                self._refresh_edges()
         except Exception:
             pass
     def _refresh_edges(self):
@@ -4889,6 +4961,11 @@ class QuickGraphView(QQuickWidget):
         except Exception:
             name = ""
         try:
+            if self._fusion:
+                from .fusion_graph import connection_style
+                color = connection_style(start, end, name, extras)
+            else:
+                color = _x9fb0(str(name), _xc236())
             bridge._pending_edge = {
                 _afd('KAx+Xhgh'): float(start.x()),
                 _afd('KAx+Xhgg'): float(start.y()),
@@ -4898,7 +4975,7 @@ class QuickGraphView(QQuickWidget):
                 _afd('OElm'): float(extras[_afd('OElm')]),
                 _afd('OEpn'): float(extras[_afd('OEpn')]),
                 _afd('OEpm'): float(extras[_afd('OEpm')]),
-                _afd('OBdzQx4='): _x9fb0(str(name), _xc236()),
+                _afd('OBdzQx4='): color,
                 _afd('KAxtTQUer8w='): bool(extras[_afd('KAxtTQUer8w=')]),
                 _afd('KBZ+XBwcow=='): bool(snapped) and active,
             }
