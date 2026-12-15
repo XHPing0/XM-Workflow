@@ -508,11 +508,31 @@ class ImageView(QWidget):
         self.offset = QPointF()
         self.radius = 12
         self.backdrop = "#edf1f8"
+        self.expand_button = None
+
+    def expandable(self, fn, tip="点击查看大图", *, click=True):
+        """Delegate opening to the owner, which retains the full resolution source."""
+        self.expand_button = btn(self, "", fn, "scan", "outline", size=16, tip=tip)
+        self.expand_button.setFixedSize(29, 29)
+        self.expand_button.setStyleSheet("padding:0;border-radius:7px;background:rgba(255,255,255,230);")
+        self.expand_button.setVisible(not self.image.isNull())
+        self.expand_button.move(max(0,self.width()-35),6)
+        if click:
+            self.setToolTip(tip)
+            self.setCursor(Qt.PointingHandCursor)
+            self.clicked.connect(lambda point:fn())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.expand_button:
+            self.expand_button.move(max(0,self.width()-35),6)
 
     def set_image(self, image):
         self.image = image.toImage() if isinstance(image, QPixmap) else image
         if self.image is None:
             self.image = QImage()
+        if self.expand_button:
+            self.expand_button.setVisible(not self.image.isNull())
         self.begin = self.end = None
         self.update()
 

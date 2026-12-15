@@ -182,7 +182,7 @@ class Inspector(QFrame):
         self.debug.setCheckable(True)
         fixed(self.debug,68)
         actions.addWidget(self.debug)
-        self.more=action(bottom,"测试工作台",self.workspace,"","outline","打开识别测试，可更换样本、选择历史画面、连续测试")
+        self.more=action(bottom,"视觉工作台",self.workspace,"","outline","在大图上框选、取色和测试，可更换样本或连续测试")
         actions.addWidget(self.more,1)
         self.test=action(bottom,"测试一次",self.single,"play","primary","获取最新画面测试一次，不点击、不执行后续动作")
         actions.addWidget(self.test,1)
@@ -317,9 +317,10 @@ class Inspector(QFrame):
         if self.current() and self.finish() and self.recognition:
             self.visual.request("test")
 
-    def workspace(self):
-        if self.current() and self.finish() and self.member is None:
-            self.shell.open("recognition",node=self.node)
+    def workspace(self,intent="",**options):
+        if self.current() and self.finish() and self.recognition and not self.locked:
+            return self.shell.open("recognition",node=self.node,member=self.member,
+                                   index=self.template_index,intent=intent,**options)
 
     def show_member(self,index):
         if not self.current() or not self.finish():
@@ -400,7 +401,7 @@ class Inspector(QFrame):
         self.test.setVisible(self.recognition and not self.locked)
         self.test.setEnabled(not self.work.future)
         self.test.setText("测试一次")
-        self.more.setVisible(self.recognition and not self.locked and self.member is None)
+        self.more.setVisible(self.recognition and not self.locked)
         self.controls={}
         self.sections={}
         self.pending={}

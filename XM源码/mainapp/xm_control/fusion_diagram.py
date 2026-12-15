@@ -28,10 +28,17 @@ def picture(root, node):
         size = reader.size()
         if not size.isValid() or size.width()*size.height()>32000000:
             return QPixmap()
-        reader.setScaledSize(size.scaled(960, 640, Qt.KeepAspectRatio))
+        if size.width()>960 or size.height()>640:
+            reader.setScaledSize(size.scaled(960, 640, Qt.KeepAspectRatio))
         return QPixmap.fromImage(reader.read())
     except (KeyError, IndexError, TypeError, AttributeError, ValueError, OSError):
         return QPixmap()
+
+
+def show_template(shell, root, item):
+    from .fusion_capture import read_frame
+    path = safe_template(Path(root), item["saved_path"])
+    return shell.open("pixels", frame=read_frame(str(path), "模板原图"), mode="view", title="模板预览")
 
 
 def visible_wires(graph):

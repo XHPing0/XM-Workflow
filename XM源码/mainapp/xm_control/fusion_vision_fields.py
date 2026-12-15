@@ -1,4 +1,4 @@
-"""Visual card controls. Only the explicit lab button opens the large sample workbench."""
+"""Visual card properties, one-shot feedback and entry points to the shared pixel workspace."""
 from copy import deepcopy
 
 from PySide6.QtCore import Qt,QTimer
@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QWidget,QSlider,QFileDialog,QSizePolicy
 from mainapp.script_engine import capture_profile as profiles
 from . import frames
 from .fusion_capture import local_source,load_frame
-from .fusion_diagram import picture
+from .fusion_diagram import picture,show_template
 from .fusion_fields import action,compact,fixed
 from .fusion_kit import (text,integer,select,ellipsis,recolor,row_layout,ImageView,ACCENT,
                          MUTED,GREEN,RED,INK)
@@ -89,12 +89,10 @@ def window_fields(form,*,visual=False):
     return entry
 
 
-def probe_frame(source,probe,kind,params,settings,action_name):
+def probe_frame(source,probe,kind,params,settings):
     frame=source.grab()
     area=source.region or frame.rect
     bounded=limited(frame,area)
-    if action_name!="test":
-        return bounded,None
     effective=profiles.resolve(kind,params,settings)
     if not effective.get("识别范围") and profiles.scope(kind,params)=="跟随捕获":
         effective={**effective,"识别范围":",".join(map(str,area))}
@@ -109,7 +107,6 @@ class Visual:
         self.p=form.p
         self.kind=panel.card_type
         self.root=panel.editor.controls.root
-        self.picking=""
         self.view=None
         self.positions=[]
         self.yolo=False
@@ -136,8 +133,7 @@ class Visual:
         self.view.setMinimumHeight(144)
         self.view.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed)
         self.view.setFixedHeight(164)
-        self.view.picked.connect(self.picked)
-        self.view.clicked.connect(self.point)
+        self.view.expandable(self.enlarge,"打开视觉工作台，查看本次测试画面")
         result_layout.addWidget(self.view)
         self.view.hide()
         self.result_box.hide()
@@ -188,8 +184,12 @@ class Visual:
         def engine(value):
             previous=self.p.get("截图模式")
             capture=value if value=="YOLO模型" else ("批量截图" if previous=="批量截图" else "单张截图")
-            f.edit({"识别引擎":value,"截图模式":capture},rebuild=True)
-        self.panel.engine=f.choice("识别引擎","模板匹配 YOLO模型",value=mode,change=engine)
+            f.edit({"识别引擎":"YOLO模型" if value=="YOLO模型" else "模板匹配","截图模式":capture,
+                    "原图精确匹配":value=="原图精确匹配"},rebuild=True)
+        if not self.yolo and self.p.get("原图精确匹配"):
+            mode="原图精确匹配"
+        self.panel.engine=f.choice("识别引擎","模板匹配 原图精确匹配 YOLO模型",value=mode,change=engine,
+                                  tip="原图精确匹配使用原分辨率的彩色像素，适合小图标和细微色差。")
         if self.yolo:
             f.line("YOLO模型","模型",hint="模型名称或路径")
             f.add(action(self.body,"选择本地模型",self.model,"folder","outline"))
@@ -209,6 +209,7 @@ class Visual:
         preview.setToolTip("当前匹配模板")
         f.add(preview)
         if items:
+            preview.expandable(self.enlarge_template,"查看模板原图")
             preview.set_image(picture(self.root,{"params":{"图片列表":[items[self.index]]}}))
             if preview.image.isNull():
                 preview.empty="模板不可用，请重新选择"
@@ -233,6 +234,17 @@ class Visual:
         slider.sliderMoved.connect(lambda n:percent.setText(f"{n}%"))
         slider.valueChanged.connect(self.adjust)
         f.add(row)
+
+    def enlarge(self):
+        panel=self.panel
+        if panel.frame:
+            return panel.workspace("preview",sample=panel.frame,source=panel.source,result=panel.result)
+
+    def enlarge_template(self):
+        try:
+            return show_template(self.panel.shell,self.root,self.p["图片列表"][self.index])
+        except (OSError,KeyError,IndexError,TypeError,ValueError) as exc:
+            self.tell(str(exc),RED)
 
     def choose_template(self,i):
         self.panel.template_index=i
@@ -267,16 +279,12 @@ class Visual:
 
     def save_template(self,frame,rect):
         items=deepcopy(self.panel.params().get("图片列表") or [])
-        replace=self.picking=="replace" and self.index<len(items)
-        if not replace and len(items)>=frames.MAX_TEMPLATES:
+        if len(items)>=frames.MAX_TEMPLATES:
             raise ValueError(f"最多添加 {frames.MAX_TEMPLATES} 张模板")
         desc,raw=frames.crop_template(frame,rect,"识别模板",self.panel.slider.value())
         item=frames.save_template(self.root,desc,raw)["template"]
-        if replace:
-            items[self.index]=item
-        else:
-            self.panel.template_index=len(items)
-            items.append(item)
+        self.panel.template_index=len(items)
+        items.append(item)
         return self.f.edit({"图片列表":items},rebuild=True)
 
     def area(self):
@@ -358,10 +366,7 @@ class Visual:
         extras(f,self.kind)
 
     def invalidate(self):
-        self.picking=""
         self.result_box.hide()
-        self.view.selecting=False
-        self.view.unsetCursor()
         self.view.boxes=[]
 
     def tell(self,message,tint=MUTED,scroll=True):
@@ -378,21 +383,23 @@ class Visual:
 
     def request(self,which):
         panel=self.panel
+        if which!="test":
+            return panel.workspace(which)
         if panel.work.future or not panel.current() or not panel.finish():
             return
         try:
             params=deepcopy(panel.params())
             source=local_source(panel.shell,params)
             if not source:
-                raise ValueError("请先绑定窗口。也可以打开识别测试，使用本地图片或历史画面。")
-            if which=="test" and self.kind=="OCR" and params.get("使用传入参数"):
-                raise ValueError("需要上一步的识别范围。请先在识别测试中框选样本。")
+                raise ValueError("请先绑定窗口，也可以在视觉工作台使用本地图片或历史画面。")
+            if self.kind=="OCR" and params.get("使用传入参数"):
+                raise ValueError("需要上一步的识别范围。请先在视觉工作台中框选样本。")
         except (ValueError,OSError,KeyError,TypeError) as exc:
             self.view.hide()
             return self.tell(str(exc),RED)
         serial=panel.serial
         panel.test.setEnabled(False)
-        panel.test.setText("测试中…" if which=="test" else "获取中…")
+        panel.test.setText("测试中…")
         panel.result=None
         self.invalidate()
         self.view.hide()
@@ -408,50 +415,14 @@ class Visual:
             panel.frame,panel.source,panel.result=frame,source,result
             self.view.show_frame(frame,frame.rect)
             self.view.show()
-            if which=="test":
-                self.present(result)
-            else:
-                self.picking=which
-                self.view.selecting=which!="point"
-                self.view.setCursor(Qt.CrossCursor)
-                self.tell("点击画面取色" if which=="point" else "在画面拖动框选"+("识别范围" if which=="area" else "模板"))
+            self.present(result)
         if not hasattr(panel,"local_probe") or panel.local_probe.local_model_dir!=self.root/(panel.workflow or ""):
             panel.local_probe=Probe(self.root,local_model_dir=self.root/(panel.workflow or ""))
         panel.work.submit(probe_frame,done,source,panel.local_probe,self.kind,params,
-                          deepcopy(panel.host.scene.workflow_settings),which)
-
-    def picked(self,rect):
-        if not self.panel.current() or not self.picking:
-            return
-        try:
-            frames.box(rect,self.panel.frame.rect)
-            if self.picking in ("template","replace"):
-                return self.save_template(self.panel.frame,rect)
-            data={"识别范围":",".join(map(str,rect)),"范围来源":"自定义区域"}
-            if self.kind=="图片":
-                data.update(识别范围坐标系="客户区")
-            if self.kind=="OCR":
-                data.update(使用传入参数=False)
-            self.f.edit(data,rebuild=True)
-        except (OSError,TypeError,ValueError) as exc:
-            self.tell(str(exc),RED)
-
-    def point(self,pt):
-        if self.picking!="point" or not self.panel.current():
-            return
-        p=self.panel.params()
-        pos=f"{pt[0]},{pt[1]}"
-        color=self.panel.frame.rgb(*pt)
-        if p.get("取色模式") in ("多点取色","多次取色"):
-            if p.get("坐标"):
-                pos=p["坐标"]+"丨"+pos
-            if p.get("颜色"):
-                color=p["颜色"]+"丨"+color
-        self.f.edit({"坐标":pos,"颜色":color,"范围来源":"按点取色"},remove=("识别范围",),rebuild=True)
+                          deepcopy(panel.host.scene.workflow_settings))
 
     def present(self,result,scroll=True):
         self.view.show()
-        self.picking=""
         best=result.get("best_hit") or result.get("best_candidate") or {}
         score=best.get("score")
         pieces=["已命中" if result["matched"] else "未命中"]

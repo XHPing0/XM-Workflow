@@ -320,6 +320,65 @@ class Case:
         self.shell.switch(0)
         self.check()
 
+    def pixels(self):
+        from mainapp.xm_control.frames import Frame
+        self.editor()
+        page,window=self.shell,self.window
+        node=window.scene.nodes[2]
+        original=deepcopy(node.params)
+        assets=set(self.path.parent.glob("*"))
+        frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"合成数据")
+        window.view._open_node_editor(node.node_id)
+        panel=page.editor.inspector
+        assert panel.node is node
+        panel.preview.expand_button.click()
+        viewer=page.pages.currentWidget()
+        assert viewer.action_mode=="view" and viewer.frame.image.size()==self.template.size()
+        viewer.cancel_button.click()
+        lab=panel.workspace("template",sample=frame)
+        assert lab.action_mode=="template" and not lab.slide.goal
+        lab.picked([315,215,198,64])
+        lab.scope.setCurrentIndex(1)
+        lab.scope_action(1)
+        lab.pick('template')
+        lab.image.change_zoom(2)
+        lab.panel_button.click()
+        QTest.qWait(300)
+        assert lab.image.zoom==2 and lab.image.region==(315,215,198,64) and lab.dock.isVisible()
+        lab.thumbnail.expand_button.click()
+        enlarged=page.pages.currentWidget()
+        assert enlarged.frame.image==frame.crop((315,215,198,64))
+        enlarged.cancel_button.click()
+        lab.panel_button.click()
+        QTest.qWait(280)
+        assert lab.frame is frame and not lab.dock.isVisible()
+        lab.test.click()
+        self.wait(lambda:lab.work.future is None,15000)
+        assert lab.result.get("hit_rect")==[315,215,198,64],lab.failure.text()
+        assert lab.result["frame_id"]==frame.frame_id and not lab.result["external_actions_executed"]
+        for width in (960,1060,1240,1320,1440,1672):
+            window.resize(width,max(510,width*9//16))
+            QTest.qWait(65)
+            for bar in (lab.header,lab.footer):
+                assert bar.layout().minimumSize().width()<=bar.width(),(width,bar.objectName(),bar.layout().minimumSize())
+        lab.full.click()
+        assert window.isFullScreen()
+        QTest.keyClick(lab.image,Qt.Key_Escape)
+        QTest.qWait(100)
+        assert not window.isFullScreen() and page.page_id()=="editor"
+        assert node.params==original and set(self.path.parent.glob("*"))==assets
+        lab=panel.workspace("area",sample=frame)
+        lab.picked([240,49,337,254])
+        self.snap("Pixels-Focus")
+        before=lab.roi.value()
+        QTest.keyClick(lab.image,Qt.Key_Up)
+        assert lab.roi.value()==(240,48,337,254) and before!=(240,48,337,254)
+        QTest.keyClick(lab.image,Qt.Key_Return)
+        assert node.params["识别范围"]=="240,48,337,254"
+        page.bar.undo.click()
+        assert node.params==original
+        print("PASS single frozen sample, preview, slide, fullscreen restore, Esc rollback and one-step undo")
+
     def capture(self):
         from mainapp.xm_control.fusion_capture import Source,set_default,local_source
         from mainapp.xm_control.frames import Frame
@@ -348,7 +407,12 @@ class Case:
                 page.scope.setCurrentIndex(initial)
                 page.live_control.click()
                 assert page.live.isActive()
-                page.picked(roi)
+                picker=page.enlarge()
+                previous=page.roi.value()
+                picker.picked(roi)
+                assert not page.live.isActive() and page.roi.value()==previous
+                picker.save.click()
+                assert self.shell.pages.currentWidget() is page and page.roi.value()==roi
                 assert not page.live.isActive() and page.scope.currentIndex()==1
                 page.confirm_button.click()
                 self.check()
@@ -1671,13 +1735,18 @@ class Case:
                       [783,357],96,region=(254,58,314,238))
         frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"合成数据")
         set_default(s,source.native())
-        with patch.object(Source,"grab",return_value=frame) as grab:
+        with patch.object(Source,"grab",return_value=frame) as grab,patch.object(Source,"validate",return_value={}):
             n=select_card("图片")
             p.controls["范围来源"].setCurrentIndex(0)
             assert "识别范围" not in n.params and profiles.scope("图片",n.params)=="跟随捕获"
-            p.visual.request("template")
-            self.wait(lambda:p.work.future is None)
-            p.visual.picked([315,215,198,64])
+            previous=deepcopy(n.params)
+            lab=p.visual.request("template")
+            self.wait(lambda:lab.work.future is None)
+            assert lab.action_mode=="template" and not lab.dock.isVisible()
+            lab.picked([315,215,198,64])
+            assert n.params==previous and lab.crops
+            lab.save.click()
+            self.wait(lambda:p.isVisible() and n.params!=previous)
             p.test.click()
             self.wait(lambda:p.work.future is None,15000)
             assert p.result and p.result["hit_rect"]==[315,215,198,64],p.visual.feedback.text()
@@ -1689,13 +1758,27 @@ class Case:
             self.wait(lambda:p.work.future is None)
             assert grab.call_count==count+1 and p.result["matched"]
             n=select_card("颜色")
-            p.visual.request("point")
-            self.wait(lambda:p.work.future is None)
-            p.visual.point((343,235))
+            lab=p.visual.request("point")
+            self.wait(lambda:lab.work.future is None)
+            lab.point((343,235))
+            lab.save.click()
+            self.wait(lambda:p.isVisible())
             assert n.params["坐标"]=="343,235" and n.params["颜色"]==frame.rgb(343,235)
             p.test.click()
             self.wait(lambda:p.work.future is None)
             assert p.result["matched"] and p.result["point"]==[343,235]
+            n=select_card("组合")
+            old=deepcopy(n.params)
+            p.show_member(1)
+            assert p.more.isVisible()
+            lab=p.visual.request("point")
+            self.wait(lambda:lab.work.future is None)
+            lab.point((343,235))
+            lab.save.click()
+            self.wait(lambda:p.isVisible())
+            assert n.params["成员设置"][1]["坐标"]=="343,235" and n.params["成员设置"][0]==old["成员设置"][0]
+            s.bar.undo.click()
+            assert n.params==old
             n=select_card("OCR")
             p.controls["识别文本"].setText("确认新值")
             w.act_save.trigger()
@@ -1833,7 +1916,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","capture","binding_disk","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
+            cases=["library","properties","vision","pixels","capture","binding_disk","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

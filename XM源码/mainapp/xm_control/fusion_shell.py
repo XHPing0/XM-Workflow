@@ -315,6 +315,8 @@ class FusionShell(QWidget):
         return self.stack[-1][0] if self.stack else ("editor", "run", "tools")[self.tab()]
 
     def run_route(self):
+        if self.page_id() in ("recognition", "pixels"):
+            return None
         from .fusion_run_rail import MODULES
         if self.tab()!=1:
             return None
@@ -473,6 +475,8 @@ class FusionShell(QWidget):
             self._last_workflow = name
             if name:
                 self.index.touch(name)
+        immersive = self.page_id() in ("recognition", "pixels")
+        self.bar.setVisible(not immersive)
         self.deck.select(self.run_route())
         self.bar.refresh()
         if self.pages.currentIndex() == 0:

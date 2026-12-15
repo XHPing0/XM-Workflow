@@ -11,6 +11,9 @@ def create(shell, page, **kwargs):
     if page == "properties":
         from .fusion_mouse import MousePage
         return MousePage(shell, **kwargs), 0
+    if page == "pixels":
+        from .fusion_workspace import PixelPage
+        return PixelPage(shell, **kwargs), shell.tab()
     if page == "recognition":
         from .fusion_recognition import RecognitionPage
         return RecognitionPage(shell, **kwargs), shell.tab()

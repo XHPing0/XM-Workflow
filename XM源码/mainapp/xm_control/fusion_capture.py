@@ -142,6 +142,10 @@ def load_frame(parent):
     path, _ = QFileDialog.getOpenFileName(parent,"打开本地测试画面","","图片 (*.png *.jpg *.jpeg *.bmp)")
     if not path:
         return None
+    return read_frame(path)
+
+
+def read_frame(path, label="本地图片"):
     reader = QImageReader(path)
     size=reader.size()
     if not size.isValid() or size.width()*size.height()>targets.MAX_PIXELS:
@@ -150,7 +154,7 @@ def load_frame(parent):
     if image.isNull():
         raise ValueError(reader.errorString())
     image=image.convertToFormat(QImage.Format_RGBA8888)
-    return frames.Frame(image,[0,0,image.width(),image.height()],"本地图片")
+    return frames.Frame(image,[0,0,image.width(),image.height()],label)
 
 
 class Region:
@@ -331,19 +335,19 @@ class WindowPage(Board):
         self.preview=self.area(CropView(p),23,75,1193,508)
         self.preview.picked.connect(self.picked)
         self.preview.installEventFilter(self)
-        self.area_button=self.action(p," 框选区域",self.custom,39,612,174,45,"scan","tint",19)
+        self.area_button=self.action(p," 大图框选",self.enlarge,39,612,174,45,"scan","tint",19)
         self.divider(p,247,620,1,29)
         for i,k in enumerate("XYWH"):
             self.title(p,k,282+i*193,610,33,46,19,False)
         self.roi=Region(self,p,[(309+i*193,611,126,45) for i in range(4)],self.set_box)
         self.action(p," 重置裁剪",self.reset,1051,611,163,45,"refresh","plain",19)
         self.divider(p,39,685,1177)
-        self.action(p,"F12",self.custom,435,704,59,40)
-        self.title(p,"开始框选",509,703,113,44,18,False)
+        self.action(p,"F12",self.enlarge,435,704,59,40)
+        self.title(p,"大图框选",509,703,113,44,18,False)
         self.action(p,"Esc",self.reset,663,704,59,40)
         self.title(p,"取消",735,703,100,44,18,False)
         self.area_info=self.title(p,"",874,703,342,44,17,False,MUTED)
-        for key,fn in (("F12",self.custom),("Esc",self.reset)):
+        for key,fn in (("F12",self.enlarge),("Esc",self.reset)):
             shot=QShortcut(QKeySequence(key),self)
             shot.setContext(Qt.WidgetWithChildrenShortcut)
             shot.activated.connect(fn)
@@ -494,6 +498,16 @@ class WindowPage(Board):
             self.reset()
         else:
             self.custom()
+
+    def enlarge(self):
+        if not self.frame or not self.source:
+            return self.info("请选择窗口并等待预览加载")
+        self.pause_preview()
+        def use(frame,rect):
+            self.source.validate()
+            self.picked(rect)
+        return self.shell.open("pixels",frame=self.frame,region=self.roi.value(),accept=use,
+                               title="捕获范围",apply_text="使用选区")
 
     def custom(self):
         self.pause_preview()

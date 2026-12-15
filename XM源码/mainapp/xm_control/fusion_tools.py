@@ -21,7 +21,7 @@ _CATEGORIES = (
 )
 _TOOLS = (
     ("window", 1, "窗口绑定", "选择窗口和采集区域", "绑定 窗口设置 捕获 截图 window"),
-    ("recognition", 1, "识别测试", "图片、OCR 与颜色识别", "单卡 模板 测试 取色 图片 文字"),
+    ("recognition", 1, "视觉工作台", "图片、OCR 与颜色识别", "单卡 模板 识别测试 取色 图片 文字 框选"),
     ("yolo", 1, "YOLO 工作台", "标注数据与训练模型", "数据集 预训练 自动标注"),
     ("actions", 2, "键鼠录制", "录制和编辑操作序列", "键盘 鼠标 回放 动作 jslz"),
     ("routes", 2, "寻路地图", "编辑路线与目标点", "路线 导航 障碍物 道路 地图 pfz"),
@@ -41,7 +41,7 @@ def _pick_card(controls, tool):
     if not script or script != scene.active_workflow_name:
         raise ValueError("请先在编排页新建或打开工作流，再选择卡片。")
     mapping = {
-        "recognition": ("识别测试", {"图片": "图片条件", "OCR": "OCR 条件", "颜色": "颜色条件"}),
+        "recognition": ("视觉工作台", {"图片": "图片条件", "OCR": "OCR 条件", "颜色": "颜色条件"}),
         "actions": ("键鼠录制", {"录制": "键鼠录制卡片"}),
         "routes": ("寻路地图", {"录制": "寻路录制卡片"}),
     }
@@ -96,7 +96,7 @@ def open_recognition(controls, node=None):
         else:
             window.view._open_node_editor(node.node_id)
     except (ValueError, RuntimeError) as exc:
-        QMessageBox.information(controls.window, "识别测试", str(exc))
+        QMessageBox.information(controls.window, "视觉工作台", str(exc))
 
 
 class _ToolButton(Button):

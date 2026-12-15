@@ -17,6 +17,7 @@ from . import documents
 LIFETIME = 600
 CACHE_BYTES = 192 * 1024 * 1024
 MAX_TEMPLATES = 16
+MAX_TEMPLATE_PIXELS = 4_194_304
 
 
 def box(rect, bounds):
@@ -185,7 +186,7 @@ def crop_template(frame, rect, name, threshold=90):
     if type(threshold) is not int or not 1 <= threshold <= 100:
         raise ValueError("相似度必须为 1 到 100 的整数。")
     image = frame.crop(rect)
-    if min(image.width(), image.height()) < 3 or image.width() * image.height() > 4_194_304:
+    if min(image.width(), image.height()) < 3 or image.width() * image.height() > MAX_TEMPLATE_PIXELS:
         raise ValueError("模板宽高至少 3 像素，最多 4194304 像素。")
     import numpy as np
     pixels = np.frombuffer(image.constBits(), np.uint8).reshape(-1, 4)
