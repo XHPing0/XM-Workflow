@@ -440,6 +440,9 @@ class Board(QWidget):
         return self.area(rule(parent), x, y, w, h)
 
     def breadcrumb(self,title,glyph,origin="运行中心",back=None):
+        if origin=="运行中心" and self.shell.tab()==1 and back is None:
+            self.area(label_icon(self,glyph,INK,26),25,20,37,46)
+            return self.title(self,title,75,13,530,59,26)
         self.back=self.action(self,origin,back or self.shell.back,22,18,148,52,"left","plain",21,size=26)
         self.divider(self,191,30,1,29)
         self.area(label_icon(self,glyph,INK,32),226,23,38,42)

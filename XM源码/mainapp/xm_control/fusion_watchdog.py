@@ -16,7 +16,7 @@ GLYPHS={"window_invalid":"app-window", "capture_unavailable":"camera", "repeated
 
 class WatchPage(PolicyPage):
     def __init__(self,shell):
-        super().__init__(shell,"运行监护器","shield-check")
+        super().__init__(shell,"运行监护","shield-check")
         data=deepcopy(self.settings.get("watchdog",{}))
         self.rows=cfg.rules(data)
         self.recovery=data.get("recovery",{})

@@ -64,7 +64,7 @@ class DebugPage(SessionBoard):
         for b,g in zip(self.pane.controls,("layers","mouse")):
             b.setIcon(icon(g,ACCENT if g=="layers" else INK))
         self.pane.changed.connect(self.refresh_view)
-        self.action(side,"",shell.back,450,11,46,44,"back","plain",tip="返回运行中心")
+        self.title(side,"实时调试",328,11,151,44,18,False,MUTED)
         self.stack=self.area(QListWidget(side),22,78,470,120,20)
         self.stack.itemClicked.connect(self.pick)
         self.stack.itemDoubleClicked.connect(self.remove)

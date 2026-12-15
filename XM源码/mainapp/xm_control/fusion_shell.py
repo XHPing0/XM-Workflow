@@ -245,6 +245,7 @@ class FusionShell(QWidget):
         w.setMinimumSize(960, 510)
         self.pages = QStackedWidget()
         self.stack = []
+        self.parked={}
         self.origin = 0
         self._last_workflow = ""
         from .fusion_library import Index
@@ -262,7 +263,9 @@ class FusionShell(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.bar)
-        layout.addWidget(self.pages, 1)
+        from .fusion_run_rail import RunDeck
+        self.deck=RunDeck(self)
+        layout.addWidget(self.deck,1)
         self.notice = QLabel(self)
         self.notice.setStyleSheet("background:#262d44;color:white;border:0;border-radius:10px;"
                                    "font:16px 'Microsoft YaHei UI';padding:9px 16px;")
@@ -311,31 +314,115 @@ class FusionShell(QWidget):
     def page_id(self):
         return self.stack[-1][0] if self.stack else ("editor", "run", "tools")[self.tab()]
 
+    def run_route(self):
+        from .fusion_run_rail import MODULES
+        if self.tab()!=1:
+            return None
+        return next((key for key,tab,widget in reversed(self.stack) if tab==1 and key in MODULES),"run")
+
+    def run_sid(self):
+        if self.stack:
+            page=self.stack[-1][-1]
+            data=getattr(page,"session_data",{}) or {}
+            source=getattr(page,"rail_key",())
+            if data.get("session_id"):
+                return data["session_id"]
+            if source:
+                return source[-1]
+        return (self.center.data or {}).get("session_id") or self.center.pinned or ""
+
+    def visit(self,slug,*,session=None):
+        """Select a peer page without adding navigation history for every click."""
+        from .fusion_pages import create
+        from .fusion_run_rail import MODULES
+        if slug not in MODULES:
+            return False
+        if session is None and self.page_id()==slug and self.tab()==1:
+            return True
+        if not self.verify_editor() or not self.can_leave():
+            self.refresh()
+            return False
+        sid=session if session is not None else self.run_sid()
+        if slug=="run":
+            if not self.switch(1,checked=True):
+                return False
+            if session is not None or sid and sid!=(self.center.data or {}).get("session_id"):
+                self.center.pin(sid)
+            return True
+        key=(self.host.active_script,slug,sid)
+        cached=self.parked.pop(slug,None)
+        widget=None
+        if cached:
+            if cached[0]==key:
+                widget=cached[1]
+            else:
+                self.dispose_parked(cached[1])
+        if widget is None:
+            args={"sid":sid} if slug in ("debug","performance","history","incidents","demo") else {}
+            widget,_=create(self,slug,**args)
+            if widget is None:
+                return False
+        while self.stack:
+            self.drop(park=True)
+        self.origin=1
+        if session is not None:
+            self.center.pin(session)
+        widget.rail_key=key
+        self.push(slug,1,widget)
+        return True
+
+    def choose_session(self,sid):
+        current=self.run_route()
+        slug=current if current in ("debug","performance","incidents","history") else "run"
+        return self.visit(slug,session=sid)
+
     def open(self, page, **args):
         from .fusion_pages import create
-        if self.stack and self.page_id() == page and not args:
+        if self.stack and self.page_id()==page and not args:
             return self.pages.currentWidget()
-        widget, tab = create(self, page, **args)
+        widget,tab=create(self,page,**args)
         if widget is None:
             return None
+        return self.push(page,tab,widget)
+
+    def push(self,page,tab,widget):
         if self.stack:
             self.pages.currentWidget().activate(False)
         self.center.set_active(False)
         self.notice.hide()
-        self.stack.append((page, tab, widget))
+        self.stack.append((page,tab,widget))
         self.pages.addWidget(widget)
         self.pages.setCurrentWidget(widget)
+        self.deck.select(self.run_route())
         widget.activate(True)
         self.refresh()
         from .fusion_motion import reveal
         reveal(widget)
         return widget
 
-    def drop(self):
-        _, _, current = self.stack.pop()
-        current.shutdown()
-        self.pages.removeWidget(current)
-        current.deleteLater()
+    def dispose_parked(self,widget):
+        widget.shutdown()
+        widget.deleteLater()
+
+    def clear_parked(self):
+        for _,widget in self.parked.values():
+            self.dispose_parked(widget)
+        self.parked.clear()
+
+    def drop(self,park=False):
+        name,_,current=self.stack.pop()
+        keep=(park and name in ("debug","performance","history","incidents") and
+              hasattr(current,"rail_key") and not getattr(current,"busy",False))
+        if keep:
+            current.activate(False)
+            self.pages.removeWidget(current)
+            if name in self.parked:
+                self.dispose_parked(self.parked[name][1])
+            self.parked[name]=(current.rail_key,current)
+        else:
+            current.shutdown()
+            self.pages.removeWidget(current)
+            current.deleteLater()
 
     def back(self):
         if not self.stack or not self.pages.currentWidget().leave():
@@ -346,23 +433,28 @@ class FusionShell(QWidget):
             self.pages.setCurrentWidget(page)
             page.activate(True)
             self.refresh()
+            from .fusion_motion import reveal
+            reveal(page)
         else:
             self.switch(self.origin)
 
     def can_leave(self):
         return all(page.leave() for _,_,page in reversed(tuple(self.stack)))
 
-    def switch(self, index):
-        if not self.verify_editor() or not self.can_leave():
+    def switch(self,index,*,checked=False):
+        if not checked and (not self.verify_editor() or not self.can_leave()):
             self.bar.state_key = None
             self.bar.refresh()
             return False
         while self.stack:
-            self.drop()
+            self.drop(park=index==1)
+        if index!=1:
+            self.clear_parked()
         changed = self.origin != index or self.pages.currentIndex()!=index
         self.origin = index
         self.notice.hide()
         self.pages.setCurrentIndex(index)
+        self.deck.select(self.run_route())
         if changed:
             from .fusion_motion import reveal
             reveal(self.pages.currentWidget())
@@ -377,9 +469,11 @@ class FusionShell(QWidget):
     def refresh(self):
         name = self.host.active_script or ""
         if self._last_workflow != name:
+            self.clear_parked()
             self._last_workflow = name
             if name:
                 self.index.touch(name)
+        self.deck.select(self.run_route())
         self.bar.refresh()
         if self.pages.currentIndex() == 0:
             self.editor.refresh()
@@ -447,6 +541,8 @@ class FusionShell(QWidget):
             "pending_edits": any(bool(getattr(w,"dirty",False) or getattr(w,"changes",False))
                                  for _,_,w in self.stack),
         }
+        if self.tab()==1:
+            workspace.update(navigation_collapsed=self.center.collapsed,navigation_module=self.run_route())
         if module == "run":
             workspace.update(session_id=(self.center.data or {}).get("session_id"),
                              following_live=self.center.live, position_ms=self.center.tracks.position,
@@ -459,7 +555,20 @@ class FusionShell(QWidget):
 
     def selected_data(self):
         if self.stack:
-            return getattr(self.stack[-1][-1], "session_data", {}) or {}
+            page=self.stack[-1][-1]
+            if getattr(page,"session_data",None):
+                return page.session_data
+            if self.tab()!=1:
+                return {}
+            sid=self.run_sid()
+            if not sid:
+                return {}
+            row=next((r for r in self.controls.overview.available() if r["session_id"]==sid),None)
+            if not row:
+                return {}
+            from .fusion_session import current_session
+            runtime,gate=current_session(self.controls,sid)
+            return dict(row,active=bool(runtime and runtime.is_active),debug=gate.snapshot() if gate else None)
         if self.pages.currentIndex() == 1:
             return self.center.data or {}
         return {}
@@ -475,7 +584,15 @@ class FusionShell(QWidget):
             self.message("运行会话已切换，请核对后重新操作")
         elif data.get("active"):
             if self.stack:
-                self.stack[-1][-1].command(action)
+                page=self.stack[-1][-1]
+                if getattr(page,"session_data",None) and hasattr(page,"command"):
+                    page.command(action)
+                else:
+                    from .run_overview import control_run
+                    try:
+                        control_run(self.controls.manager,data["session_id"],action)
+                    except (ValueError,RuntimeError) as exc:
+                        self.message(str(exc))
             else:
                 self.center.command(action)
             self.refresh()
@@ -638,5 +755,6 @@ class FusionShell(QWidget):
         self.timeout.stop()
         while self.stack:
             self.drop()
+        self.clear_parked()
         self.editor.inspector.shutdown()
         self.center.shutdown()

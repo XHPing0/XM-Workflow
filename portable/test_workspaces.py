@@ -480,13 +480,85 @@ class Case:
         center=preview_sample(self.shell.center,self.frame)
         center.preview.overlay = ((314,219,193,59),(0,0,783,357),.968)
         width=center.preview.width()
+        anchor=center.collapse.mapTo(self.window,QPoint(0,0))
         center.collapse.click()
-        assert center.sidebar.isHidden() and center.expand.isVisible()
+        self.wait(lambda:center.sidebar.width()==52)
+        assert center.sidebar.isVisible() and center.expand.isVisible() and center.collapsed
+        assert center.collapse.mapTo(self.window,QPoint(0,0))==anchor
         assert center.preview.width()>width
         self.snap(9)
-        center.expand.click()
+        if center.collapsed:
+            center.expand.click()
+        self.wait(lambda:center.sidebar.width()==200)
         assert center.sidebar.isVisible() and center.tracks.position==12400
         self.editor()
+
+    def navigation(self):
+        from mainapp.xm_control.fusion_run_rail import MODULES
+        from mainapp.xm_control.fusion_library import Index
+        from PySide6.QtWidgets import QMessageBox
+        s,w=self.shell,self.window
+        self.editor()
+        s.switch(1)
+        center=s.center
+        rail=center.sidebar
+        QTest.qWait(240)
+        if center.collapsed:
+            center.expand.click()
+            self.wait(lambda:rail.width()==200)
+        anchor=rail.fold.mapTo(w,QPoint(0,0))
+        for i in (1,2,3,4,5,6,7,8,0):
+            slug=MODULES[i]
+            rail.buttons[i].click()
+            self.app.processEvents()
+            self.check()
+            assert s.page_id()==slug and len(s.stack)==int(bool(i)),(s.page_id(),slug)
+            assert rail.isVisible() and rail.buttons[i].marked and sum(b.marked for b in rail.buttons)==1
+            assert rail.fold.mapTo(w,QPoint(0,0))==anchor
+            assert self.controls.status()["workspace"]["navigation_module"]==slug
+            rail.fold.click()
+            self.wait(lambda:rail.width()==52)
+            assert rail.fold.mapTo(w,QPoint(0,0))==anchor and all(b.isVisible() for b in rail.buttons)
+            assert self.controls.status()["workspace"]["navigation_collapsed"]
+            assert Index(self.controls).prefs["run_rail_collapsed"] is True
+            if slug=="debug":
+                self.snap("Debug-mini",small=False)
+            rail.fold.click()
+            self.wait(lambda:rail.width()==200)
+            assert rail.fold.mapTo(w,QPoint(0,0))==anchor
+        rail.buttons[6].click()
+        active=s.pages.currentWidget()
+        active.dirty=True
+        with patch.object(QMessageBox,"question",return_value=QMessageBox.No):
+            rail.buttons[2].click()
+            assert s.pages.currentWidget() is active and active.dirty and rail.buttons[6].marked
+        active.dirty=False
+        rail.buttons[0].click()
+        assert s.page_id()=="run"
+        rail.fold.click()
+        QTest.qWait(45)
+        rail.fold.click()
+        self.wait(lambda:rail.width()==200)
+        QTest.keyClick(w,Qt.Key_B,Qt.ControlModifier)
+        self.wait(lambda:rail.width()==52)
+        rail.buttons[1].click()
+        assert s.page_id()=="debug" and rail.width()==52
+        QTest.keyClick(w,Qt.Key_B,Qt.ControlModifier)
+        self.wait(lambda:rail.width()==200)
+        w.resize(960,510)
+        self.wait(lambda:rail.width()==52)
+        rail.fold.click()
+        self.wait(lambda:rail.width()==200)
+        assert all(a.geometry().bottom()<b.y() for a,b in zip(rail.buttons,rail.buttons[1:]))
+        rail.buttons[2].click()
+        self.wait(lambda:rail.width()==52)
+        assert s.page_id()=="performance"
+        w.resize(1280,720)
+        self.wait(lambda:rail.width()==200)
+        assert rail.fold.mapTo(w,QPoint(0,0))==anchor
+        self.editor()
+        assert not s.parked and not rail.isVisible()
+        print("PASS 9 run routes, anchored fold, compact rail, rapid reversal, shortcuts, dirty guard",flush=True)
 
     def debug(self):
         from mainapp.script_engine import DefaultNodeExecutor, ScriptSession, compile_workflow
@@ -532,6 +604,13 @@ class Case:
                 self.snap(10)
                 p.search.setText("暂停")
                 assert p.log.rowCount()==1
+                self.shell.center.nav[2][0].click()
+                perf=self.shell.pages.currentWidget()
+                assert not p.timer.isActive() and perf.sid==sid and self.shell.run_sid()==sid
+                self.shell.center.nav[1][0].click()
+                assert self.shell.pages.currentWidget() is p and p.search.text()=="暂停" and not perf.timer.isActive()
+                self.wait(lambda:p.session_data.get("session_id")==sid)
+                assert p.session_data["debug"]["paused"] and self.shell.bar.shown_session==sid
                 p.search.clear()
                 p.tab.controls[1].click()
                 assert p.tab.index()==1
@@ -606,7 +685,7 @@ class Case:
         page.freeze.click()
         page.ranges.controls[2].click()
         self.wait(lambda:page.payload and page.payload["status"]["window_ms"]==0)
-        page.back.click()
+        self.shell.center.nav[0][0].click()
         assert self.shell.page_id()=="run"
         self.editor()
 
@@ -821,6 +900,15 @@ class Case:
         p.strip.handles.emit(5000,15000)
         assert p.start.value==5000 and p.end.value==15000
         self.snap(16)
+        p.transport.seek(7000)
+        self.wait(lambda:p.transport.loaded==p.transport.wanted)
+        self.shell.center.nav[3][0].click()
+        assert not p.active and not p.transport.timer.isActive()
+        self.shell.center.nav[4][0].click()
+        assert self.shell.pages.currentWidget() is p
+        self.wait(lambda:p.transport.loaded is not None)
+        assert p.transport.position==7000 and p.strip.selection==(5000,15000)
+        p.transport.seek(5000)
         p.start.changed.emit(15001)
         assert p.strip.selection==(5000,15000)
         p.play.click()
@@ -1636,7 +1724,7 @@ def run(atlas=None,output=None,only=()):
         case=None
         try:
             case=Case(app,window,controls,atlas,output,errors)
-            cases=["library","properties","vision","capture","scenes","calls","collapse","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
+            cases=["library","properties","vision","capture","scenes","calls","collapse","navigation","debug","performance","policy","incidents","history","demo","actions","routes","yolo","floating","package","settings","inline","auxiliary"]
             for item in only or cases:
                 getattr(case,item)()
                 case.check()

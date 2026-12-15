@@ -31,14 +31,14 @@ class TriggerPage(PolicyPage):
         self.caption_label=self.title(panel,"",27,14,364,50,27)
         self.rename_button=self.action(panel,"",self.rename,386,17,48,43,"edit","plain",tip="重命名规则")
         self.extra=self.action(panel,"",self.menu,446,17,48,43,"more","plain",tip="高级设置、监视窗口与删除规则")
-        self.title(panel,"优先级",914,16,88,43,21,False)
+        self.title(panel,"优先级",888,16,88,43,21,False)
         self.limits={}
         def limit(key,x,y,w,suffix=""):
             lo,hi,val=trigger_rules.LIMITS[key]
             field=self.area(integer(panel,val,lo,hi,suffix),x,y,w,44,20)
             field.valueChanged.connect(lambda v:self.update_value(key,v))
             self.limits[key]=field
-        limit("priority",1002,17,136)
+        limit("priority",976,17,162)
         self.divider(panel,25,81,1113)
         for i,(title,y) in enumerate((("触发条件",133),("处理方式",346),("恢复条件",476))):
             marker=self.title(panel,str(i+1),43,y,38,38,21,True)

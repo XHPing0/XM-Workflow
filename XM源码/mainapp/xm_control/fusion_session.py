@@ -41,6 +41,8 @@ class SessionBoard(Board):
             self.refresh()
         else:
             self.timer.stop()
+            # A parked page must not expose controls for an old session on re-entry.
+            self.session_data={}
 
     def shutdown(self):
         super().shutdown()

@@ -109,8 +109,11 @@ class DemoPage(Board):
         self.rerecord=False
         self.timer=QTimer(self,interval=450)
         self.timer.timeout.connect(self.poll)
-        self.back=self.action(self,"",shell.back,15,11,52,48,"left","plain",tip="返回",size=28)
-        self.title(self,"操作示范",84,10,140,52,26)
+        if key or shell.tab()!=1:
+            self.back=self.action(self,"",shell.back,15,11,52,48,"left","plain",tip="返回",size=28)
+            self.title(self,"操作示范",84,10,140,52,26)
+        else:
+            self.breadcrumb("操作示范","mic")
         self.divider(self,226,23,1,26)
         self.name_label=self.title(self,"",254,12,390,49,21,False,MUTED)
         self.local=self.action(self,"仅本地",self.history,659,13,155,45,"lock","plain",18,tint=MUTED,tip="查看本地历史")

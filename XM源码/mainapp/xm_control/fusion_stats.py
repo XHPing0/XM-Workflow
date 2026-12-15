@@ -135,7 +135,7 @@ class Stats(SessionBoard):
         super().__init__(shell,sid,interval=1050)
         self.payload=None
         self.frozen=False
-        self.breadcrumb("运行性能","activity")
+        self.breadcrumb("性能分析","chart-no-axes-combined")
         self.ranges=self.area(Segments(self,["近 10 秒","近 60 秒","本次运行"],1),873,22,382,47)
         self.ranges.changed.connect(self.change)
         self.divider(self,1271,32,1,28)

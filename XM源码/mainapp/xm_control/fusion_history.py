@@ -108,10 +108,14 @@ class HistoryPage(Board):
         self.export_job=Job(self)
         self.delay=QTimer(self,singleShot=True,interval=210)
         self.delay.timeout.connect(self.search)
-        self.action(self,"识别测试" if receiver else "异常记录" if event else "运行中心",shell.back,20,10,181,53,"left","plain",23,size=28)
-        self.divider(self,219,24,1,27)
         self.receiver=receiver
-        self.title(self,"选择历史画面" if receiver else "本地历史",249,10,142,51,21,False)
+        if receiver or event or shell.tab()!=1 or shell.page_id() in ("demo","incidents"):
+            name="识别测试" if receiver else "异常记录" if event or shell.page_id()=="incidents" else "操作示范" if shell.page_id()=="demo" else "返回"
+            self.action(self,name,shell.back,20,10,181,53,"left","plain",21,size=25)
+            self.divider(self,219,24,1,27)
+            self.title(self,"选择历史画面" if receiver else "历史回放",249,10,142,51,21,False)
+        else:
+            self.breadcrumb("历史回放","history")
         self.usage=self.title(self,"",393,12,135,50,18,False)
         self.progress=self.area(QProgressBar(self),523,31,151,12)
         self.progress.setTextVisible(False)
@@ -147,12 +151,13 @@ class HistoryPage(Board):
         self.protect.toggled.connect(self.lock)
         self.trash=self.action(left,"",self.delete,536,710,56,51,"trash","plain",size=27,tip="删除选中录制")
         right=self.surface(635,78,1029,783)
-        self.title(right,"导出片段",32,12,238,55,27)
+        self.title(right,"画面预览" if receiver else "回放与选段",32,12,238,55,27)
         self.notice=self.title(right,"",250,17,590,46,18,False,MUTED)
         self.play=self.action(right,"",self.toggle,861,13,48,46,"play","plain",tip="预览选区")
         self.listen=self.action(right,"",self.toggle_sound,911,13,48,46,"volume","plain",tip="播放讲解")
         self.listen.setCheckable(True)
-        self.action(right,"",shell.back,961,13,46,46,"close","plain",tip="关闭本地历史")
+        if receiver or event:
+            self.action(right,"",shell.back,961,13,46,46,"close","plain",tip="返回")
         self.image=self.area(ImageView(right,"选择一条录制可预览画面"),43,84,940,359)
         self.image.clicked.connect(self.toggle)
         self.strip=self.area(Scale(right),24,460,979,133)
@@ -215,6 +220,8 @@ class HistoryPage(Board):
         if visible:
             self.reload()
         else:
+            self.resume_at=(self.key,self.transport.position,self.start.value,self.end.value,
+                            self.list.verticalScrollBar().value()) if self.key and self.transport.loaded is not None else None
             self.delay.stop()
             self.transport.pause()
             self.version+=1
@@ -399,8 +406,16 @@ class HistoryPage(Board):
             self.strip.span(a,b)
             self.strip.samples=strip
             self.strip.markers=markers
-            self.transport.bind(self.library,self.key,info,times,event["t_ms"] if event else (a+b)/2)
-            self.select_range(a,b,seek=False)
+            remembered=getattr(self,"resume_at",None)
+            self.resume_at=None
+            restore=remembered and remembered[0]==self.key and a<=remembered[2]<remembered[3]<=b
+            stamp=remembered[1] if restore else event["t_ms"] if event else (a+b)/2
+            self.transport.bind(self.library,self.key,info,times,stamp)
+            if restore:
+                self.select_range(remembered[2],remembered[3],seek=False)
+                self.list.verticalScrollBar().setValue(remembered[4])
+            else:
+                self.select_range(a,b,seek=False)
             self.enable(True)
             self.play.setEnabled(bool(times))
             self.export.setEnabled(b>a and not self.busy)

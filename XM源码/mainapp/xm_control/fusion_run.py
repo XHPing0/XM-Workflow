@@ -12,6 +12,7 @@ from PySide6.QtGui import QPainter, QPainterPath, QColor, QPen, QImage, QIcon, Q
 from PySide6.QtWidgets import (QWidget, QFrame, QLabel, QPushButton, QListWidget,
                                QMenu, QSlider)
 
+from .fusion_motion import Button
 from .fusion_style import font, icon, mcp_text, shadow, INK, ACCENT
 from .fusion_run_feed import Snapshot, load, decode, event_track, active_key
 from .fusion_run_timeline import Tracks, TRACKS
@@ -48,7 +49,7 @@ def label(parent, text="", right=False):
 
 
 def button(parent, text, callback, glyph="", tip="", style=CLEAR, tint=INK):
-    node = QPushButton(text, parent)
+    node = Button(text, parent)
     node.setAutoDefault(False)
     node.setCursor(Qt.PointingHandCursor)
     node.setStyleSheet(style)
@@ -62,9 +63,9 @@ def button(parent, text, callback, glyph="", tip="", style=CLEAR, tint=INK):
 
 def place(widget, x, y, w, h, px=18, bold=False, scale=1, symbol=24):
     widget.setGeometry(round(x), round(y), max(1,round(w)), max(1,round(h)))
-    widget.setFont(font(max(11,px*scale),bold))
+    widget.setFont(font(max(11,min(18 if px>=22 else 16,px*scale)),bold))
     if isinstance(widget,QPushButton):
-        widget.setIconSize(QSize(round(symbol*scale),round(symbol*scale)))
+        widget.setIconSize(QSize(min(22,round(symbol*scale)),min(22,round(symbol*scale))))
 
 
 def percent(value):
@@ -278,8 +279,7 @@ class FusionRun(QWidget):
         self.data, self.clip = {}, None
         self.pinned = self.follow_name = ""
         self.current_event = None
-        self.collapsed = False
-        self.expanded = True
+        self.collapsed=False
         self.available = False
         self.finished = False
         self.live = True
@@ -293,31 +293,10 @@ class FusionRun(QWidget):
         self.setObjectName("xmFusionRun")
         self.setAttribute(Qt.WA_StyledBackground)
         self.setStyleSheet("QWidget#xmFusionRun{background:#f5f6fa}")
-        self.sidebar = panel(self)
-        shadow(self.sidebar, 14, 3)
-        self.heading = label(self.sidebar,"运行中心")
-        self.collapse = button(self.sidebar,"",self.toggle,"chevrons-left","收起或展开导航")
-        self.expand = button(self,"",self.toggle,"panel-left-open","展开导航 (Ctrl+B)")
-        self.expand.setShortcut("Ctrl+B")
-        self.collapse.setShortcut("Ctrl+B")
-        self.nav = []
-        for name, glyph, callback in (
-                ("运行概览","layout-grid",self.sessions),("实时调试","bug",self.debug),
-                ("性能分析","chart-no-axes-combined",self.performance),
-                ("异常记录","triangle-alert",self.incidents),
-                ("历史回放","history",self.history),("操作示范","mic",self.demo),
-                ("全局触发器","zap",self.triggers),("运行监护","shield-check",self.watch),
-                ("软件设置","settings",lambda: navigate("settings"))):
-            b = button(self.sidebar,name,callback,glyph,name)
-            self.nav.append((b,name,glyph))
-        self.nav[0][0].setToolTip("切换会话、打开运行详情与画面录制设置")
-        self.config = button(self.sidebar,"运行配置",self.toggle_config,tip="展开或隐藏运行配置",
-                             style=NAV + "QPushButton{color:#657085}")
-        self.chevron = label(self.sidebar)
-        self.chevron.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.lines = [label(self.sidebar),label(self.sidebar)]
-        for line in self.lines:
-            line.setStyleSheet("background:#e3e5ef")
+        from .fusion_run_rail import RunRail
+        self.sidebar=RunRail(self,getattr(getattr(controls,"window",None),"fusion",None))
+        self.collapse=self.expand=self.sidebar.fold
+        self.nav=[(b,b.name,b.glyph) for b in self.sidebar.buttons]
         self.preview = Preview(self)
         self.info = Inspector(self)
         shadow(self.info, 14, 3)
@@ -366,12 +345,7 @@ class FusionRun(QWidget):
         self.apply(Snapshot({}))
 
     def toggle(self):
-        self.collapsed = not self.collapsed
-        self.layout_items()
-
-    def toggle_config(self):
-        self.expanded = not self.expanded
-        self.layout_items()
+        self.sidebar.toggle()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -379,42 +353,20 @@ class FusionRun(QWidget):
 
     def layout_items(self):
         w,h = self.width(),self.height()
-        s = max(.64,min(1.15,w/1672,h/875))
-        condensed = w<980
-        sw = (72 if condensed else 248)*s
-        th = 356/875*h
-        main = 11*s if self.collapsed else sw+22*s
-        self.sidebar.setVisible(not self.collapsed)
-        self.expand.setVisible(self.collapsed)
-        self.expand.raise_()
-        ww = w-main-11*s
-        right = min((452 if self.collapsed else 430)*s,ww*.37)
-        ph = h-th-87*s
-        self.sidebar.setGeometry(round(10*s),round(15*s),round(sw),round(h-28*s))
-        sh = self.sidebar.height()
-        self.heading.setVisible(not condensed)
-        place(self.heading,28*s,13*s,158*s,46*s,24,True,s)
-        self.collapse.setIcon(icon("chevrons-right" if condensed else "chevrons-left"))
-        place(self.collapse,(sw-43*s)/2 if condensed else sw-58*s,12*s,43*s,48*s,18,False,s,26)
-        nh = max(24,min(55*s,(sh-147*s)/9.85))
-        for i,(b,name,glyph) in enumerate(self.nav):
-            b.setText("" if condensed else "    "+name)
-            b.setIcon(icon(glyph,ACCENT if i==0 else INK))
-            b.setStyleSheet((ACTIVE if not i else NAV) +
-                            ("QPushButton{text-align:center;padding-left:0}" if condensed else ""))
-            hidden = 6<=i<8 and not self.expanded and not condensed
-            b.setVisible(not hidden)
-            by = sh-60*s if i==8 else 79*s+(i+(1.65 if i>=6 else 0))*nh
-            place(b,10*s if condensed else 16*s,by,sw-(20 if condensed else 32)*s,nh-1,
-                  20,False,s,27)
-        y = 79*s+6.5*nh
-        self.lines[0].setGeometry(round(15*s),round(y),round(sw-30*s),1)
-        self.lines[1].setGeometry(round(15*s),round(sh-61*s),round(sw-30*s),1)
-        self.config.setVisible(not condensed)
-        self.chevron.setVisible(not condensed)
-        place(self.config,14*s,y+8*s,sw-28*s,nh,18,False,s)
-        self.chevron.setPixmap(icon("chevron-down" if self.expanded else "chevron-right").pixmap(round(20*s)))
-        place(self.chevron,sw-41*s,y+8*s,24*s,nh,18,False,s)
+        attached=self.sidebar.parentWidget() is not self
+        gap=0
+        if not attached:
+            self.sidebar.compact(w<1120)
+            sw=round(52+148*self.sidebar.tween.value)
+            self.sidebar.setGeometry(12,12,sw,h-24)
+            self.sidebar.raise_()
+            gap=12+(52 if self.sidebar.narrow else sw)
+        s=max(.60,min(1.06,(w-gap)/1450,h/875))
+        th=356/875*h
+        main=gap+12
+        ww=w-main-12
+        right=min(430*s,ww*.37)
+        ph=h-th-87*s
         self.preview.setGeometry(round(main),round(17*s),round(ww-right-16*s),round(ph))
         self.preview.layout_items(s)
         self.info.setGeometry(round(main+ww-right),round(16*s),round(right),round(ph+1*s))
@@ -441,9 +393,7 @@ class FusionRun(QWidget):
         self.dividers[-1].setGeometry(round(main+125*s),round(fy+8*s),1,round(22*s))
         place(self.dot,main+16*s,fy+14*s,13*s,13*s,18,False,s)
         place(self.drops,main+154*s,fy,116*s,39*s,18,False,s)
-        extra = 52*s if self.collapsed else 0
-        place(self.expand,main+258*s,fy,48*s,39*s,18,False,s)
-        place(self.message,main+270*s+extra,fy,ww-452*s-extra,39*s,16,False,s)
+        place(self.message,main+270*s,fy,ww-452*s,39*s,16,False,s)
         place(self.mcp,w-163*s,fy,151*s,39*s,18,False,s,16)
 
     def notify(self, text):
@@ -457,13 +407,15 @@ class FusionRun(QWidget):
             origin = shell.bar.filename if shell else self.preview.badge
         menu = shell.menu(origin) if shell else QMenu(self)
         def choose(sid):
-            if not shell or shell.switch(1):
+            if shell:
+                shell.choose_session(sid)
+            else:
                 self.pin(sid)
         menu.addAction("跟随当前工作流",lambda:choose(""))
         recording = self.controls.recordings.active
         if recording and not recording.session.plan:
             menu.addAction("本地示范",partial(choose,recording.session.session_id))
-        menu.addAction("实时调试与单步控制",self.debug)
+        menu.addAction("实时调试与单步控制",lambda:shell.visit("debug") if shell else self.debug())
         menu.addAction("会话详情与进度", self.native_detail)
         menu.addAction("画面录制设置",self.settings)
         if self.controls.overview.available():
@@ -473,7 +425,7 @@ class FusionRun(QWidget):
             a = menu.addAction(f"{r['name']} · {sid[:8]} · {STATES.get(r['state'],r['state'])}",
                                partial(choose,sid))
             a.setCheckable(True)
-            a.setChecked(sid==self.data.get("session_id"))
+            a.setChecked(sid==(shell.run_sid() if shell else self.data.get("session_id")))
         if shell:
             shell.popup(menu)
         else:
