@@ -52,10 +52,10 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:599",
-    "XM源码/mainapp/script_engine/models.py:79",
-    "XM源码/mainapp/script_engine/services/recognition.py:1651",
-    "XM源码/mainapp/script_engine/services/recognition.py:2087",
+    "XM源码/mainapp/ui.py:607",
+    "XM源码/mainapp/script_engine/models.py:80",
+    "XM源码/mainapp/script_engine/services/recognition.py:1646",
+    "XM源码/mainapp/script_engine/services/recognition.py:2082",
     "XM源码/mainapp/zujian/change_recognition.py:1048"
   ],
   "status": "已验证",
@@ -116,7 +116,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1657",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1652",
             "fallback": "变化侦测"
           }
         ]
@@ -145,15 +145,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1668",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1663",
             "fallback": "图片"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1830",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1825",
             "fallback": "图片"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2098",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2093",
             "fallback": "图片"
           }
         ]
@@ -197,15 +197,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1672",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1667",
             "fallback": "前台模式"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1835",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1830",
             "fallback": "前台模式"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2101",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2096",
             "fallback": "前台模式"
           }
         ]
@@ -235,23 +235,23 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1727",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1722",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1715",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1710",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1871",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1866",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1883",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1878",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2138",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2133",
             "fallback": ""
           }
         ]
@@ -297,15 +297,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1692",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1687",
             "fallback": 200
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1848",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1843",
             "fallback": 200
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2118",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2113",
             "fallback": 200
           }
         ]
@@ -337,15 +337,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1696",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1691",
             "fallback": 3
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1852",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1847",
             "fallback": 3
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2122",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2117",
             "fallback": 3
           }
         ],
@@ -376,15 +376,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1700",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1695",
             "fallback": "无限"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1856",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1851",
             "fallback": "无限"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2126",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2121",
             "fallback": "无限"
           }
         ]
@@ -413,15 +413,15 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1702",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1697",
             "fallback": 0
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1858",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1853",
             "fallback": 0
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2128",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2123",
             "fallback": 0
           }
         ],
@@ -452,7 +452,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1676"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1671"
           }
         ]
       },
@@ -573,10 +573,10 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1665"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1660"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1684",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1679",
             "fallback": "新状态"
           }
         ]
@@ -616,13 +616,13 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1677"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1672"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1840"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1835"
           },
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2111"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2106"
           }
         ]
       },
@@ -740,7 +740,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2104",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2099",
             "fallback": "向右"
           }
         ]
@@ -775,7 +775,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:2108",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2103",
             "fallback": 4
           }
         ],

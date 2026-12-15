@@ -1,6 +1,6 @@
 import unittest
 
-from xm_mcp.knowledge import scenario
+from xm_mcp.knowledge import scenario, catalog
 from xm_mcp.parameters import check_parameters
 
 
@@ -14,7 +14,7 @@ def chain(*cards):
 
 class ParametersTest(unittest.TestCase):
     def test_examples(self):
-        for i in range(1, 15):
+        for i in range(1, len(catalog()["scenarios"])+1):
             with self.subTest(i=i):
                 self.assertEqual(check_parameters(scenario(str(i))["graph"]), ([], []))
 

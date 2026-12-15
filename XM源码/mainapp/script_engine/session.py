@@ -79,6 +79,8 @@ class ScriptSession:
         self.session_id = uuid.uuid4().hex
         self.clock = telemetry.RunClock()
         self.framehub = FrameHub(self.clock.start)
+        self.scene_cooldowns = {}
+        self.current_scene = {}
         self._workers = max(1, int(workers))
         self._lock = threading.RLock()
         self._state = SessionState.IDLE

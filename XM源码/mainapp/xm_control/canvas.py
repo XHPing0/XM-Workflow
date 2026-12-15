@@ -209,7 +209,10 @@ class Canvas:
                 raise ValueError("原文件已在外部变化，请先在 XM 中核对或另存。")
             # GraphScene serializes only native fields. Do not silently discard
             # extension metadata that was never represented on the visible canvas.
-            if (doc.graph.keys() - graph.keys() or doc.graph.get("settings", {}) != graph.get("settings", {})
+            from mainapp.script_engine.project import EDITABLE
+            def extra_settings(data):
+                return {k:v for k,v in data.get("settings",{}).items() if k not in EDITABLE}
+            if (doc.graph.keys() - graph.keys() or extra_settings(doc.graph)!=extra_settings(graph)
                     or any(n.keys() - {"id", "type", "x", "y", "params", "workflow", "card_id",
                                        "display_name", "annotation"} for n in doc.graph["nodes"])
                     or any(e.keys() - {"from", "to", "params"} for e in doc.graph["edges"])):

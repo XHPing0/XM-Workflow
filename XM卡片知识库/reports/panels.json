@@ -1,4 +1,64 @@
 {
+  "场景": {
+    "defaults": {
+      "candidates": [
+        {
+          "branch_id": "b_net",
+          "scene_id": "network",
+          "enabled": true,
+          "priority": 0,
+          "confirm_frames": 1,
+          "hold_ms": 0
+        }
+      ],
+      "poll_ms": 200,
+      "timeout_ms": 15000,
+      "cooldown_ms": 0,
+      "tie_breaker": "list_order",
+      "on_no_match": "wait",
+      "识别模式": "前台模式"
+    },
+    "inputs": [
+      "入口",
+      "循环"
+    ],
+    "outputs": [
+      "未知画面",
+      "超时",
+      "采集失败"
+    ],
+    "checks": [
+      {
+        "name": "默认写回与重载",
+        "ok": true
+      },
+      {
+        "name": "on_no_match",
+        "ok": true,
+        "changes": {
+          "on_no_match": "unknown"
+        }
+      },
+      {
+        "name": "poll_ms",
+        "ok": true,
+        "changes": {
+          "poll_ms": 240
+        }
+      },
+      {
+        "name": "cooldown_ms",
+        "ok": true,
+        "changes": {
+          "cooldown_ms": 500
+        }
+      }
+    ],
+    "enums": {},
+    "limitations": [
+      "面板使用合成候选，不读取个人场景库，不取帧。另用样例 15 测试冲突和重排。"
+    ]
+  },
   "稳定": {
     "defaults": {
       "mode": "change_then_stable",

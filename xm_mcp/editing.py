@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import Field
 
-from .workflow import Edge, Graph, Input, Node, fresh_id, initialize_nodes, validate_graph
+from .workflow import Edge, Graph, Input, Node, Scene, fresh_id, initialize_nodes, validate_graph
 from .whitebox import inspect_graph
 from mainapp.xm_control.documents import Document, fingerprint
 
@@ -24,7 +24,14 @@ class NodeEdit(Input):
     y: float | None = None
 
 
+class SceneChange(Input):
+    scene_id: str
+    expected_revision: int = Field(ge=0,description="新增传 0，替换或删除传当前场景版本。")
+    value: Scene | None = Field(description="替换时版本加一，显式传 null 表示删除。")
+
+
 class Patch(Input):
+    scene_changes: list[SceneChange] = Field(default_factory=list,max_length=512)
     update_nodes: list[NodeEdit] = Field(default_factory=list)
     add_nodes: list[Node] = Field(default_factory=list)
     remove_nodes: list[int] = Field(default_factory=list, description="同时移除关联连线和编组中的对应引用。")
@@ -63,6 +70,7 @@ def check_existing(name: str, graph: dict, *, relayout=False) -> list[str]:
         "nodes": [{k: v for k, v in node.items() if k in Node.model_fields} for node in graph["nodes"]],
         "edges": [{k: v for k, v in edge.items() if k in ("from", "to", "params")} for edge in graph["edges"]],
     }).model_dump(by_alias=True)
+    core["settings"] = deepcopy(graph.get("settings",{}))
     _check_groups(graph)
     if relayout:
         if graph.get("groups"):
@@ -128,6 +136,28 @@ def _apply_node(node, edit: NodeEdit, ids):
 
 def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]:
     graph = deepcopy(source)
+    if patch.scene_changes:
+        from mainapp.script_engine import scenes
+        from mainapp.script_engine.project import check_versions, workflow_id
+        current = source.get("settings",{})
+        items = scenes.definitions(current)
+        seen = set()
+        for change in patch.scene_changes:
+            key = change.scene_id
+            if key in seen or change.expected_revision!=items.get(key,{}).get("revision",0):
+                raise ValueError(f"REVISION_CONFLICT 场景 {key} 重复或版本已变化")
+            seen.add(key)
+            if change.value is None:
+                if key not in items:
+                    raise ValueError(f"未找到场景 {key}")
+                del items[key]
+            else:
+                if change.value.scene_id!=key:
+                    raise ValueError("请保持 scene_id 不变，复制时使用新 ID")
+                items[key] = change.value.model_dump(exclude_none=True,exclude_unset=True)
+        graph.setdefault("settings",{})["scenes"] = list(items.values())
+        graph["settings"].setdefault("workflow_id",workflow_id(name,source))
+        check_versions(current,graph["settings"])
     nodes, edges = graph["nodes"], graph["edges"]
     by_id = {n["id"]: n for n in nodes}
     if len(nodes) != len(by_id):
@@ -156,6 +186,12 @@ def apply_patch(name: str, source: dict, patch: Patch) -> tuple[dict, list[str]]
         node = by_id[edit.id]
         previous = node["params"].get("成员ID", [])
         _apply_node(node, edit, ids)
+        if node["type"] == "场景":
+            from mainapp.script_engine.scenes import ports
+            remaining = set(ports(node["params"]))
+            lost = [edge_key(e) for e in edges if e["from"]["node"]==edit.id and e["from"]["port"] not in remaining]
+            if lost:
+                raise ValueError(f"节点 {edit.id} 移除场景分支会断开连线 {lost}，请先用 remove_edges 明确移除")
         current = node["params"].get("成员ID", [])
         if previous and previous != current:
             for edge in edges:
@@ -198,6 +234,16 @@ def difference(before: dict, after: dict) -> dict:
     old = {n["id"]: n for n in before["nodes"]}
     new = {n["id"]: n for n in after["nodes"]}
     a, b = (Counter(fingerprint(e) for e in graph["edges"]) for graph in (before, after))
-    return {"added": sorted(new.keys() - old.keys()), "removed": sorted(old.keys() - new.keys()),
+    delta = {}
+    if before.get("settings",{}).get("scenes",[]) != after.get("settings",{}).get("scenes",[]):
+        from .workflow import library
+        from mainapp.script_engine.project import changes, Project, workflow_id
+        keys = changes(before.get("settings",{}),after.get("settings",{}))
+        project = Project(library())
+        refs = project.refs()
+        owner = workflow_id(str(next(iter(old.values()),{}).get("workflow","")),before)
+        delta.update(scenes=keys, affected={key:refs.get((owner,key),[]) for key in keys},
+                     unreadable=project.failed)
+    return {**delta, "added": sorted(new.keys() - old.keys()), "removed": sorted(old.keys() - new.keys()),
             "updated": sorted(i for i in old.keys() & new.keys() if fingerprint(old[i]) != fingerprint(new[i])),
             "added_edges": sum((b - a).values()), "removed_edges": sum((a - b).values())}

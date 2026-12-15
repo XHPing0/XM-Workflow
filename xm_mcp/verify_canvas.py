@@ -31,7 +31,7 @@ def verify(tmp):
         script_on_disk, script_dirty, _script_signatures = set(), set(), {}
 
     store = TestLibrary()
-    for i in range(1, 15):
+    for i in range(1, len(catalog()["scenarios"])+1):
         sample = scenario(str(i))
         name, raw = sample["title"], sample["graph"]
         if i == 3:
@@ -62,7 +62,7 @@ def verify(tmp):
         except ValueError:
             continue
         raise AssertionError(f"未识别反例 {kind}")
-    print("13 个反例均已拦截")
+    print(len(catalog()["cards"]),"个反例均已拦截")
     assert app.platformName() == "offscreen"
 
 

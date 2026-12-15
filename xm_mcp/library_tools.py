@@ -49,6 +49,7 @@ def xm_update_workflow(name: str, revision: str, patch: Patch, apply: bool = Fal
     """按读取的 revision 修改已有工作流。默认仅预览，apply=true 备份并写回。不会运行。
 
     示例 {"update_nodes":[{"id":2,"params":{"时长":500},"annotation":"等半秒"}]}。
+    scene_changes 按 scene_id、expected_revision 和 value 原子更新公共场景，预览 changes.affected。
     端口改动用 remove_edges 和 add_edges。未提及字段保持原样，未指定位置的新节点排在右侧。
     """
     doc = documents.read(workflow.library(), name, revision)

@@ -97,6 +97,12 @@ def card(name: str) -> dict[str, Any]:
         data = _read(meta["file"])
         ports = data["ports"]
         data["ports"] = {"common": ports["common"], "dynamic": ports["dynamic"]}
+        if kind=="场景":
+            data["scene_definition"] = {"settings.scenes":scenario("15")["graph"]["settings"]["scenes"],
+                    "candidate_fields":["scene_id","source_id","revision","branch_id","priority","enabled",
+                                        "confirm_frames","hold_ms","label"],
+                    "branches":"场景·<branch_id>，本图省略 source_id。使用 xm_list_scenes 查公共定义。",
+                    "combine":"recognizers 支持颜色、图片、OCR、YOLO。operator 支持 all、any、at_least，可逐项 negate。"}
         if kind in ("键盘", "鼠标"):
             data["ports"]["post_wait"] = {"outputs": ["出口", "超时", "采集失败"]}
         data["scenarios"] = [Path(file).stem for file in data["scenarios"]]

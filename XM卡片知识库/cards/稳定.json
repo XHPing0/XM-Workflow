@@ -61,8 +61,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:603",
-    "XM源码/mainapp/script_engine/models.py:83",
+    "XM源码/mainapp/ui.py:611",
+    "XM源码/mainapp/script_engine/models.py:84",
     "XM源码/mainapp/script_engine/stability.py:47",
     "XM源码/mainapp/script_engine/executors/stability.py:104"
   ],

@@ -157,6 +157,9 @@ class Vision:
         return {"job_id": key}
 
     def _prepare(self, operation, target_id, *, cancel, **args):
+        if operation == "scene":
+            from .scene_probe import test_once
+            return partial(test_once,self.root,self.frames.get(args["frame_id"]),args["candidates"],cancel,self.probe), False
         if operation == "capture":
             previous = self.frames.get(args["frame_id"]) if args.get("frame_id") is not None else None
             return partial(_capture, self.hub, self.targets.item, self.targets.size, self.targets.dpi,

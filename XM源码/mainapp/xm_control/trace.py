@@ -16,6 +16,7 @@ _FIELDS = frozenset("""
     direction dx dy displacement_px confirmed score threshold age_ms cache_hit inference_hit
     source generation width height dpi coord_space dip_to_px operator hits progress reason
     effective negated output_port held_ms ocr_length first_frame_id change_ratio changed mode
+    scene_id branch_id revision priority retry_count
 """.split())
 
 
@@ -32,6 +33,13 @@ def _safe_fields(raw):
 
 def _details(raw):
     fields = _safe_fields(raw)
+    if "scene_id" in fields:
+        for key,size in (("point",2),("box",4)):
+            value = raw.get(key)
+            if isinstance(value,(tuple,list)) and len(value)==size and all(type(v) is int for v in value):
+                fields[key] = list(value)
+    if isinstance(raw.get("candidates"),(tuple,list)):
+        fields["candidates"] = [_safe_fields(c) for c in raw["candidates"][:32] if isinstance(c,Mapping)]
     members = raw.get("members")
     if isinstance(members, (list, tuple)):
         fields["members"] = [{**_safe_fields(m), **_safe_fields(m.get("details", {}))}

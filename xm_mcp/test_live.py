@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from xm_mcp.test_stdio import ROOT, library_session
 from xm_mcp.test_editing import delay_graph
-from xm_mcp.knowledge import scenario
+from xm_mcp.knowledge import scenario, catalog
 from xm_mcp import workflow
 from xm_mcp.editing import apply_patch, Patch
 from mainapp.xm_control import channel, documents
@@ -61,7 +61,7 @@ async def flag(folder, name):
 class LiveTests(unittest.IsolatedAsyncioTestCase):
     def test_native_scenes(self):
         with window() as (_, root), patch.object(workflow, "library", return_value=root):
-            for i in range(1, 15):
+            for i in range(1, len(catalog()["scenarios"])+1):
                 sample = scenario(str(i))
                 name, spec = sample["title"], sample["graph"]
                 if i == 3:

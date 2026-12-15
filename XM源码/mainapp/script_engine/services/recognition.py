@@ -242,21 +242,16 @@ def _yolo_match_region(params: Mapping[str, Any], env, region_img) -> dict:
     except Exception:
         conf = 0.25
     class_ids = None
-    try:
-        raw_classes = params.get(_afd('l5VRbpWqA79FCDyxfojt/Q=='), [])
-        if isinstance(raw_classes, (list, tuple)) and raw_classes:
-            names = {str(c) for c in raw_classes}
-            ids = [i for i, n in enumerate(net.class_names) if str(n) in names]
-            if not ids:
-                # 勾的类一个都不在模型里 -> **明确报错, 不是"全部类"**。
-                # 退成全部类的话, 用户勾了"敌人"却因为屏幕上有个"宝箱"而判命中,
-                # 而卡片上完全看不出哪里不对。
-                return {'error': 'yolo_class_not_in_model: %s (模型里的类: %s)'
-                                 % (", ".join(sorted(names)),
-                                    ", ".join(str(n) for n in net.class_names) or _afd('cw=='))}
-            class_ids = ids
-    except Exception:
-        class_ids = None
+    raw_classes = params.get("YOLO目标类别", [])
+    if raw_classes:
+        if not isinstance(raw_classes,(list,tuple)) or any(not isinstance(n,str) or not n.strip() for n in raw_classes):
+            return {"error":"yolo_invalid_class_filter"}
+        names = set(raw_classes)
+        available = [str(n) for n in (getattr(net,"class_names",None) or [])]
+        class_ids = [i for i,name in enumerate(available) if name in names]
+        if not class_ids:
+            return {"error":"yolo_class_not_in_model: %s (模型里的类: %s)" %
+                    (", ".join(sorted(names)), ", ".join(available) or "未提供类别名称")}
     stat = os.stat(onnx)
     version = (os.path.normcase(onnx), stat.st_mtime_ns, stat.st_size, id(net))
     dets = shared.inference(version, region_img, "yolo-bgr", (conf, 0.45, tuple(class_ids or ())),

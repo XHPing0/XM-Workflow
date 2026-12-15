@@ -630,5 +630,54 @@
       "reason": "ignore 覆盖全部区域。",
       "interpretation": "编译器拒绝。"
     }
+  },
+  "场景": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "a5338901471d1c79268ea9043c21e4458a62cd0d661ba771c1cac566c402d01d",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "场景"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "9331b7a84de7f1bd3800c2ccdc9f56ec672a423572644426cfce520c5a6345a6",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "场景"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_scene",
+          "message": "节点 2 的场景配置无效，candidates 需要 1 至 32 个候选",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "3b9ce6825d062149f32446263e04b21c28cf4577a92334889953872f3b33f590",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "场景"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "至少启用一个候选。",
+      "interpretation": "编译器拒绝。"
+    }
   }
 }

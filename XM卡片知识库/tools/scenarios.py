@@ -158,6 +158,17 @@ def catalog():
         [case('三次确认',{'2':[0,0,0,.3,.1,.01,.01,.01]},['按键 A']),
          case('一直不变',{'2':[0,0,0,0]},['按键 B'])], ['stability.py:1','executors/stability.py:1'],
         positions={4:(760,300)})
+    add('网络提示优先', '同帧出现网络提示和奖励时，等待两次确认，只走网络分支。提示消失且奖励仍在时才走奖励。',
+        [('场景',dict(candidates=[dict(branch_id='b_net',scene_id='network',priority=100,confirm_frames=2),
+                               dict(branch_id='b_reward',scene_id='reward',priority=80)])),key('A'),key('B')],
+        [edge(2,'场景·b_net',3),edge(2,'场景·b_reward',4)],
+        [case('弹窗持续',{'2':[dict(b_net=True,b_reward=True)]*2},['按键 A']),
+         case('弹窗消失',{'2':[dict(b_net=True,b_reward=True),dict(b_net=False,b_reward=True)]},['按键 B'])],
+        ['scenes.py:1','executors/scenes.py:1'],positions={4:(760,300)})
+    examples[-1][0]['graph']['settings']['scenes'] = [
+        dict(scene_id=sid,name=name,revision=1,assets=[],target_profile={},
+             recognizers=[dict(type='颜色',params=dict(坐标=point,颜色=tint))])
+        for sid,name,point,tint in (('network','断线提示','125,100','#E99836'),('reward','领取奖励','180,140','#12AB34'))]
     return examples
 
 
@@ -173,6 +184,13 @@ class SimulatedServices:
         self.calls = Counter()
         self.actions = []
         self.lock = Lock()
+        self.scene_results,self.scene_now,self.scene_until = [],{},{}
+
+    def scene_samples(self,node_id,interval):
+        for i,hits in enumerate(self.inputs[node_id]):
+            self.calls[node_id]+=1
+            self.scene_now[node_id] = i*interval
+            yield dict(frame=i+1,time=i*interval,scenes=hits,valid=True,stream='fixture',paused=False)
 
     def stability_samples(self,node_id,params):
         from mainapp.script_engine.stability import Sample

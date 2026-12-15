@@ -82,7 +82,7 @@ def ports():
     for specs in (ui, engine):
         for spec in specs.values():
             spec.pop("source", None)
-    if ui.keys() != engine.keys() or len(ui) != 14:
+    if ui.keys() != engine.keys() or len(ui) != 15:
         raise ValueError("卡片清单已改变，请复核端口表和容器规则")
     # 当前扩展会同时更新两个注册表。要求两份赋值都在，再覆盖原始声明。
     for token in ["inputs=('入口', '参数')", "ui.NODE_SPECS['延迟'].inputs = ['入口', '参数']"]:
@@ -96,7 +96,7 @@ def ports():
         usable = {side: [port for port in ui[name][side] if port in engine[name][side]]
                   for side in ["inputs", "outputs"]}
         matrix[name] = dict(ui=ui[name], engine=engine[name], common=usable,
-                            dynamic=name in ["组合", "顺序"])
+                            dynamic=name in ["组合", "顺序", "场景"])
     return document(
         "端口名称与双端声明",
         "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
@@ -106,23 +106,27 @@ def ports():
         [
             section("按方向选择端口",
                     "启停从「启动」发出流程信号。普通步骤由「入口」接收，动作完成后由「出口」继续。",
-                    "稳定卡成功走出口，超时走超时，窗口不可用走采集失败。鼠标和键盘启用 post_wait 后同样增加超时与采集失败。",
+                    "场景按候选的 branch_id 生成「场景·编号」，并有未知画面、超时、采集失败三个固定出口。改名或重排不改变连线。",
+                    "稳定卡成功走出口，超时走超时，窗口不可用走采集失败。鼠标和键盘启用 post_wait 后同样增加超时与采集失败出口。",
                     "识别卡命中走「正则」，未命中走「负则」。这里表示两条控制分支，与正则表达式语法无关。",
                     "「循环」是回边专用输入。只有声明了循环口的卡片才可作为循环头。",
                     "「参数」传递数据，「条件」触发按需判断，均须按方向和种类配对。"),
             section("读取端口表",
-                    "ui 与 engine 已叠加当前扩展。common 为两者交集。dynamic 为 true 时还要按 containers.json 计算实例端口。",
+                    "ui 与 engine 已叠加当前扩展。common 为共同的固定端口。dynamic 为 true 时还要按实例设置计算端口。",
                     "延迟原始输入只有入口，扩展增加参数。即使固定延迟也显示参数口，但参数延迟才消费中转时间结果。",
                     "「侦测」保存为「变化」，方向侦测可开启输出中心坐标，经参数线传给鼠标。"),
         ],
         status="已验证", cards=matrix,
-        kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环", "超时", "采集失败"],
+        kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环", "场景·<branch_id>", "未知画面", "超时", "采集失败"],
                "data": ["参数"], "condition": ["条件"]},
         conflicts=[])
 
 
-# 诊断码和级别从真实 make_issue 调用读取。原因和处理说明按代码维护。
 FIXES = {
+    "invalid_combination": ("组合设置无效", "核对成员数量、反向标志、阈值、确认帧和顺序窗口。"),
+    "invalid_stability": ("画面稳定等待配置无效", "核对有效范围、变化与稳定阈值、目标引用及后置参数。"),
+    "invalid_scene": ("候选或场景引用无效", "核对 settings.scenes、来源工作流、分支编号和使用的版本。"),
+    "invalid_settings": ("工作流设置类型错误", "settings 应为对象。"),
     "invalid_snapshot": ("工作流根值不是对象", "提交含 nodes 和 edges 的图对象，先拆开剪贴板外壳。"),
     "invalid_node_id": ("节点缺少有效 id", "在画布图中为每张卡分配唯一整数 id，并更新引用。"),
     "duplicate_node_id": ("节点 id 重复", "分配新 id，重定向相关边、编组和终止目标。"),
@@ -169,8 +173,14 @@ FIXES = {
 
 def diagnostics():
     result = {}
-    for path in (COMPILER, TIME):
-        for node in sorted((n for n in ast.walk(tree(path)) if isinstance(n, ast.Call)),
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        from extract import tree as current_tree
+    finally:
+        sys.path.pop(0)
+    for path in (ALT+"script_engine/compiler.py", TIME):
+        for node in sorted((n for n in ast.walk(current_tree(PROJECT/path)) if isinstance(n, ast.Call)),
                            key=lambda n: n.lineno):
             if not (isinstance(node.func, ast.Name) and node.func.id == "make_issue"
                     or isinstance(node.func, ast.Attribute) and node.func.attr == "make_issue"):
@@ -208,7 +218,8 @@ def connections():
                     "错误会引发 GraphCompileError。无错误时警告随执行计划返回。诊断表统计源代码声明的唯一代码，不能用零警告证明资源和现场坐标有效。"),
         ],
         allowed_targets={"启动": ["入口"], "出口": ["入口", "循环"], "正则": ["入口", "循环"],
-                         "负则": ["入口", "循环"], "参数": ["参数"], "条件": ["条件"]},
+                         "负则": ["入口", "循环"], "参数": ["参数"], "条件": ["条件"],
+                         **{name:["入口","循环"] for name in ("超时","采集失败","未知画面","场景·<branch_id>")}},
         edge_key=["from.node", "from.port", "to.node", "to.port"],
         diagnostic_counts=counts, diagnostics=issues)
 

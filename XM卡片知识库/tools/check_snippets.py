@@ -25,6 +25,12 @@ def context(kind, params, invalid):
         return fixture, 1
 
     card = kind, params
+    if kind=="场景":
+        fixture = graph(name, [card], [])
+        fixture["settings"]["scenes"] = [dict(scene_id=key,name=key,revision=1,
+            recognizers=[dict(type="颜色",params=dict(坐标="40,50",颜色="#12AB34"))])
+            for key in ("network","reward")]
+        return fixture,2
     producer = ocr('', 操作模式='提取文字', 参数传出=True, 传输结果文本=True)
     if kind == '中转':
         consumer = ('键盘', {'按键类型': '输入文本', '使用传入参数': True})

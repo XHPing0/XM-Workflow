@@ -106,7 +106,9 @@ def isolate(tmp):
     timer_overlay.TimerBuilderWindow.raise_ = inactive
     timer_overlay.TimerOverlayWindow.start = forbidden
     from mainapp.zujian.stability import StabilityDialog
+    from mainapp.zujian.scenes import SceneDialog
     classes = {
+        "场景": SceneDialog,
         "稳定": StabilityDialog,
         "启停": start_stop_module.StartStopModuleSettingsDialog,
         "中转": data_relay.DataRelaySettingsDialog,
@@ -143,6 +145,8 @@ class Sample:
 @contextmanager
 def sample_panel(cls, spec, params, bound=False):
     import shiboken6
+    if spec.name=="场景" and not params.get("candidates"):
+        params = {**params,"candidates":[dict(branch_id="b_net",scene_id="network")]}
     node = Sample(spec, params)
     if spec.name == "录制":
         dlg = cls()
@@ -225,6 +229,7 @@ OPTIONS = {
            ("字体粗细", "timer_weight_combo", {"action_type_combo": "构建计时器"})],
 }
 LIMITS = {
+    "场景": "面板使用合成候选，不读取个人场景库，不取帧。另用样例 15 测试冲突和重排。",
     "稳定": "保存重载设置和阈值。帧差与时间由虚拟样本单独验证。",
     "启停": "仅保存热键类别，未注册或监听实际热键。",
     "中转": "仅验证配置写回，不计算实际输入数据包。",
@@ -321,6 +326,9 @@ def probe_modes(spec, cls, result):
             bound = (attr == BACKEND.get(kind) and text == "后台模式") or text == "绑定窗口"
             check(f"{field}={value}", {**conditions, attr: value}, {field: value}, bound=bound)
 
+    if kind=="场景":
+        for key,value in (("on_no_match","unknown"),("poll_ms",240),("cooldown_ms",500)):
+            check(key, {}, {key:value},initial={key:value})
     if kind == "稳定":
         for mode in ("change_then_stable","stable","change"):
             check("mode="+mode, {}, {"mode":mode}, initial={"mode":mode})

@@ -30,8 +30,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:600",
-    "XM源码/mainapp/script_engine/models.py:80",
+    "XM源码/mainapp/ui.py:608",
+    "XM源码/mainapp/script_engine/models.py:81",
     "XM源码/mainapp/script_engine/services/input_actions.py:471",
     "XM源码/mainapp/zujian/keyboard_actions.py:1795"
   ],
@@ -179,7 +179,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:238",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:241",
             "fallback": false
           }
         ]
@@ -801,7 +801,8 @@
     "examples/11-顺序执行多个动作.json",
     "examples/12-循环等待与识别终止.json",
     "examples/13-条件线控制动作.json",
-    "examples/14-背包先变后稳.json"
+    "examples/14-背包先变后稳.json",
+    "examples/15-网络提示优先.json"
   ],
   "limitations": [
     "未发送按键或加载驱动。",

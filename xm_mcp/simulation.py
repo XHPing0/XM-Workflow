@@ -19,7 +19,15 @@ from mainapp.script_engine.values import ParameterPacket, PointValue, RectValue,
 from mainapp.xm_control.trace import Trace
 
 
+class SceneObservation(Input):
+    matched: bool | None
+    box: list[int] | None = Field(None,min_length=4,max_length=4)
+    point: list[int] | None = Field(None,min_length=2,max_length=2)
+    score: float | None = None
+
+
 class Observation(Input):
+    scenes: dict[str,bool | SceneObservation | None] | None = Field(None,description="按分支 ID 提供同帧场景结果，null 表示无法判定。")
     matched: bool | None = Field(None, description="图片、颜色或变化的最终判定。OCR 可只给 text。")
     text: str | None = Field(None, max_length=4096, description="模拟 OCR 返回的文字。")
     rect: list[int] | None = Field(None, min_length=4, max_length=4, description="图片命中框 [x,y,宽,高]。")
@@ -50,6 +58,25 @@ class SimulatedServices:
         self.evidence = deque(maxlen=200)
         self.combinations = deque(maxlen=200)
         self.stability_results = deque(maxlen=200)
+        self.scene_results = deque(maxlen=200)
+        self.scene_now,self.scene_until = {},{}
+
+    def scene_samples(self,node_id,interval):
+        series = self.samples.get(node_id,[])
+        start = self.calls[node_id]
+        if start >= len(series):
+            self.missing.add(node_id)
+        for idx in range(start,len(series)):
+            sample = series[idx]
+            if sample.scenes is None and sample.valid and not sample.paused:
+                self.missing.add(node_id)
+            self.calls[node_id] += 1
+            stamp = sample.t_ms if sample.t_ms is not None else idx*interval
+            self.scene_now[node_id] = stamp
+            yield {"frame":sample.frame_id if sample.frame_id is not None else idx+1,
+                   "time":stamp,"valid":sample.valid,"paused":sample.paused,"stream":sample.stream_id or "virtual",
+                   "scenes":{key:val.model_dump(exclude_none=True) if isinstance(val,SceneObservation) else val
+                             for key,val in (sample.scenes or {}).items()}}
 
     def stability_samples(self, node_id, params):
         from mainapp.script_engine.stability import Sample
@@ -221,7 +248,8 @@ class SimulatedServices:
 def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
     if not 100 <= timeout_ms <= 30000:
         raise ValueError("模拟时限应在 100 到 30000 毫秒之间。")
-    plan = compile_workflow(graph, name, "")
+    from .workflow import project_needed, library
+    plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
     service = SimulatedServices(samples)
     emitter, trace, finished = EventEmitter(), Trace(), Event()
     emitter.subscribe(trace.observe)
@@ -245,7 +273,7 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
                   actions=list(service.actions), action_count=service.action_count,
                   evidence=list(service.evidence), combinations=list(service.combinations),
-                  stability=list(service.stability_results))
+                  stability=list(service.stability_results),scenes=list(service.scene_results))
     return report
 
 
@@ -257,6 +285,7 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     布尔样本用完后重复末项。方向侦测输出坐标需连续传 point，可附 frame_id、t_ms，消失传 visible=false。
     组合成员每轮同步取样，支持 valid、stream_id 和虚拟时间。combinations 列出成员结果、确认进度与出口。
     稳定及后置等待按节点提供 frame_id、t_ms、change_ratio、target_visible，首帧为基线。查看 report.stability。
+    多场景请给同帧结果，例如 {"2":[{"t_ms":0,"scenes":{"b_net":true,"b_reward":true}}]}。看 report.scenes。
     图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)

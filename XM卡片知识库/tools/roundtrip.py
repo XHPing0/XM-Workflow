@@ -60,6 +60,7 @@ def check(ui, title, graph, filename):
     source.active_workflow_name = title
     source.deserialize(deepcopy(graph))
     saved = source.serialize()
+    ensure(saved.get('settings')==graph.get('settings'), f"{title} 工作流设置丢失")
     compare_nodes(graph['nodes'], saved['nodes'], False, notes)
     ensure(links(saved) == links(graph), f'{title} 保存后连线或边参数变化')
     ensure(not compile_workflow(saved, title, '').warnings, f'{title} 保存后编译告警')
@@ -85,6 +86,16 @@ def check(ui, title, graph, filename):
     if any(e.get('params', {}).get('循环设置', {}).get('终止', {}).get('节点') for e in graph['edges']):
         notes.append('循环终止节点已重映射到新的节点 ID。')
     ensure(not compile_workflow(after, target.active_workflow_name, '').warnings, f'{title} 粘贴后编译告警')
+    if graph["settings"].get("scenes"):
+        ensure(after["settings"]["scenes"]==graph["settings"]["scenes"], "跨图粘贴场景必须完整")
+        node = source.nodes[2]
+        node.params["candidates"].reverse()
+        source.workflow_settings["scenes"][0]["name"] = "重命名后"
+        node.build_ports()
+        source.deserialize(source.serialize())
+        ensure(links(source.serialize())==links(graph),"场景改名或排序导致连线变更")
+        ensure(node.params["candidates"][0]["branch_id"]=="b_reward","未重排场景")
+        notes.append("复制本图场景、重排候选及改名后核对内部连线。")
     return {'file': filename, 'title': title, 'ok': True, 'nodes': len(indices), 'edges': len(graph['edges']),
             'scene_reload': True, 'memory_clipboard': True, 'recompiled': True, 'notes': notes}
 

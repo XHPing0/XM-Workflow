@@ -87,6 +87,14 @@ profile('稳定','流程控制','等待画面稳定 等待变化 连续出现 �
  dict(region=[0,0,320,240]),dict(region=[0,0,640,360],ignore=[[540,0,100,50]],mode='change_then_stable',confirm_frames=3),
  dict(region=[0,0,80,60],ignore=[[0,0,80,60]]),'ignore 覆盖全部区域。',[('script_engine/stability','validate'),('script_engine/executors/stability','wait')])
 
+profile('场景','流程控制','多场景识别 场景库 优先级 候选 弹窗','同帧检查多个场景，只执行一个胜出分支。',
+ '按优先级降序、同级列表顺序选择。高层待确认时不点击下层，未命中可等待或走未知画面。只识别，不执行成员点击。',
+ '每行按稳定 branch_id 输出 场景·<branch_id>。另有未知画面、超时和采集失败。判定记录返回命中框与位置。',
+ '在 settings.scenes 保存 scene_id、name、revision、recognizers、target_profile 和 assets。引用其他已保存工作流时传 source_id。参见示例 15。',
+ dict(candidates=[dict(branch_id='b_net',scene_id='network')]),
+ dict(candidates=[dict(branch_id='b_net',scene_id='network',priority=100,confirm_frames=2),
+                  dict(branch_id='b_reward',scene_id='reward',priority=80)],poll_ms=200,timeout_ms=15000),
+ dict(candidates=[]),'至少启用一个候选。',[('script_engine/scenes','validate'),('script_engine/executors/scenes','select_scene')])
 
 def annotate(t,fields,probe):
     """Describe constraints that require context beyond the literal save/load sites."""
@@ -117,6 +125,15 @@ def annotate(t,fields,probe):
         put('绑定目标窗口',type='boolean',meaning='仅在目标窗口有效时与窗口信息一同保存。')
         put('目标窗口',type='object',role='环境提供',requiredWhen='绑定目标窗口=true',meaning='保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。')
         nested('目标窗口',dict(hwnd='integer',pid='integer',title='string',class_name='string',process_path='string',bound_at='string',多开='boolean'),ref(panel('window_target_store'),143))
+    if t=='场景':
+        put('candidates',type='array',meaning='最多 32 行。branch_id 唯一，scene_id 指向定义。可设 source_id、revision、priority、enabled、confirm_frames、hold_ms、label。')
+        need('candidates','所有模式')
+        put('识别模式',type='string',enum=[P,B])
+        put('tie_breaker',type='string',enum=['list_order'],meaning='优先级相同时按声明顺序。')
+        put('on_no_match',type='string',enum=['wait','unknown'],meaning='未命中时继续等待或走未知画面。')
+        number('poll_ms',10,60000,'ms')
+        number('timeout_ms',1,86400000,'ms')
+        number('cooldown_ms',0,86400000,'ms')
     if t=='稳定':
         put('mode',type='string',enum=['change_then_stable','stable','change','visible','gone_then_stable'])
         note('mode','先变化后稳定、仅稳定、等待变化、目标连续出现或先见目标再消失后稳定。')

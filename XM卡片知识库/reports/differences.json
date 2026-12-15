@@ -39,6 +39,13 @@
   ],
   "pending": [
     {
+      "card": "场景",
+      "status": "待验证",
+      "scope": [
+        "面板使用合成候选，不读取个人场景库，不取帧。另用样例 15 测试冲突和重排。"
+      ]
+    },
+    {
       "card": "稳定",
       "status": "待验证",
       "scope": [
@@ -161,7 +168,5 @@
       "detail": "未能解析一个位于类别不匹配错误信息中的文本常量。它不参与参数键、枚举或默认值定义。"
     }
   ],
-  "unresolvedLiterals": [
-    "XM源码/mainapp/script_engine/services/recognition.py:256"
-  ]
+  "unresolvedLiterals": []
 }

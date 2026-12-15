@@ -48,7 +48,7 @@ def card_page(c):
     if c.get('outputFields'):
         rows.append(' | '.join(k+' → `'+v['field']+'` ('+v['type']+')' for k,v in c['outputFields'].items()))
     if c.get('dynamicExamples'):
-        rows.append('容器端口按成员展开。下面是一组展开后的名称。'+block(c['dynamicExamples'][0]))
+        rows.append('以下是按实际参数展开的端口示例。'+block(c['dynamicExamples'][0]))
     for d in c['conflicts']:
         rows.append('> **'+d['feature']+'**　'+d['detail']+d['advice'])
     rows.extend(['## 参数速查','界面列取空白卡片写回值，模式切换值和设备样本另注。引擎列取源码读取时的缺省值，后续仍可能校验或转换。破折号表示未确定或不适用，不能当作空值。'])
@@ -97,7 +97,7 @@ def render():
     totals=read('reports/coverage.json')['counts']
     out=["# XM工作流编辑器 · 卡片知识库 " + m['afVersion'],'Windows 便携版 · 简体中文',
         f"收录 **{totals['cards']} 类卡片、{totals['fields']} 个顶层字段、{totals['rules']} 份通用规则和 {totals['scenarios']} 个合成场景**。共享字段按每种卡片分别计数，嵌套字段单列。",
-        '先看[场景手册](docs/场景.md)，按目标选例子。要核对参数可打开下方卡片，排查连线或编译问题请看[通用规则](docs/规则.md)和[编译诊断](docs/编译诊断.md)。',
+        '先看[场景手册](docs/场景手册.md)，按目标选例子。要核对参数可打开下方卡片，排查连线或编译问题请看[通用规则](docs/规则.md)和[编译诊断](docs/编译诊断.md)。',
         '## 卡片目录']
     index=['|界面名称|内部类型|用途|顶层字段|','|---|---|---|---:|']
     cards={k:read(v['file']) for k,v in m['cards'].items()}
@@ -159,7 +159,7 @@ def render():
             a,b=edge['from'],edge['to']
             edges.append('- '+names[a['node']]+' · '+a['port']+' → '+names[b['node']]+' · '+b['port'])
         pages+=['\n'.join(edges),'\n'.join('- '+x['case']+' → '+(' → '.join(x['actual_actions']) or '无动作') for x in d['validation']['cases'])]
-    write('docs/场景.md','\n\n'.join(pages)+'\n')
+    write('docs/场景手册.md','\n\n'.join(pages)+'\n')
 
 if __name__=='__main__':
     render()

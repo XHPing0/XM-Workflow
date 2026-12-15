@@ -1,0 +1,507 @@
+{
+  "type": "场景",
+  "label": "多场景识别",
+  "category": "流程控制",
+  "aliases": [
+    "多场景识别",
+    "场景库",
+    "优先级",
+    "候选",
+    "弹窗"
+  ],
+  "purpose": "同帧检查多个场景，只执行一个胜出分支。",
+  "behavior": "按优先级降序、同级列表顺序选择。高层待确认时不点击下层，未命中可等待或走未知画面。只识别，不执行成员点击。",
+  "transfer": "每行按稳定 branch_id 输出 场景·<branch_id>。另有未知画面、超时和采集失败。判定记录返回命中框与位置。",
+  "resources": "在 settings.scenes 保存 scene_id、name、revision、recognizers、target_profile 和 assets。引用其他已保存工作流时传 source_id。参见示例 15。",
+  "examples": {
+    "minimal": {
+      "candidates": [
+        {
+          "branch_id": "b_net",
+          "scene_id": "network"
+        }
+      ]
+    },
+    "typical": {
+      "candidates": [
+        {
+          "branch_id": "b_net",
+          "scene_id": "network",
+          "priority": 100,
+          "confirm_frames": 2
+        },
+        {
+          "branch_id": "b_reward",
+          "scene_id": "reward",
+          "priority": 80
+        }
+      ],
+      "poll_ms": 200,
+      "timeout_ms": 15000
+    },
+    "invalid": {
+      "params": {
+        "candidates": []
+      },
+      "reason": "至少启用一个候选。"
+    }
+  },
+  "sources": [
+    "XM源码/mainapp/ui.py:612",
+    "XM源码/mainapp/script_engine/models.py:85",
+    "XM源码/mainapp/script_engine/scenes.py:51",
+    "XM源码/mainapp/script_engine/executors/scenes.py:102"
+  ],
+  "status": "已验证",
+  "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
+  "ports": {
+    "ui": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "未知画面",
+        "超时",
+        "采集失败"
+      ]
+    },
+    "engine": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "未知画面",
+        "超时",
+        "采集失败"
+      ]
+    },
+    "common": {
+      "inputs": [
+        "入口",
+        "循环"
+      ],
+      "outputs": [
+        "未知画面",
+        "超时",
+        "采集失败"
+      ]
+    },
+    "dynamic": true
+  },
+  "fields": {
+    "candidates": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "array",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:207"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/scenes.py:102",
+            "fallback": []
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:46"
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:60"
+          }
+        ]
+      },
+      "uiDefault": [
+        {
+          "branch_id": "b_net",
+          "scene_id": "network",
+          "enabled": true,
+          "priority": 0,
+          "confirm_frames": 1,
+          "hold_ms": 0
+        }
+      ],
+      "meaning": "最多 32 行。branch_id 唯一，scene_id 指向定义。可设 source_id、revision、priority、enabled、confirm_frames、hold_ms、label。",
+      "requiredWhen": "所有模式"
+    },
+    "poll_ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:207"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:187",
+            "fallback": 200
+          }
+        ]
+      },
+      "uiDefault": 200,
+      "observedIn": "poll_ms",
+      "engineDefault": 200,
+      "uiRange": [
+        10,
+        60000
+      ],
+      "unit": "ms"
+    },
+    "timeout_ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:207"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:186",
+            "fallback": 15000
+          }
+        ]
+      },
+      "uiDefault": 15000,
+      "engineDefault": 15000,
+      "uiRange": [
+        1,
+        86400000
+      ],
+      "unit": "ms"
+    },
+    "cooldown_ms": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "integer",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:207"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/executors/scenes.py:117",
+            "fallback": 0
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/executors/scenes.py:68",
+            "fallback": 0
+          }
+        ]
+      },
+      "uiDefault": 0,
+      "observedIn": "cooldown_ms",
+      "engineDefault": 0,
+      "uiRange": [
+        0,
+        86400000
+      ],
+      "unit": "ms"
+    },
+    "tie_breaker": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:207"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:56",
+            "fallback": "list_order"
+          }
+        ]
+      },
+      "uiDefault": "list_order",
+      "engineDefault": "list_order",
+      "enum": [
+        "list_order"
+      ],
+      "meaning": "优先级相同时按声明顺序。"
+    },
+    "on_no_match": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:207"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/scenes.py:98"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:54",
+            "fallback": "wait"
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:259"
+          }
+        ]
+      },
+      "uiDefault": "wait",
+      "observedIn": "on_no_match",
+      "engineDefault": "wait",
+      "enum": [
+        "wait",
+        "unknown"
+      ],
+      "meaning": "未命中时继续等待或走未知画面。"
+    },
+    "识别模式": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "string",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/scenes.py:210"
+        ],
+        "uiRead": [
+          {
+            "source": "XM源码/mainapp/zujian/scenes.py:95",
+            "fallback": "前台模式"
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/scenes.py:58",
+            "fallback": "前台模式"
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/executors/scenes.py:18",
+            "fallback": "前台模式"
+          }
+        ]
+      },
+      "uiDefault": "前台模式",
+      "engineDefault": "前台模式",
+      "enum": [
+        "前台模式",
+        "后台模式"
+      ]
+    },
+    "绑定目标窗口": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/window_target_selector.py:308"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/zujian/window_target_store.py:313",
+            "fallback": false
+          },
+          {
+            "source": "XM源码/mainapp/script_engine/executors/scenes.py:16"
+          }
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "仅在目标窗口有效时与窗口信息一同保存。"
+    },
+    "目标窗口": {
+      "status": "仅源码确认",
+      "role": "环境提供",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/window_target_selector.py:309"
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/zujian/window_target_store.py:319"
+          }
+        ]
+      },
+      "requiredWhen": "绑定目标窗口=true",
+      "meaning": "保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。",
+      "children": {
+        "hwnd": "integer",
+        "pid": "integer",
+        "title": "string",
+        "class_name": "string",
+        "process_path": "string",
+        "bound_at": "string",
+        "多开": "boolean"
+      },
+      "nestedSource": "XM源码/mainapp/zujian/window_target_store.py:143"
+    },
+    "调试断点": {
+      "status": "仅源码确认",
+      "role": "编辑器",
+      "type": "boolean",
+      "evidence": {
+        "save": [
+          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+        ]
+      },
+      "engineDefault": false,
+      "meaning": "在编辑器启用断点后按卡片边界暂停。"
+    },
+    "循环设置": {
+      "status": "仅源码确认",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/loop_settings_dialog.py:97"
+        ]
+      },
+      "when": "回环目标卡，检查回边自身是否保存循环设置",
+      "meaning": "见 rules/loops.json。终止引用使用节点 ID。",
+      "children": {
+        "方式": {
+          "type": "string",
+          "enum": [
+            "次数",
+            "时长"
+          ],
+          "default": "次数"
+        },
+        "值": {
+          "type": "integer",
+          "rangeByMode": {
+            "次数": [
+              1,
+              999999
+            ],
+            "时长": [
+              1,
+              86400
+            ]
+          },
+          "unit": "次或秒"
+        },
+        "强制": {
+          "type": "boolean",
+          "default": false
+        },
+        "终止": {
+          "type": "object",
+          "children": {
+            "启用": "boolean",
+            "节点": "string",
+            "名称": "string"
+          }
+        }
+      },
+      "nestedSource": "XM源码/mainapp/zujian/loop_settings_dialog.py:84"
+    }
+  },
+  "readOnlyOrLegacy": {
+    "成员": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/scenes.py:149",
+          "fallback": []
+        }
+      ]
+    },
+    "成员设置": {
+      "engineRead": [
+        {
+          "source": "XM源码/mainapp/script_engine/scenes.py:150",
+          "fallback": []
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "modeChanges": [],
+  "scenarios": [
+    "examples/15-网络提示优先.json"
+  ],
+  "limitations": [
+    "面板使用合成候选，不读取个人场景库，不取帧。另用样例 15 测试冲突和重排。"
+  ],
+  "panelChecks": 4,
+  "panelReport": "reports/panels.json",
+  "snippetCompilation": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "a5338901471d1c79268ea9043c21e4458a62cd0d661ba771c1cac566c402d01d",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "场景"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "9331b7a84de7f1bd3800c2ccdc9f56ec672a423572644426cfce520c5a6345a6",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "场景"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_scene",
+          "message": "节点 2 的场景配置无效，candidates 需要 1 至 32 个候选",
+          "severity": "error",
+          "node_id": null,
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "3b9ce6825d062149f32446263e04b21c28cf4577a92334889953872f3b33f590",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "场景"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "至少启用一个候选。",
+      "interpretation": "编译器拒绝。"
+    }
+  },
+  "dynamicExamples": [
+    {
+      "type": "场景",
+      "params": {
+        "candidates": [
+          {
+            "branch_id": "b_net",
+            "scene_id": "network",
+            "priority": 100,
+            "confirm_frames": 2
+          },
+          {
+            "branch_id": "b_reward",
+            "scene_id": "reward",
+            "priority": 80
+          }
+        ],
+        "poll_ms": 200,
+        "timeout_ms": 15000
+      },
+      "outputs": [
+        "场景·b_net",
+        "场景·b_reward",
+        "未知画面",
+        "超时",
+        "采集失败"
+      ]
+    }
+  ]
+}

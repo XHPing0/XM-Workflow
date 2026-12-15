@@ -547,7 +547,15 @@ _x6de8 = {
 }
 
 
+def _extra_flow(name):
+    return name in ("未知画面","超时","采集失败") or str(name).startswith("场景·")
+
+
 def _semantic_color(name):
+    if name == "未知画面":
+        return QColor("#8c7ac2")
+    if str(name).startswith("场景·"):
+        return QColor("#2f9d92")
     if name in ("超时", "采集失败"):
         return QColor("#cb8b35" if name == "超时" else "#d95b55")
     norm = _xd787(name)
@@ -601,6 +609,7 @@ NODE_SPECS = {
     _afd('2W82hLTN'): NodeSpec(_afd('2W82hLTN'), [_afd('1VYzh5vp'), _afd('1VwUhIH6'), _afd('1k43hq/8'), _afd('1W08hZrl')], [_afd('1VQsh5vp')], {}),
     _afd('1WggiqvV'): NodeSpec(_afd('1WggiqvV'), [_afd('1VYzh5vp')], [_afd('1VQsh5vp')], {}),
     "稳定": NodeSpec("稳定", ["入口", "循环"], ["出口", "超时", "采集失败"], {}),
+    "场景": NodeSpec("场景", ["入口","循环"], ["未知画面","超时","采集失败"], {}),
     _afd('1W4Dh5z8'): NodeSpec(_afd('1W4Dh5z8'), [_afd('1VYzh5vp'), _afd('1k43hq/8'), _afd('1W08hZrl')], [_afd('1VQsh5vp')], {}),
     _afd('12Atha/V'): NodeSpec(_afd('12Atha/V'), [_afd('1VYzh5vp'), _afd('1k43hq/8')], [_afd('1VQsh5vp')], {}),
     _afd('12gSh4TC'): NodeSpec(_afd('12gSh4TC'), [_afd('1VYzh5vp'), _afd('1VwUhIH6'), _afd('1W08hZrl')], [_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VwUhIH6'), _afd('1k43hq/8')], {}),
@@ -744,7 +753,7 @@ class EdgeItem(QGraphicsPathItem):
             ep = getattr(self, _afd('Vb3yPWQlj/U='), None)
             sp = getattr(self, _afd('Q6f3EGAVje4EZg=='), None)
             if ep is not None and sp is not None and str(getattr(ep, _afd('XrL7Bw=='), "") or "") == _afd('1W08hZrl'):
-                if str(getattr(sp, _afd('XrL7Bw=='), "") or "") in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
+                if _extra_flow(getattr(sp, 'name', '')) or str(getattr(sp, _afd('XrL7Bw=='), "") or "") in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                     scene = self.scene()
                     if scene is not None and hasattr(scene, _afd('b7zmB3oVke4ZYrrXf4Fe4ZYkgg==')):
                         try:
@@ -2879,6 +2888,9 @@ class NodeItem(QGraphicsItem):
             elif name == _afd('2Uc4hY/S'):
                 from mainapp.zujian.keyboard_actions import show_keyboard_actions_editor
                 QTimer.singleShot(0, lambda: show_keyboard_actions_editor(vw, self))
+            elif name == "场景":
+                from mainapp.zujian.scenes import show_editor
+                QTimer.singleShot(0, lambda: show_editor(vw, self))
             elif name == "稳定":
                 from mainapp.zujian.stability import show_editor
                 QTimer.singleShot(0, lambda: show_editor(vw, self))
@@ -2919,6 +2931,16 @@ class NodeItem(QGraphicsItem):
             return False
 
     def output_port_display_name(self, name) -> str:
+        if str(name).startswith("场景·"):
+            for candidate in self.params.get("candidates",[]):
+                if not isinstance(candidate,dict) or candidate.get("branch_id")!=name[3:]:
+                    continue
+                title = candidate.get("label") or candidate.get("scene_id") or name[3:]
+                if not candidate.get("source_id"):
+                    definitions = getattr(self.scene(), "workflow_settings",{}).get("scenes",[])
+                    title = next((s.get("name") for s in definitions if isinstance(s,dict) and
+                                  s.get("scene_id")==candidate.get("scene_id")),title)
+                return ("" if candidate.get("enabled",True) else "停用 ") + str(title)[:12]
         try:
             if str(name or "") == '正则' and self._regex_click_on():
                 from mainapp.zujian.lang_table import port_title
@@ -2964,7 +2986,7 @@ class NodeItem(QGraphicsItem):
             old_ports = []
 
         spec_name = str(getattr(self.spec, _afd('XrL7Bw=='), "") or "")
-        is_composite = spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')} or spec_name in ("键盘","鼠标")
+        is_composite = spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')} or spec_name in ("键盘","鼠标","场景")
         saved_edges = {}
         seen = set()
         for p in list(old_ports):
@@ -3027,6 +3049,9 @@ class NodeItem(QGraphicsItem):
         f.setPointSize(9)
         in_names = list(getattr(self.spec, _afd('Wb3mF2A5'), []) or [])
         out_names = list(getattr(self.spec, _afd('X6biEmE+jg=='), []) or [])
+        if spec_name == "场景":
+            from mainapp.script_engine.scenes import ports
+            out_names = list(ports(getattr(self,"params",{})))
         if spec_name in ("键盘","鼠标") and getattr(self, "params", {}).get("post_wait"):
             out_names += ["超时", "采集失败"]
         try:
@@ -5101,6 +5126,10 @@ class GraphScene(QGraphicsScene):
                 _afd('Q6H1PWMlj+oQforT'): str(getattr(node, _afd('R7zkCXImkvYpfITJfw=='), "") or "").strip(),
                 _afd('Q6H1PXIlkeUTYJY='): self._card_local_folders_of(node),
             })
+            if spec_name == "场景":
+                ids = {r.get("scene_id") for r in p.get("candidates",[]) if not r.get("source_id")}
+                out[-1]["local_scenes"] = [s for s in getattr(self,"workflow_settings",{}).get("scenes",[])
+                                            if s.get("scene_id") in ids]
         if not out:
             return ""
         return _json.dumps({_afd('UbXJAXU4md4VfozUeJpL+pw='): 1, _afd('U7LkBmc='): out}, ensure_ascii=False)
@@ -5198,6 +5227,9 @@ class GraphScene(QGraphicsScene):
                     continue
                 src_params = item.get(_afd('QLLkA3k5'), {}) or {}
                 p = deepcopy(src_params) if isinstance(src_params, dict) else {}
+                if spec_name=="场景":
+                    from mainapp.script_engine.scenes import paste
+                    paste(self,p.get("candidates",[]),item.get("local_scenes",[]))
                 annotation = str(item.get(_afd('Ub34DWAriegZfA=='), "") or "")
                 try:
                     dx = float(item.get(_afd('VKs='), 0) or 0)
@@ -6039,7 +6071,7 @@ class GraphScene(QGraphicsScene):
         ep = str(getattr(end_port, _afd('XrL7Bw=='), "") or "")
 
         if ep == _afd('1VYzh5vp'):
-            if sp in {_afd('1UM5h57i'),_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
+            if _extra_flow(sp) or sp in {_afd('1UM5h57i'),_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                 return True, None
             return False, "入口只接受流程端口。"
 
@@ -6048,7 +6080,7 @@ class GraphScene(QGraphicsScene):
 
 
 
-            if sp not in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
+            if not _extra_flow(sp) and sp not in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                 return False, "循环入口只能连接流程出口。"
             return True, None
 
@@ -6500,7 +6532,7 @@ class GraphScene(QGraphicsScene):
                         pass
         except Exception:
             pass
-        if node.params.get("post_wait"):
+        if node.spec.name == "场景" or node.params.get("post_wait"):
             node.build_ports()
         self.addItem(node)
         if isinstance(initial_params, dict) and initial_params:
@@ -6656,7 +6688,7 @@ class GraphScene(QGraphicsScene):
 
         if created_edge is not None and str(getattr(port, _afd('XrL7Bw=='), "") or "") == _afd('1W08hZrl'):
             try:
-                if str(getattr(created_edge.start_port, _afd('XrL7Bw=='), "") or "") in {
+                if _extra_flow(getattr(created_edge.start_port, 'name', '')) or str(getattr(created_edge.start_port, _afd('XrL7Bw=='), "") or "") in {
                         _afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                     from PySide6.QtCore import QTimer
                     QTimer.singleShot(0, lambda e=created_edge: self._open_loop_settings(e, is_new=True))
@@ -6743,7 +6775,7 @@ class GraphScene(QGraphicsScene):
             if mode in (_afd('1n83hIH6'), _afd('1kQgi4H1')) and value > 0:
                 suffix = f"({value}{'次' if mode == '次数' else '秒'})"
             base = src_name or _afd('Dw==')
-            if port_name and port_name in (_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VQsh5vp'), "超时", "采集失败"):
+            if _extra_flow(port_name) or port_name and port_name in (_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VQsh5vp'), "超时", "采集失败"):
                 base += f"·{port_name}"
             base += suffix
             return base
@@ -8007,6 +8039,7 @@ class GraphScene(QGraphicsScene):
 
     def serialize(self, workflow_name=None):
         data = {_afd('XrzyB2c='): [], _afd('VbfxB2c='): [], _afd('V6H5F2Q5'): [], _afd('Q7biFn0kmvI='): {}}
+        data["settings"] = copy.deepcopy(getattr(self,"workflow_settings",{}))
         included_ids = set()
 
 
@@ -8080,6 +8113,7 @@ class GraphScene(QGraphicsScene):
         return data
 
     def clear_graph(self):
+        self.workflow_settings = {}
         # 清空前后要自己补一次脏通知（见函数末尾）：卡片是直接用 QGraphicsScene.removeItem
         # 摘掉的，不像 delete_edge / remove_selected 那样会发脏标记。
         try:
@@ -8126,6 +8160,8 @@ class GraphScene(QGraphicsScene):
 
     def deserialize(self, data):
         self.clear_graph()
+        if isinstance(data.get("settings"),dict):
+            self.workflow_settings = copy.deepcopy(data["settings"])
         id_to_node = {}
 
 
@@ -8137,7 +8173,7 @@ class GraphScene(QGraphicsScene):
             self.next_id = max(self.next_id, node.node_id + 1)
             node.setPos(QPointF(float(n.get(_afd('SA=='), 0)), float(n.get(_afd('SQ=='), 0))))
             node.params = dict(n.get(_afd('QLLkA3k5'), {}))
-            if node.params.get("post_wait"):
+            if node.spec.name == "场景" or node.params.get("post_wait"):
                 node.build_ports()
             try:
                 node.refresh_loop_param_label()
@@ -9755,6 +9791,7 @@ class ComponentLibraryWidget(QWidget):
             _afd('1G0whKHB'): _afd('1VwOh5jc'),
             _afd('2UQii47eGDrA+lo7'): _afd('1WggiqvV'),
             "等待画面稳定": "稳定",
+            "多场景识别": "场景",
             _afd('12Atha/VGxL79lg4'): _afd('12Atha/V'),
             _afd('2Uc4hY/SGxL79lg4'): _afd('2Uc4hY/S'),
             _afd('2W82hLTNGxL79lg4'): _afd('2W82hLTN'),
@@ -9766,6 +9803,7 @@ class ComponentLibraryWidget(QWidget):
             _afd('1UM5h5XWGynX93gz'),
             _afd('2UQii47eGDrA+lo7'),
             "等待画面稳定",
+            "多场景识别",
             _afd('2XEKip34GxzX9l4S'),
             _afd('f5DEhInrGTrA'),
             _afd('1UgohZ3NGxzX9l4S'),

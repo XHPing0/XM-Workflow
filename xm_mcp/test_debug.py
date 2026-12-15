@@ -175,7 +175,9 @@ class DebugTests(unittest.TestCase):
                 with self.subTest(file=file.name, case=case["case"]):
                     samples = {}
                     for key, v in case["inputs"].items():
-                        if isinstance(v,list) and v and isinstance(v[0], (int,float)):
+                        if isinstance(v,list) and v and isinstance(v[0],dict):
+                            values = [Observation(scenes=x,frame_id=i,t_ms=i*200) for i,x in enumerate(v)]
+                        elif isinstance(v,list) and v and isinstance(v[0], (int,float)):
                             values = [Observation(change_ratio=x,frame_id=i,t_ms=i*100) for i,x in enumerate(v)]
                         elif isinstance(v, bool):
                             values = [Observation(matched=v, point=[214, 132])]
@@ -192,4 +194,4 @@ class DebugTests(unittest.TestCase):
                     if "fallback" in case:
                         self.assertEqual(report["nodes"]["4"]["last"]["used_fallback"], case["fallback"])
                     count += 1
-        self.assertEqual(count, 26)
+        self.assertEqual(count, 28)

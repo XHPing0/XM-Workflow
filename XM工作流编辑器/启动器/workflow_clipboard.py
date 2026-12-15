@@ -114,6 +114,8 @@ def paste_workflow(library):
         name, suffix = f'{base}{suffix}', suffix + 1
     destination = Path(main._script_dir(name)).resolve()
     graph = _relocate(payload['graph'], source, destination)
+    from uuid import uuid4
+    graph.setdefault("settings",{})["workflow_id"] = "wf_"+uuid4().hex
     for item in graph.get('nodes', []) + graph.get('groups', []):
         item['workflow'] = name
     raw = MainWindow.encode_workflow(graph, encrypt=True)
@@ -206,6 +208,9 @@ def install_editor():
                     term.update({'启用': False, '节点': '', '名称': ''})
         for node in created:
             remap_term(node.params)
+            for opts in (node.params,node.params.get("post_wait")):
+                if isinstance(opts,dict) and type(opts.get("target_node")) is int:
+                    opts["target_node"] = int(node_ids.get(str(opts["target_node"]),0))
         def pick(ports, name):
             exact = next((p for n, p in ports if n == name), None)
             return exact or next((p for n, p in ports if ui._xd787(n) == ui._xd787(name)), None)

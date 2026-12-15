@@ -728,6 +728,17 @@ def compile_workflow(
             # "脚本反应慢、识别偶尔失败"。见 tools/activation_flood_check.py。
             condition_in_map[(tgt_id, tgt_port)].append((src_id, src_port))
 
+    from .project import resolve_scenes
+    project_settings = snapshot.get("settings",{})
+    if not isinstance(project_settings, Mapping):
+        project_settings = {}
+        issues.append(make_issue("invalid_settings","工作流设置应是对象"))
+    scene_refs = {}
+    try:
+        scene_refs = resolve_scenes(project_settings,id_to_plan,directory)
+    except (ValueError, TypeError) as exc:
+        issues.append(make_issue("invalid_scene",str(exc)))
+
     if id_to_plan:
         for nid, plan in id_to_plan.items():
             _xf2c8(plan, plan.inputs, plan.outputs, issues)
@@ -1120,6 +1131,8 @@ def compile_workflow(
         script_name=name,
         script_dir=directory,
         nodes=nodes_map,
+        settings=MappingProxyType(deepcopy(dict(project_settings))),
+        scene_refs=MappingProxyType(scene_refs),
         start_node_id=start_node_id,
         control_edges=tuple(control_edges),
         data_edges=tuple(data_edges),

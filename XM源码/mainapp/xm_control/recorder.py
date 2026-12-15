@@ -74,7 +74,8 @@ def describe(event):
     if center is not None and hasattr(center, "x") and hasattr(center, "y"):
         details["point"] = [int(center.x), int(center.y)]
     kind = event.kind
-    track = ("recognition" if kind in ("frame", "recognition.end", "condition_evaluated", "combination.sample")
+    track = ("recognition" if kind.startswith(("stability.","scene.")) or kind in
+             ("frame", "recognition.end", "condition_evaluated", "combination.sample")
              else "action" if kind.startswith("action.") else "trigger" if kind.startswith("trigger.")
              else "performance" if kind == "node_timing" else "workflow")
     return dict(kind=kind, track=track, node_id=event.node_id, seq=event.seq, t_ms=event.t_ms,

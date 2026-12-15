@@ -8,7 +8,7 @@ import secrets
 import string
 import sys
 from tempfile import NamedTemporaryFile
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -53,11 +53,33 @@ class Edge(Input):
     params: dict[str, Any] = Field(default_factory=dict, description="仅循环回边需要填写循环设置。")
 
 
+class Recognizer(Input):
+    type: Literal["图片","颜色","OCR","YOLO"]
+    params: dict[str, Any]
+
+
+class Scene(Input):
+    scene_id: str = Field(min_length=1,max_length=64)
+    name: str = Field(min_length=1,max_length=80)
+    revision: int = Field(ge=1)
+    target_profile: dict[str,int] = Field(default_factory=dict)
+    assets: list[str] = Field(default_factory=list,max_length=256)
+    recognizers: list[Recognizer] = Field(min_length=1,max_length=32)
+    operator: Literal["all","any","at_least"] = "all"
+    min_hits: int = Field(default=1,ge=1,le=32)
+    negate: list[bool] | None = None
+
+
+class Settings(Input):
+    workflow_id: str | None = Field(None,description="工作流稳定标识。新建可留空，不以名称跨图引用。")
+    scenes: list[Scene] = Field(default_factory=list, max_length=512)
+
+
 class Graph(Input):
     nodes: list[Node] = Field(min_length=1)
     edges: list[Edge] = Field(min_length=1)
     groups: list = Field(default_factory=list, max_length=0, description="新建时留空。")
-    settings: dict = Field(default_factory=dict, max_length=0, description="新建时留空。")
+    settings: Settings = Field(default_factory=Settings, description="本图的场景定义与工作流设置。")
 
 
 def _check_flow(nodes, edges):
@@ -71,7 +93,8 @@ def _check_flow(nodes, edges):
     dependencies = defaultdict(set)
     for node in nodes:
         p = node["params"]
-        for options in [p] + list(p.get("成员设置", [])):
+        members = p.get("成员设置")
+        for options in [p] + (members if isinstance(members,list) else []):
             if not isinstance(options, dict):
                 continue
             for config in (options, options.get("post_wait")):
@@ -172,6 +195,9 @@ def initialize_nodes(name, nodes, ids):
 
 def _normalize(name: str, spec: Graph):
     graph = spec.model_dump(by_alias=True)
+    graph["settings"] = spec.settings.model_dump(exclude_unset=True,exclude_none=True)
+    if graph["settings"].get("scenes"):
+        graph["settings"].setdefault("workflow_id","wf_"+secrets.token_hex(16))
     json.dumps(graph, allow_nan=False)
     initialize_nodes(name, graph["nodes"], set())
     for edge in graph["edges"]:
@@ -197,7 +223,7 @@ def validate_graph(name: str, graph: dict, *, layout=False):
         _layout(graph["nodes"], graph["edges"])
     fixes = {d["code"]: d["fix"] for d in knowledge.rule("connections")["diagnostics"]}
     try:
-        plan = compile_workflow(graph, name, "")
+        plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
     except GraphCompileError as exc:
         raise ValueError("\n".join(_diagnostic(i, fixes) for i in exc.issues)) from exc
     errors, extra = check_parameters(graph)
@@ -209,6 +235,12 @@ def validate_graph(name: str, graph: dict, *, layout=False):
     if errors:
         raise ValueError("\n".join(errors))
     return warnings
+
+
+def project_needed(graph):
+    return any(n.get("type")=="场景" and any(isinstance(item,dict) and item.get("source_id")
+               for item in n.get("params",{}).get("candidates",[]) or [])
+               for n in graph.get("nodes",[]))
 
 
 def prepare(name: str, spec: Graph):
@@ -232,6 +264,10 @@ def publish(name: str, graph: dict) -> Path:
 def publish_reviewed(name: str, graph: dict, program_uses: list[ProgramUse] | None = None) -> tuple[Path, dict]:
     """Never open an existing workflow for writing. XM watches this directory."""
     validate_name(name)
+    if graph.get("settings",{}).get("workflow_id"):
+        from mainapp.script_engine.project import Project
+        if Project(library()).scan().by_id.get(graph["settings"]["workflow_id"]):
+            raise ValueError("工作流 ID 已存在，复制时请分配新 ID。")
     review = require_program_uses(graph, program_uses)
     raw = MainWindow.encode_workflow(graph, encrypt=True)
     folder = library() / name

@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
 SRC = PROJECT / 'XM源码/mainapp'
 PATCH = PROJECT / 'XM工作流编辑器/启动器'
-PANELS = dict(zip('启停 中转 OCR 图片 颜色 变化 键盘 鼠标 延迟 录制 系统 组合 顺序 稳定'.split(),
-    'start_stop_module data_relay ocr_recognition image_recognition color_recognition change_recognition keyboard_actions mouse_actions delay_interval script_recording system_actions ui ui stability'.split()))
+PANELS = dict(zip('启停 中转 OCR 图片 颜色 变化 键盘 鼠标 延迟 录制 系统 组合 顺序 稳定 场景'.split(),
+    'start_stop_module data_relay ocr_recognition image_recognition color_recognition change_recognition keyboard_actions mouse_actions delay_interval script_recording system_actions ui ui stability scenes'.split()))
 FILES = {}
 UNRESOLVED = []
 def read(name):
@@ -142,6 +142,9 @@ def reads(p,methods=None,bounds=None):
 def runtime(t):
     folder=SRC/'script_engine'
     sd=folder/'services'
+    if t=='场景':
+        yield from reads(folder/'scenes.py')
+        yield from reads(folder/'executors/scenes.py')
     if t=='稳定':
         yield from reads(folder/'stability.py')
     if t in ('图片','OCR','颜色','变化'):
@@ -205,7 +208,7 @@ def scan(t):
             save(PATCH/'number_parameters.py')
     if t in ('键盘','鼠标'):
         save(panel('post_wait'))
-    if t in ('OCR','图片','变化','颜色','键盘','鼠标','录制','稳定'):
+    if t in ('OCR','图片','变化','颜色','键盘','鼠标','录制','稳定','场景'):
         save(panel('window_target_selector'))
         for k,o in reads(panel('window_target_store')):
             add(k,'engineRead',o)

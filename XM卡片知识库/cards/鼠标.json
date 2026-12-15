@@ -34,8 +34,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:601",
-    "XM源码/mainapp/script_engine/models.py:81",
+    "XM源码/mainapp/ui.py:609",
+    "XM源码/mainapp/script_engine/models.py:82",
     "XM源码/mainapp/script_engine/services/input_actions.py:795",
     "XM源码/mainapp/zujian/mouse_actions.py:1989"
   ],
@@ -676,7 +676,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:238",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:241",
             "fallback": false
           }
         ]

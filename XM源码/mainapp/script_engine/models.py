@@ -29,6 +29,7 @@ class NodeType:
     MOUSE = _afd('UfT65TdF')
     DELAY = _afd('XfPs6yhd')
     STABILITY = "稳定"
+    SCENE = "场景"
     RECORDING = _afd('XfXP5h90')
     SYSTEM = _afd('X/vh5Cxd')
     COMPOSITE = _afd('X/Pe5gdK')
@@ -43,7 +44,7 @@ class NodeType:
         CHANGE,
         KEYBOARD,
         MOUSE,
-        DELAY, STABILITY,
+        DELAY, STABILITY, SCENE,
         RECORDING,
         SYSTEM,
         COMPOSITE,
@@ -81,6 +82,7 @@ _x4860: Tuple[Tuple[str, Tuple[str, ...], Tuple[str, ...]], ...] = (
     (NodeType.MOUSE, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.DELAY, (_afd('Xc3/5hhh'),), (_afd('Xc/g5hhh'),)),
     (NodeType.STABILITY, ("入口", "循环"), ("出口", "超时", "采集失败")),
+    (NodeType.SCENE, ("入口", "循环"), ("未知画面", "超时", "采集失败")),
     (NodeType.RECORDING, (_afd('Xc3/5hhh'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.SYSTEM, (_afd('Xc3/5hhh'), _afd('XtX75yx0')), (_afd('Xc/g5hhh'),)),
     (NodeType.COMPOSITE, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XcfY5QJy'), _afd('XtX75yx0'))),
@@ -119,6 +121,7 @@ _xab8e: _afd('3CE5d8yxCV3bUS0vXEc=') = {
     _afd('XcfY5QJy'): PortKind.DATA,
     _afd('XtX75yx0'): PortKind.CONDITION,
     _afd('Xfbw5Blt'): PortKind.CONTROL,
+    "未知画面": PortKind.CONTROL,
     "超时": PortKind.CONTROL,
     "采集失败": PortKind.CONTROL,
 }
@@ -155,6 +158,8 @@ def parse_member_index(port_name: str) -> Optional[int]:
 
 def port_kind_for(port_name: str) -> Optional[str]:
     base = strip_member_prefix(port_name)
+    if base.startswith("场景·"):
+        return PortKind.CONTROL
     return _xab8e.get(base)
 
 
@@ -175,6 +180,9 @@ def resolve_node_ports(node_type: str, params: Mapping[str, Any]) -> Tuple[Tuple
         return ((), ())
     inputs = list(spec.inputs)
     outputs = list(spec.outputs)
+    if spec.name == NodeType.SCENE:
+        from .scenes import ports
+        outputs = list(ports(params))
     if spec.name in (NodeType.KEYBOARD, NodeType.MOUSE) and params.get("post_wait"):
         outputs += ["超时","采集失败"]
     if spec.name in (NodeType.COMPOSITE, NodeType.SEQUENCE):
@@ -306,7 +314,8 @@ class ExecutionPlan:
     data_in: Mapping[Tuple[str, str], Tuple[Tuple[str, str], ...]]
     condition_in: Mapping[Tuple[str, str], Tuple[Tuple[str, str], ...]]
     warnings: Tuple[CompileIssue, ...]
-
+    settings: Mapping[str, Any] = field(default_factory=dict)
+    scene_refs: Mapping[str, Mapping] = field(default_factory=dict)
 
 
     loop_body_edges: Mapping[str, Tuple[EdgePlan, ...]] = field(default_factory=dict)

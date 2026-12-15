@@ -161,5 +161,18 @@
     "memory_clipboard": true,
     "recompiled": true,
     "notes": []
+  },
+  {
+    "file": "examples/15-网络提示优先.json",
+    "title": "网络提示优先",
+    "ok": true,
+    "nodes": 4,
+    "edges": 3,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": [
+      "复制本图场景、重排候选及改名后核对内部连线。"
+    ]
   }
 ]

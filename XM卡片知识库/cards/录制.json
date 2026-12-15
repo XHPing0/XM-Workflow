@@ -34,8 +34,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:604",
-    "XM源码/mainapp/script_engine/models.py:84",
+    "XM源码/mainapp/ui.py:613",
+    "XM源码/mainapp/script_engine/models.py:86",
     "XM源码/mainapp/script_engine/services/recording.py:175",
     "XM源码/mainapp/script_engine/services/pathfinding.py:31",
     "XM源码/mainapp/zujian/pathfinding_recording.py:1439"

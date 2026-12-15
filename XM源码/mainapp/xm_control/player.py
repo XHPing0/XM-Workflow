@@ -27,6 +27,7 @@ NAMES = {"frame":"取帧", "recognition.end":"识别完成", "node_started":"开
          "node_finished":"执行结束", "condition_evaluated":"条件判断", "state":"运行状态",
          "node_elapsed":"节点耗时", "edge_traversed":"分支", "node_failed":"执行失败",
          "action.end":"动作已发送", "manual":"手动标记", "combination.sample":"组合判断",
+         "scene.enter":"选中场景", "scene.sample":"场景判断", "scene.end":"场景结束",
          "subtitle":"讲解字幕", "microphone_unavailable":"麦克风不可用", "stability.sample":"稳定判定",
          "click":"点击", "drag":"拖动", "key":"手动按键", "move":"移动", "marker":"重点"}
 
