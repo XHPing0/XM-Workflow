@@ -103,6 +103,23 @@ def _place_ports(node, size):
             port.setPos(direction * width, y)
 
 
+def _face_size(node):
+    if len(node.inputs) <= 4 and len(node.outputs) <= 4:
+        return SIZES.get(node.spec.name)
+    return None
+
+
+def placement_rect(node):
+    """Reserve space before the first paint, including during a multi-card paste."""
+    rect = node.boundingRect()
+    if hasattr(node, "_fusion_fits"):
+        return rect
+    size = _face_size(node)
+    # Reload checks neighbours before all of them have switched to Fusion.
+    # Leave room for both footprints (e.g. the native mouse card is taller).
+    return rect.united(QRectF(0, 0, *size)) if size else rect
+
+
 def _fits_existing_layout(scene, node, size):
     """Do not enlarge cards over their neighbours in an existing compact .af."""
     box = node.mapRectToScene(QRectF(0, 0, *size))
@@ -121,9 +138,7 @@ def refresh_layout(view):
     nodes = view._scene.nodes.values()
     dirty = set()
     for node in nodes:
-        size = SIZES.get(node.spec.name) if view._fusion else None
-        if size and (len(node.inputs) > 4 or len(node.outputs) > 4):
-            size = None
+        size = _face_size(node) if view._fusion else None
         if size:
             # Decide once on insertion. Dragging a card across another one
             # must not change the card under the pointer.

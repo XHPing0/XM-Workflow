@@ -37,6 +37,40 @@ if BUNDLED:
 from mainapp.xm_control.fusion_run_test import preview_sample
 
 
+def check_repeated_drops(window):
+    from mainapp.qml_canvas.fusion_graph import SIZES
+    scene, view = window.scene, window.view
+    for kind, size in SIZES.items():
+        scene.clear_graph()
+        view._do_full_refresh()
+        window.set_zoom_percent(100)
+        # Drop to the left at legacy spacing, then repeat before the next paint.
+        for index, x in enumerate((640, 500, 500), 1):
+            view._handle_drop(kind, QPoint(x, 320))
+            assert len(scene.nodes) == index, kind
+            if index == 1:
+                view._do_full_refresh()
+        graph = scene.serialize()
+        for reopen in (False, True):
+            if reopen:
+                scene.deserialize(graph)
+            view._do_full_refresh()
+            rects = []
+            for node in scene.nodes.values():
+                rect = node.sceneBoundingRect()
+                assert (rect.width(), rect.height()) == size, (kind, reopen, rect)
+                assert node._fusion_visual["kind"] == kind
+                assert not any(rect.intersects(other) for other in rects), kind
+                rects.append(rect)
+            assert scene.serialize() == graph, kind
+        scene.clear_graph()
+        view._handle_drop(kind, view.rect().bottomRight())
+        view._do_full_refresh()
+        node, = scene.nodes.values()
+        corner = view.mapFromScene(node.sceneBoundingRect().bottomRight())
+        assert view.rect().contains(corner.toPoint()), (kind, corner)
+
+
 def texture(source, filename, rect):
     # Read only the game artwork inside the example. No XM controls are baked into the UI.
     if source:
@@ -215,8 +249,9 @@ def run(source=None, output=None):
             shell.editor.create.click()
             QTest.qWait(160)
             assert w.active_script and w.active_script != name
+            check_repeated_drops(w)
             assert not errors, errors[:3]
-            print("PASS shell, 3 workspaces, navigation, real .af, editing, undo/redo, insertion and resizing")
+            print("PASS shell, 3 workspaces, navigation, real .af, editing, undo/redo, repeated drops and resizing")
         finally:
             if shell is not None:
                 shell.shutdown()

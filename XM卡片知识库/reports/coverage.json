@@ -261,7 +261,7 @@
     "XM源码/mainapp/script_engine/watch_evidence.py": "b0375d76c78dd8e1d2a75650bfb12343b1634a168684737955882d6d4e7fdf17",
     "XM源码/mainapp/script_engine/watchdog.py": "0c810a6f6863af185fda0e70b7e10b3f59dcebd42500dde8f0375a7243fab116",
     "XM源码/mainapp/script_engine/watchdog_rules.py": "351e0d969e93f68bcf23c54c3447b74a878f32a80c61e4cfd9911a2f48fce2c0",
-    "XM源码/mainapp/ui.py": "00bef16bb107cbe5587a6e90a86c1fc38a5b4e2afbb622778616abf3ed6d4a4c",
+    "XM源码/mainapp/ui.py": "db117d38e626b563998b9374199b9f1df214ae4ef8a4443464315dfb351ace6a",
     "XM源码/mainapp/xm_control/center.py": "c6c385a87b29f91f422f4f768a46036ecffba68cbd90f625bd565c77a60f017a",
     "XM源码/mainapp/xm_control/fusion_vision_fields.py": "abcb45b2c9b4ab67f55bbb276c92533a10c087af811f9c7fa43e27b39d6433d7",
     "XM源码/mainapp/xm_control/run_overview.py": "2a91ff0e788f665487fa4f30dd0889dc6d4509122ac0d9237dd2b89b3d89cb6b",

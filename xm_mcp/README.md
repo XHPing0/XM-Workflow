@@ -4,7 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v3.2.0**　保存并退出旧编辑器，完整解压 [v3.2.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.2.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.2.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.0/XM-Workflow-MCP-v3.2.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v3.2.1**　保存并退出旧编辑器，完整解压 [v3.2.1 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.2.1)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.2.1 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.1/XM-Workflow-MCP-v3.2.1.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
@@ -49,7 +49,7 @@ v3.2 新增可选的 `settings.capture_default`。在用户已选定并授权观
 
 ### 运行中心
 
-v3.2.0 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和当前模块 `module`。当 `pending_edits` 为真时，右侧属性或子页面还有待处理的修改，请先确认本机编辑意图。另行检查画布保存状态。运行中心的 `navigation_module` 和 `navigation_collapsed` 表示当前导航和折叠状态。运行概览中的 `position_ms` 和 `following_live` 用于回看，暂停回看时流程仍可继续。工作区不提供画面、录音或草稿内容。旧版本可缺少这个字段。[字段和兼容性](../docs/mcp-v3.md)
+v3.2.1 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和当前模块 `module`。当 `pending_edits` 为真时，右侧属性或子页面还有待处理的修改，请先确认本机编辑意图。另行检查画布保存状态。运行中心的 `navigation_module` 和 `navigation_collapsed` 表示当前导航和折叠状态。运行概览中的 `position_ms` 和 `following_live` 用于回看，暂停回看时流程仍可继续。工作区不提供画面、录音或草稿内容。旧版本可缺少这个字段。[字段和兼容性](../docs/mcp-v3.md)
 
 通过 `xm_run_overview` 从同一次运行读取状态、进度、断点、性能、触发器、异常与录制摘要。建议先空参查看 `sessions`，确定编号后在后续查询中明确传 `session_id`。历史摘要只供查阅。待人工接管时先核对异常，禁止擅自补发操作。
 

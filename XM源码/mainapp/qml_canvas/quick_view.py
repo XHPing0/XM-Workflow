@@ -6054,6 +6054,9 @@ class QuickGraphView(QQuickWidget):
             visible_rect = QRectF(tl, br)
             node_w = 200.0
             node_h = 260.0
+            if self._fusion:
+                from .fusion_graph import SIZES
+                node_w, node_h = SIZES.get(str(spec_name).strip(), (node_w, node_h))
             margin = 10.0
             clamped_x = max(
                 visible_rect.left() + margin,

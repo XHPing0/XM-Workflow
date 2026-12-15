@@ -5845,8 +5845,11 @@ class GraphScene(QGraphicsScene):
             yield n
 
     def _find_non_overlapping_node_pos(self, node, desired_pos, workflow_name=None):
+        fusion = getattr(getattr(self, "_quick_view", None), "_fusion", False)
+        if fusion:
+            from mainapp.qml_canvas.fusion_graph import placement_rect
         try:
-            br = node.boundingRect()
+            br = placement_rect(node) if fusion else node.boundingRect()
             w = float(br.width())
             h = float(br.height())
         except Exception:
@@ -5861,20 +5864,17 @@ class GraphScene(QGraphicsScene):
             y0 = 0.0
 
         pad = 12.0
-
-        def cand_rect(px, py):
-            return QRectF(float(px), float(py), float(w), float(h))
+        occupied = []
+        for other in self._iter_nodes_for_overlap_check(workflow_name):
+            try:
+                rr = other.mapRectToScene(placement_rect(other)) if fusion else other.sceneBoundingRect()
+                occupied.append(rr.adjusted(-pad, -pad, pad, pad))
+            except RuntimeError:
+                continue
 
         def overlaps(px, py):
-            r = cand_rect(px, py)
-            for other in self._iter_nodes_for_overlap_check(workflow_name):
-                try:
-                    rr = other.sceneBoundingRect()
-                except Exception:
-                    continue
-                if r.intersects(rr.adjusted(-pad, -pad, pad, pad)):
-                    return True
-            return False
+            r = QRectF(px, py, w, h)
+            return any(r.intersects(rr) for rr in occupied)
 
         if not overlaps(x0, y0):
             return QPointF(x0, y0)
