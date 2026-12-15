@@ -111,6 +111,9 @@ class Inspector(QFrame):
             return put(button(text, fn, glyph, kind=kind), *args)
 
         label("卡片属性", 22, 12, 215, 39, 22, True)
+        self.expand = action("", self.detail, "plain", 310, 9, 44, 42, glyph="arrow-up-right")
+        self.expand.setToolTip("展开卡片与上下游连线")
+        self.expand.setAccessibleName("展开卡片")
         self.badge = label("", 22, 64, 44, 44)
         self.badge.setAlignment(Qt.AlignCenter)
         self.badge.setStyleSheet("QLabel{background:#e4e8ff;border-radius:10px;}")
@@ -211,9 +214,13 @@ class Inspector(QFrame):
             items[0]["name"] = f"{self.parts(items[0])[0]}-{value}"
             self.change("图片列表", items)
 
+    def detail(self):
+        if self.current():
+            self.host.fusion.open("detail", node=self.node)
+
     def edit(self):
         if self.current():
-            self.host.view._open_node_editor(self.node.node_id)
+            self.host.fusion.edit_card(self.node)
             self.key = None
             self.editor.refresh()
 
@@ -246,6 +253,7 @@ class Inspector(QFrame):
         if self.key == key:
             return
         self.key, self.node = key, node
+        self.expand.setVisible(image)
         self.badge.setPixmap(icon(glyph, ACCENT, 27).pixmap(27))
         name = node._display_name or title
         self.title.setToolTip(name)

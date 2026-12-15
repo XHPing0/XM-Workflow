@@ -72,6 +72,7 @@ class EngineManager:
         self._workers = max(1, int(workers))
         self._editor_breakpoints = editor_breakpoints
         self.interactive_debug = False
+        self.fusion_breakpoints = False
         self._scripts: dict[str, _xfe63] = {}
         self._closed = False
 
@@ -410,7 +411,7 @@ class EngineManager:
             from .dependencies import traverse
             points = [path+n.node_id for path,owner in
                       [("",plan),*((key+"/",p) for key,p in traverse(plan))]
-                      for n in owner.nodes.values() if uses_plan_gate and n.node_type not in ("启停","中转")
+                      for n in owner.nodes.values() if (uses_plan_gate or self.fusion_breakpoints) and n.node_type not in ("启停","中转")
                       and n.params.get("调试断点")]
             session.before_node = StepGate(plan.snapshot,points,plan=plan).before_node
         return session

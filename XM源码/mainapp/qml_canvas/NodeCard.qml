@@ -32,7 +32,7 @@ Item {
     // 端口圆点与卡片同步缩放（跟随画布 zoom，不做屏幕尺寸补偿）
     property real portScale: 1
     // 卡片描边宽度（选中/合并目标/运行 2px，普通 1px），标题栏据此内缩来露出边框线
-    property int borderW: selected || running || mergeTarget ? 4 : 1.5
+    property real borderW: selected || running || mergeTarget ? (fusion ? 2.5 : 4) : 1.5
     property color selectionColor: fusion ? "#5363ff" : dark ? "#ffb450" : "#3b82f6"
     property bool hovered: false
     // 与选中卡片直接相连（最近一级上下游）时由模型标记：整卡呼吸
@@ -118,12 +118,17 @@ Item {
     z: dragging ? 1000 : (selected || hovered || mergeTarget || raised ? 100 : 1)
 
     Rectangle {
+        visible: card.fusion && !card.special && !card.lowDetail
+        x: -2; y: 2; width: card.width + 4; height: card.height + 4
+        radius: 16; color: "#0c25345f"
+    }
+    Rectangle {
         id: body
         visible: !card.special
         anchors.fill: parent
         // 缩略模式去圆角：骨架化后直角矩形更干净
-        radius: card.lowDetail ? 0 : 9
-        color: card.dark ? "#3c3c42" : "#ffffff"
+        radius: card.lowDetail ? 0 : card.fusion ? 14 : 9
+        color: card.fusion ? "#ffffff" : card.dark ? "#3c3c42" : "#ffffff"
         antialiasing: true
     }
 
@@ -135,12 +140,12 @@ Item {
         width: parent.width - 2
         height: 25
         radius: card.lowDetail ? 0 : 8
-        topLeftRadius: card.lowDetail ? 0 : Math.max(2, 9 - 2)
-        topRightRadius: card.lowDetail ? 0 : Math.max(2, 9 - 2)
+        topLeftRadius: card.lowDetail ? 0 : card.fusion ? 13 : Math.max(2, 9 - 2)
+        topRightRadius: card.lowDetail ? 0 : card.fusion ? 13 : Math.max(2, 9 - 2)
         bottomLeftRadius: 0
         bottomRightRadius: 0
         antialiasing: true
-        color: card.fusion ? "#f4f5fb" : card.dark ? "#27272e" : "#E3E7EE"
+        color: card.fusion ? "#eff2ff" : card.dark ? "#27272e" : "#E3E7EE"
     }
 
     // 边框：单独一层，向外扩展 borderW/2（绘制在父 Item 之外），
@@ -156,7 +161,7 @@ Item {
         y: card.lowDetail ? -0.5 : -card.borderW / 2
         width: parent.width + (card.lowDetail ? 1 : card.borderW)
         height: parent.height + (card.lowDetail ? 1 : card.borderW)
-        radius: card.lowDetail ? 0 : 9
+        radius: card.lowDetail ? 0 : card.fusion ? 14 : 9
         color: "transparent"
         border.width: card.lowDetail ? 1 : card.borderW
         border.color: (card.selected || card.running || card.mergeTarget) ? card.selectionColor : card.dark ? "#78787d" : "#bfc5ce"
@@ -223,7 +228,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -parent.height / 2 + 13.5
         text: card.title
-        color: dark ? "#dcdcdc" : "#1f2937"
+        color: card.fusion ? "#182036" : dark ? "#dcdcdc" : "#1f2937"
         font.family: uiFontFamily; font.pointSize: 10 * card.uiFontScale; font.weight: Font.Bold
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -498,15 +503,15 @@ Item {
                      property string paramKey: String(card.valueOf(modelData, "key", ""))
                      property bool rowHover: false
                      width: parent.width; height: 28
-                     radius: 4
-                     color: card.dark ? "#242427" : "#fafafa"
+                     radius: card.fusion ? 7 : 4
+                     color: card.fusion ? "#f6f8fc" : card.dark ? "#242427" : "#fafafa"
                      border.width: 1
                      border.color: card.dark ? "#78787d" : "#e5e9ef"
                      antialiasing: true
                      // 主题色蒙版：信息条悬停时浮现
                      Rectangle {
                          anchors.fill: parent
-                         radius: 4
+                         radius: card.fusion ? 7 : 4
                          visible: infoRow.rowHover
                          color: card.selectionColor
                          opacity: 0.14
@@ -526,14 +531,14 @@ Item {
                     id: memberRow
                     property bool rowHover: false
                     width: parent.width; height: 26
-                    radius: 4
-                    color: card.dark ? "#242427" : "#fafafa"
+                    radius: card.fusion ? 7 : 4
+                    color: card.fusion ? "#f6f8fc" : card.dark ? "#242427" : "#fafafa"
                     border.width: 1; border.color: card.dark ? "#4a4a4a" : "#d1d7de"
                     antialiasing: true
                     // 主题色蒙版：组员悬停
                     Rectangle {
                         anchors.fill: parent
-                        radius: 4
+                        radius: card.fusion ? 7 : 4
                         visible: memberRow.rowHover
                         color: card.selectionColor
                         opacity: 0.15

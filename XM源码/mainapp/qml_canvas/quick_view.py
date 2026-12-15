@@ -4499,6 +4499,14 @@ class QuickGraphView(QQuickWidget):
             pass
 
     def _open_node_editor(self, itemId, viewX=0, viewY=0):
+        workspace = getattr(self.window(), "fusion", None)
+        if self._fusion and workspace is not None:
+            node = self._scene.nodes.get(int(itemId))
+            if node is not None:
+                return workspace.edit_card(node)
+        return self._open_native_node_editor(itemId, viewX, viewY)
+
+    def _open_native_node_editor(self, itemId, viewX=0, viewY=0):
         
         scene = self._scene
         if scene is None:

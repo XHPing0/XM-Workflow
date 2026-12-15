@@ -157,6 +157,10 @@ class Library(QFrame):
         self.search("")
 
     def select(self, index):
+        if index == 1:
+            self.tabs[1].setChecked(False)
+            self.host.fusion.open("library")
+            return
         self.stack.setCurrentIndex(index)
         for i, b in enumerate(self.tabs):
             b.setChecked(i == index)

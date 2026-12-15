@@ -178,12 +178,14 @@ class Controls(QObject):
         shell = getattr(self.window, "fusion", None)
         workspace = {"page": "classic"}
         if shell is not None and self.enabled.isChecked():
-            page = ("editor", "run", "tools")[shell.pages.currentIndex()]
-            workspace = {"page": page}
-            if page == "run":
+            page = ("editor", "run", "tools")[shell.tab()]
+            workspace = {"page": page, "module": shell.page_id()}
+            if shell.page_id() == "run":
                 workspace.update(session_id=shell.center.data.get("session_id"),
                                  following_live=shell.center.live,
                                  position_ms=shell.center.tracks.position)
+            elif shell.selected_data():
+                workspace.update(session_id=shell.selected_data().get("session_id"))
         return {"workspace": workspace, "connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
                 "debugging": self.execution,
                 "vision": self.vision.status(),
@@ -352,7 +354,7 @@ class Controls(QObject):
 
     def dispatch(self, method, **args):
         if not self.enabled.isChecked() and method not in ("status", "stop"):
-            raise ValueError("当前编辑器已暂停 MCP 连接，请检查状态栏。")
+            raise ValueError("当前编辑器已暂停 MCP 连接，请检查 XM 菜单中的 MCP 权限。")
         operations = {"status": self.status, "open": self.canvas.open, "canvas": self.canvas.snapshot,
                       "focus": self.canvas.focus, "image": self.canvas.image, "edit": self.canvas.edit,
                       "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,

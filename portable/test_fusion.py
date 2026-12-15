@@ -132,7 +132,8 @@ def run(source=None, output=None):
             shell.switch(0)
             library = shell.editor.library
             library.select(1)
-            assert w.script_list.isVisible()
+            assert shell.page_id() == "library"
+            shell.back()
             library.select(0)
             library.query.setText("延迟")
             assert library.cards["延迟"].isVisible() and not library.cards["图片"].isVisible()

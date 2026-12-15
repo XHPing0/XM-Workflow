@@ -49,6 +49,7 @@ def _face(node, root):
     number = card_id[1:] if card_id.startswith("C") else card_id
     number = f"#{int(number):02d}" if number.isdecimal() and len(number) < 12 else card_id
     data = dict(kind=kind, title=node._display_name or kind, detail="", templateUrl="",
+                breakpoint=bool(params.get("调试断点")),
                 number=number or f"#{node.node_id:02d}")
     if kind == "图片":
         templates = params.get("图片列表")

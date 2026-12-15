@@ -135,6 +135,11 @@ Item {
         font.family: host.uiFontFamily; font.pixelSize: 23 * host.uiFontScale
     }
 
+    Rectangle {
+        visible: Boolean(face.dataModel.breakpoint)
+        x: parent.width - 24; y: -6; width: 19; height: 19
+        radius: 10; color: "#ed405a"; border.color: "white"; border.width: 2
+    }
     Repeater {
         model: host.inputs.length + host.outputs.length
         delegate: Item {

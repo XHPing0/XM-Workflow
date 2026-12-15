@@ -88,7 +88,7 @@ class TitleBar(QFrame):
         if recording == "画面录制":
             recording = ""
         active = bool(w.active_script and shell.controls.manager.is_active(w.active_script))
-        key = (shell.pages.currentIndex(), self.width(), name, w.isMaximized(),
+        key = (shell.tab(), self.width(), name, w.isMaximized(),
                name in w.script_dirty, bool(data.get("active")), paused, bool(data.get("debug")), recording, active)
         if key == self.state_key:
             return
@@ -232,6 +232,10 @@ class FusionShell(QWidget):
         w.setWindowFlag(Qt.FramelessWindowHint)
         w.setMinimumSize(960, 510)
         self.pages = QStackedWidget()
+        self.stack = []
+        self._last_workflow = ""
+        from .fusion_library import Index
+        self.index = Index(controls)
         self.editor = FusionEditor(controls, self.navigate)
         self.center = FusionRun(controls, self.navigate)
         self.tools = FusionTools(controls, self.navigate)
@@ -285,7 +289,58 @@ class FusionShell(QWidget):
         self.notice.raise_()
         self.timeout.start(4000)
 
+    def tab(self):
+        return self.stack[-1][1] if self.stack else max(0, self.pages.currentIndex())
+
+    def page_id(self):
+        return self.stack[-1][0] if self.stack else ("editor", "run", "tools")[self.tab()]
+
+    def open(self, page, **args):
+        from .fusion_pages import create
+        if self.stack and self.page_id() == page and not args:
+            return self.pages.currentWidget()
+        widget, tab = create(self, page, **args)
+        if widget is None:
+            return None
+        if self.stack:
+            self.pages.currentWidget().activate(False)
+        self.center.set_active(False)
+        self.notice.hide()
+        self.stack.append((page, tab, widget))
+        self.pages.addWidget(widget)
+        self.pages.setCurrentWidget(widget)
+        widget.activate(True)
+        self.bar.state_key = None
+        self.refresh()
+        return widget
+
+    def drop(self):
+        _, _, current = self.stack.pop()
+        current.shutdown()
+        self.pages.removeWidget(current)
+        current.deleteLater()
+
+    def back(self):
+        if not self.stack or not self.pages.currentWidget().leave():
+            return
+        self.drop()
+        if self.stack:
+            page = self.stack[-1][-1]
+            self.pages.setCurrentWidget(page)
+            page.activate(True)
+            self.refresh()
+        else:
+            self.switch(self.origin)
+
     def switch(self, index):
+        if any(not page.leave() for _, _, page in reversed(self.stack)):
+            self.bar.state_key = None
+            self.bar.refresh()
+            return False
+        while self.stack:
+            self.drop()
+        self.origin = index
+        self.notice.hide()
         self.bar.state_key = None
         self.pages.setCurrentIndex(index)
         self.center.set_active(index == 1)
@@ -294,8 +349,14 @@ class FusionShell(QWidget):
         elif index == 2:
             self.tools.refresh()
         self.refresh()
+        return True
 
     def refresh(self):
+        name = self.host.active_script or ""
+        if self._last_workflow != name:
+            self._last_workflow = name
+            if name:
+                self.index.touch(name)
         self.bar.refresh()
         if self.pages.currentIndex() == 0:
             self.editor.refresh()
@@ -308,6 +369,20 @@ class FusionShell(QWidget):
         else:
             self.switch({"editor": 0, "run": 1, "center": 1, "tools": 2, "toolbox": 2}[page])
 
+    def edit_card(self, node):
+        if self.host.scene.engine_locked or self.host.scene.nodes.get(node.node_id) is not node:
+            self.message("当前卡片不可编辑")
+            return
+        route = {"鼠标":"properties"}.get(node.spec.name)
+        if route:
+            self.open(route, node=node)
+        else:
+            self.native_edit(node)
+
+    def native_edit(self, node):
+        if self.host.scene.nodes.get(node.node_id) is node and not self.host.scene.engine_locked:
+            self.host.view._open_native_node_editor(node.node_id)
+
     def edit(self, redo):
         canvas = history(self.host.scene)
         if not (canvas.redo() if redo else canvas.undo()):
@@ -315,6 +390,8 @@ class FusionShell(QWidget):
         self.refresh()
 
     def selected_data(self):
+        if self.stack:
+            return getattr(self.stack[-1][-1], "session_data", {}) or {}
         if self.pages.currentIndex() == 1:
             return self.center.data or {}
         return {}
@@ -329,10 +406,15 @@ class FusionShell(QWidget):
             self.refresh()
             self.message("运行会话已切换，请核对后重新操作")
         elif data.get("active"):
-            self.center.command(action)
+            if self.stack:
+                self.stack[-1][-1].command(action)
+            else:
+                self.center.command(action)
             self.refresh()
 
     def start(self):
+        if self.stack and not self.switch(self.origin):
+            return
         if not self.host.active_script:
             self.switch(0)
             self.editor.library.select(1)
@@ -352,8 +434,8 @@ class FusionShell(QWidget):
         menu.setStyleSheet("QMenu{background:white;color:#202433;font:16px 'Microsoft YaHei UI';"
                            "border:1px solid #dfe2ec;padding:6px} QMenu::item{padding:7px 28px 7px 18px}"
                            "QMenu::item:selected{background:#e6eaff;border-radius:6px;}")
-        menu.addAction("工作流列表", lambda: (self.switch(0), self.editor.library.select(1)))
-        menu.addAction("新建工作流", lambda: (self.switch(0), w.act_new.trigger()))
+        menu.addAction("工作流列表", lambda: self.switch(0) and self.open("library"))
+        menu.addAction("新建工作流", lambda: self.switch(0) and w.act_new.trigger())
         if self.selected_data().get("name", w.active_script) == w.active_script:
             for action in (w.act_save, w.act_save_as):
                 menu.addAction(action)
@@ -366,6 +448,10 @@ class FusionShell(QWidget):
         dots.toggled.connect(w.view.set_fusion_dots)
         for action in (w.act_grid, w.act_edge_straight):
             menu.addAction(action)
+        breakpoints = menu.addAction("启用编排断点")
+        breakpoints.setCheckable(True)
+        breakpoints.setChecked(self.controls.manager.fusion_breakpoints)
+        breakpoints.toggled.connect(lambda value: setattr(self.controls.manager,"fusion_breakpoints",value))
         align = menu.addMenu(w.act_sort_menu.text())
         align.addActions([w.act_align_left, w.act_align_right, w.act_align_top, w.act_align_bottom,
                           w.act_align_hcenter, w.act_align_vcenter, w.act_arrange_h, w.act_arrange_v])
@@ -389,4 +475,6 @@ class FusionShell(QWidget):
     def shutdown(self):
         self.timer.stop()
         self.timeout.stop()
+        while self.stack:
+            self.drop()
         self.center.shutdown()
