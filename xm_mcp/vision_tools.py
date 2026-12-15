@@ -208,6 +208,7 @@ def xm_record_demo(target_id: str, action: Literal["request", "status", "finish"
                    demo_id: str = "", seconds: int = 30) -> dict[str, Any]:
     """请求显示示范面板。用户在本机点击开始后，记录目标客户区的鼠标点击与拖动，按键由面板显式添加。
     5 到 120 秒，最多 100 个动作。除 request 外均传 demo_id。finished 后可用 xm_demo_to_workflow。
+    同步保存画面须用户另外勾选。recording_id 可查对应本地历史，读取和导出画面仍需分别授权。
     """
     return _call("demo", target_id=target_id, action=action, demo_id=demo_id, seconds=seconds)
 

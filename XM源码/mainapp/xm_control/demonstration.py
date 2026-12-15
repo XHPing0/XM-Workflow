@@ -8,7 +8,7 @@ from secrets import token_urlsafe
 import time
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QPushButton,
                                QVBoxLayout)
 
 from .targets import _client
@@ -80,12 +80,14 @@ def _sample(hwnd):
 
 
 class Demonstration(QDialog):
-    def __init__(self, parent, targets, seconds, is_busy):
+    def __init__(self, parent, targets, seconds, is_busy, *, service=None, local=None):
         super().__init__(parent, Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setWindowTitle("XM · 录制示范")
         self.setMinimumWidth(370)
         self.targets = targets
         self.target_id = targets.target_id
+        self.service, self.local, self.recorder = service, local, local
+        self.offset, self.last_move = 0, None
         self.is_busy = is_busy
         self.demo_id = token_urlsafe(16)
         self.seconds = seconds
@@ -102,8 +104,12 @@ class Demonstration(QDialog):
         panel.addWidget(self.heading)
         help_text = QLabel(f"开始后，切换到目标窗口示范点击或拖动，最长 {seconds} 秒。\n"
                           "只记录目标客户区内的鼠标操作。按键请在这里添加。\n"
-                          "结束后智能体可读取操作并生成流程预览。")
+                          + ("本地历史会保留带时间的操作标记。" if local else "结束后智能体可读取操作并生成流程预览。"))
         panel.addWidget(help_text)
+        self.archive = QCheckBox("同时保存本地画面和操作时间线（不共享画面）")
+        self.archive.setVisible(bool(service and not local))
+        self.archive.setEnabled(bool(service and service.target_id == self.target_id))
+        panel.addWidget(self.archive)
         self.info = QLabel("等待你开始录制")
         panel.addWidget(self.info)
         row = QHBoxLayout()
@@ -118,12 +124,15 @@ class Demonstration(QDialog):
         actions = QHBoxLayout()
         self.start = QPushButton("开始录制")
         self.start.clicked.connect(self.begin)
-        self.finish = QPushButton("结束并分享步骤")
+        self.finish = QPushButton("结束并保存" if local else "结束并分享步骤")
         self.finish.setEnabled(False)
         self.finish.clicked.connect(lambda: self.stop())
         cancel = QPushButton("丢弃")
         cancel.clicked.connect(self.reject)
-        for button in (self.start, self.finish, cancel):
+        self.marker = QPushButton("标记重点")
+        self.marker.setEnabled(False)
+        self.marker.clicked.connect(lambda: self.recorder.mark("manual") if self.recorder else None)
+        for button in (self.start, self.marker, self.finish, cancel):
             actions.addWidget(button)
         panel.addLayout(actions)
         self.timer = QTimer(self)
@@ -142,6 +151,18 @@ class Demonstration(QDialog):
         except ValueError as exc:
             self.stop(str(exc), discard=True)
             return
+        if self.archive.isChecked() and self.service and not self.local:
+            try:
+                if self.service.target_id != self.target_id:
+                    raise ValueError("请为当前目标授予录制权限。")
+                self.recorder = self.service.begin_demo(self.targets)
+            except Exception as exc:
+                self.info.setText(str(exc))
+                return
+        if self.recorder:
+            self.offset = self.recorder.now()
+        self.marker.setEnabled(bool(self.recorder))
+        self.archive.setEnabled(False)
         self.state = "recording"
         self.started = time.monotonic()
         self.deadline = self.started + self.seconds
@@ -158,6 +179,8 @@ class Demonstration(QDialog):
 
     def append(self, step):
         self.steps.append(step)
+        if self.recorder:
+            self.recorder.gesture(step, self.offset)
         if len(self.steps) >= 100:
             self.stop("已录满 100 个动作。")
 
@@ -169,11 +192,19 @@ class Demonstration(QDialog):
         if self.state != "recording":
             return
         try:
+            if self.recorder and self.recorder.stopped.is_set():
+                self.stop("画面录制已结束。")
+                return
             if self.is_busy():
                 raise ValueError("工作流开始运行，示范已取消。")
             window = self.targets.check(self.target_id)
             point, buttons = _sample(window["hwnd"])
-            gesture = self.gesture.tick(int((now - self.started) * 1000), point, buttons)
+            current = int((now-self.started)*1000)
+            if self.recorder and point is not None and not buttons and (
+                    self.last_move is None or point != self.last_move[1] and current-self.last_move[0] >= 100):
+                self.last_move = (current, point)
+                self.recorder.gesture(dict(start=current, end=current, point=point, move=True), self.offset)
+            gesture = self.gesture.tick(current, point, buttons)
             if gesture:
                 self.append(gesture)
             self.info.setText(f"录制中 · 剩余 {int(self.deadline - now) + 1} 秒 · 已收集 {len(self.steps)} 个动作")
@@ -181,6 +212,8 @@ class Demonstration(QDialog):
             self.stop(str(exc), discard=True)
 
     def stop(self, reason="", discard=False):
+        if self.state == "recording" and self.recorder:
+            self.recorder.stop(False if discard else None)
         self.timer.stop()
         self.reason = reason
         self.state = "cancelled" if discard else "finished"
@@ -193,5 +226,6 @@ class Demonstration(QDialog):
 
     def status(self):
         return {"demo_id": self.demo_id, "state": self.state, "step_count": len(self.steps),
+                "recording_id": self.recorder.key if self.recorder and self.state != "cancelled" else None,
                 "reason": self.reason, "seconds_left": max(0, round(self.deadline - time.monotonic()))
                 if self.timer.isActive() else 0}

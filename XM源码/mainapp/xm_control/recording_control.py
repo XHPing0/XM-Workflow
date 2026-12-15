@@ -38,6 +38,8 @@ class Recordings:
             self.library = Library(self.default_dir)
         self.lock = RLock()
         self.active = self.panel = self.arm = None
+        from .replay_control import ReplayControl
+        self.replay = ReplayControl(self)
         self.closed = False
         self.lease = 0
         self.recent = OrderedDict()
@@ -65,7 +67,7 @@ class Recordings:
         self.target_id = ""
         self.grant.setChecked(False)
         current = self.active
-        if current and current.owner == "mcp":
+        if current and current.owner in ("mcp", "demo"):
             current.stop(reason="permission_revoked")
 
     def refresh(self):
@@ -90,6 +92,7 @@ class Recordings:
         self.button.setText(text)
         if self.panel and self.panel.isVisible():
             self.panel.refresh()
+            self.panel.history.select()
 
     def status(self):
         current = self.active
@@ -115,6 +118,10 @@ class Recordings:
             if session.plan and not session.is_active:
                 item.stop(reason="session_ended")
             return item
+
+    def begin_demo(self, targets):
+        source = window_source(targets.item, expected_size=targets.size, expected_dpi=targets.dpi)
+        return self.start(manual_session(), source, options(targets.size), "demo")
 
     def local(self, targets, sid, **params):
         targets.check(targets.target_id)
@@ -201,6 +208,7 @@ class Recordings:
                 from .documents import _regular
                 _regular(path, folder=True)
             self.revoke()
+            self.replay.revoke()
             self.library = Library(path)
             self.preference.setValue("storage", str(path) if parent else "")
             self.preference.sync()
@@ -220,6 +228,7 @@ class Recordings:
     def close(self):
         self.closed = True
         self.timer.stop()
+        self.replay.close()
         self.arm = None
         if self.active:
             self.active.stop(reason="editor_exit")

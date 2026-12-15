@@ -213,7 +213,8 @@ class Vision:
             self.controls.canvas.require_idle()
             self.targets.check(target_id)
             self._forget_demo()
-            self.demo = Demonstration(self.controls.window, self.targets, seconds, self.controls.manager.active_scripts)
+            self.demo = Demonstration(self.controls.window, self.targets, seconds, self.controls.manager.active_scripts,
+                                      service=self.controls.recordings)
             self.demo.show()
         elif not self.demo or self.demo.demo_id != demo_id:
             raise ValueError("无效的示范编号。")

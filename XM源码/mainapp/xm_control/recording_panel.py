@@ -116,6 +116,8 @@ class RecordingPanel(QDialog):
         form.addRow("本地配额", row)
         self.evidence = QCheckBox("另存同一后台目标的无损识别裁剪，跳过越界或遮挡区")
         form.addRow("识别证据", self.evidence)
+        self.demo = QCheckBox("同步记录目标内的鼠标操作和面板添加的按键，最长 120 秒")
+        form.addRow("操作示范", self.demo)
         hint = QLabel("窗口可见内容可能含隐私，请先设置遮挡区。默认不录声音和键入内容。"
                       "异常模式只保留标记前后的片段。")
         hint.setWordWrap(True)
@@ -144,6 +146,8 @@ class RecordingPanel(QDialog):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         top.addWidget(self.table)
+        from .history_actions import HistoryActions
+        self.history = HistoryActions(self, service, top)
         self.manage = QHBoxLayout()
         top.addLayout(self.manage)
         self.offset = 0
@@ -195,12 +199,21 @@ class RecordingPanel(QDialog):
             sid = self.sessions.currentData()
             if self.mode.currentData() == "full" and not sid:
                 raise ValueError("全程模式请选择当前会话或下一次工作流。")
-            self.service.local(self.targets, sid, mode=self.mode.currentData(),
+            if self.demo.isChecked() and (sid or self.mode.currentData() != "manual" or
+                                          self.service.controls.manager.active_scripts()):
+                raise ValueError("请在无运行任务时选择独立录制和手动模式。")
+            item = self.service.local(self.targets, sid, mode=self.mode.currentData(),
                                fps=self.fps.value(), quality=self.quality.value(), region=rect(self.region.text()),
                                redactions=[rect(x) for x in self.masks.text().replace("；", ";").split(";") if x.strip()],
                                quota_bytes=self.quota.value()*1024**2, auto_clean=self.clean.isChecked(),
                                ring_seconds=self.ring.value(), pre_seconds=self.pre.value(), post_seconds=self.post.value(),
                                keep_evidence=self.evidence.isChecked())
+            if self.demo.isChecked():
+                from .demonstration import Demonstration
+                self.example = Demonstration(self, self.targets, 120, self.service.controls.manager.active_scripts,
+                                             local=item)
+                self.example.show()
+                self.example.begin()
             self.refresh()
         except Exception as exc:
             QMessageBox.warning(self, "无法开始录制", getattr(exc, "data", {}).get("message", str(exc)))
@@ -234,7 +247,10 @@ class RecordingPanel(QDialog):
         self.reload_history()
 
     def reload_history(self):
-        data = self.service.library.catalog(cursor=self.offset)
+        data = self.service.library.catalog(cursor=self.offset, **self.history.filters())
+        self.table.blockSignals(True)
+        self.table.clearSelection()
+        self.table.setCurrentCell(-1, -1)
         self.rows = data["recordings"]
         self.table.setRowCount(len(self.rows))
         for i, r in enumerate(self.rows):
@@ -246,6 +262,8 @@ class RecordingPanel(QDialog):
                 cell = QTableWidgetItem(str(value))
                 cell.setToolTip(r["recording_id"] + " " + str(r.get("reason", "")))
                 self.table.setItem(i, j, cell)
+        self.table.blockSignals(False)
+        self.history.select()
         self.table.resizeColumnsToContents()
         self.table.horizontalHeader().setStretchLastSection(True)
 
@@ -257,6 +275,8 @@ class RecordingPanel(QDialog):
         if delete and QMessageBox.question(self, "删除历史", "确定永久删除所选记录？") != QMessageBox.Yes:
             return
         try:
+            if delete:
+                self.service.replay.revoke(row["recording_id"])
             self.service.library.change(row["recording_id"], remove=delete,
                                         protect=None if delete else not row.get("protected"))
             self.reload_history()

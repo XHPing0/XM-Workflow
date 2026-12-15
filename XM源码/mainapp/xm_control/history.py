@@ -137,7 +137,8 @@ class Library:
         finally:
             db.close()
 
-    def catalog(self, *, session_id=None, status=None, has_incident=None, cursor=0, limit=50):
+    def catalog(self, *, session_id=None, status=None, has_incident=None, cursor=0, limit=50,
+                query="", source_revision="", created_from=None, created_to=None):
         if not (type(cursor) is int and cursor >= 0 and type(limit) is int and 1 <= limit <= 200):
             raise HistoryError("INVALID_ARGUMENT", "cursor 不能为负，limit 需在 1 至 200。")
         if status and status not in STATES:
@@ -152,6 +153,14 @@ class Library:
             if session_id and row.get("session_id") != session_id or status and row["status"] != status:
                 continue
             if has_incident is not None and bool(row.get("incidents")) != has_incident:
+                continue
+            if query and query.casefold() not in str(row.get("name", "")).casefold():
+                continue
+            if source_revision and not str(row.get("source_revision", "")).startswith(source_revision):
+                continue
+            if created_from is not None and row.get("created_at", 0) < created_from:
+                continue
+            if created_to is not None and row.get("created_at", 0) >= created_to:
                 continue
             items.append({**row, "bytes": size})
         items.sort(key=lambda i: (i.get("created_at", 0), i["recording_id"]), reverse=True)

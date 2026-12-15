@@ -309,12 +309,23 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(observed["difference"]["change_box"], [110, 70, 140, 60])
                 await call("run_observed", **{**observe, "revision": "old"}, error="版本已变化")
 
+                await flag(folder, "allow_record")
                 requested = await call("record_demo", **target, action="request")
                 self.assertEqual(requested["state"], "requested")
                 demo = {**target, "demo_id": requested["demo_id"]}
+                await flag(folder, "demo_archive")
                 await flag(folder, "demo_input")
                 self.assertEqual((await call("record_demo", **demo, action="status"))["step_count"], 2)
-                self.assertEqual((await call("record_demo", **demo, action="finish"))["state"], "finished")
+                await asyncio.sleep(.3)
+                completed = await call("record_demo", **demo, action="finish")
+                self.assertEqual(completed["state"], "finished")
+                self.assertTrue(completed["recording_id"])
+                for _ in range(50):
+                    if not (await call("editor_status"))["recording"]["current"]["active"]:
+                        break
+                    await asyncio.sleep(.04)
+                sync = await call("get_timeline", recording_id=completed["recording_id"], tracks=["mouse","keyboard"])
+                self.assertEqual([e["track"] for e in sync["events"]], ["keyboard", "mouse"])
                 preview = await call("demo_to_workflow", **demo, name="示范成果")
                 self.assertFalse(preview["saved"])
                 self.assertTrue(preview["compiled"])

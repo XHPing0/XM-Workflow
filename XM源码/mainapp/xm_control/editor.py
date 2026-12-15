@@ -102,6 +102,7 @@ class Controls(QObject):
     def _refresh(self):
         if not self.enabled.isChecked():
             self.external.setChecked(False)
+            self.recordings.replay.revoke()
             self.visual.setChecked(False)
             text = "MCP 已暂停"
         elif self.external.isChecked():
@@ -258,6 +259,10 @@ class Controls(QObject):
                       "performance_status": self.performance.status, "performance_report": self.performance.report,
                       "recording_start": self.recordings.start_mcp, "recording_stop": self.recordings.stop_mcp,
                       "recording_pulse": self.recordings.pulse, "list_recordings": self.recordings.library.catalog,
+                      "get_timeline": self.recordings.replay.get_timeline,
+                      "get_recording_frame": self.recordings.replay.get_frame,
+                      "history_poll": self.recordings.replay.poll,
+                      "export_clip": self.recordings.replay.export,
                       "vision": self.vision.dispatch}
         if method not in operations:
             raise ValueError("不支持的编辑器操作。")

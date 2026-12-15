@@ -56,6 +56,38 @@ def main(folder):
                 if step:
                     dialog.append(step)
 
+        def history_read():
+            bridge.recordings.show()
+            panel = bridge.recordings.panel
+            panel.tabs.setCurrentIndex(1)
+            panel.reload_history()
+            panel.table.selectRow(0)
+            panel.history.read.setChecked(True)
+            panel.history.play()
+
+        def playback_check():
+            panel = bridge.recordings.panel.history
+            player = panel.players[panel.key]
+            assert player.picture is not None
+            player.seek(1010)
+            player.step(1)
+            assert player.position == 1100
+            player.step(-1)
+            assert player.position == 1000
+            player.jump_node(1)
+            assert player.position == 2000
+            player.jump_incident(1)
+            assert player.position == 4400
+            for index in range(4):
+                player.speed.setCurrentIndex(index)
+                player.toggle()
+                player.tick()
+                player.pause()
+            player.node.setText("2")
+            player.overlay.setChecked(True)
+            player.native.setChecked(True)
+            assert player.graph.isReadOnly() and player.details.isReadOnly()
+
         def check():
             if (folder / "quit").exists():
                 app.exit(0)
@@ -68,6 +100,11 @@ def main(folder):
                                  ("allow_record", lambda: bridge.recordings.grant.setChecked(True)),
                                  ("deny_record", lambda: bridge.recordings.grant.setChecked(False)),
                                  ("record_panel", lambda: bridge.recordings.show()),
+                                 ("history_read", history_read),
+                                 ("check_playback", playback_check),
+                                 ("history_export", lambda: bridge.recordings.panel.history.write.setChecked(True)),
+                                 ("history_revoke", lambda: bridge.recordings.panel.history.read.setChecked(False)),
+                                 ("demo_archive", lambda: bridge.vision.demo.archive.setChecked(True)),
                                  ("revoke", lambda: bridge.visual.setChecked(False)),
                                  ("demo_input", demo_input),
                                  ("change_during_run", mark_on_run),

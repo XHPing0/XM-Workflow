@@ -161,6 +161,25 @@ class Recorder:
         row = dict(t_ms=stamp if when is None else when, seq=seq, incident_id=key, track="incident", kind=reason)
         return key if self.enqueue(row) else None
 
+    def gesture(self, step, offset):
+        if self.stopped.is_set():
+            return
+        seq, _ = self.session.clock.stamp()
+        data = {**step, "start": step["start"]+offset, "end": step["end"]+offset}
+        if "path" in step:
+            data["path"] = [[t+offset, xy] for t, xy in step["path"]]
+        key = "key" in data
+        if not key:
+            region = QRect(*self.settings["region"])
+            masks = [QRect(*r) for r in self.settings["redactions"]]
+            points = [data[k] for k in ("point", "end_point") if k in data]
+            points.extend(p for _, p in data.get("path", []))
+            if any(not region.contains(*p) or any(mask.contains(*p) for mask in masks) for p in points):
+                return
+        kind = "key" if key else "move" if data.get("move") else "drag" if data.get("path") else "click"
+        self.enqueue(dict(t_ms=data["start"], end_ms=data["end"], seq=seq, track="keyboard" if key else "mouse",
+                          kind=kind, gesture=data, details={"point": data.get("point")}))
+
     def observe(self, event):
         if event.session_id != self.session.session_id or self.stopped.is_set() or event.t_ms is None:
             return
