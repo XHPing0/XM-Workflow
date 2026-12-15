@@ -100,6 +100,9 @@ class Preview(QWidget):
                             CLEAR+"QPushButton{background:rgba(22,29,42,194);color:white;"
                             "border:1px solid rgba(255,255,255,175);border-radius:10px}", "white")
         self.open = button(self," 画面录制",page.settings,"film",style=LINK,tint=ACCENT)
+        self.enlarge=button(self,"",page.enlarge,"scan","查看当前画面",style=CLEAR+
+                            "QPushButton{background:rgba(255,255,255,245);border-radius:10px}")
+        self.enlarge.hide()
         self.notice = label(self)
         self.notice.setAlignment(Qt.AlignCenter)
         self.notice.setStyleSheet("color:white;background:rgba(25,33,47,210);border-radius:5px")
@@ -115,8 +118,9 @@ class Preview(QWidget):
         w,h = self.width(),self.height()
         place(self.badge,17*s,17*s,154*s,44*s,20,False,s)
         place(self.live,w-163*s,17*s,145*s,44*s,20,True,s)
+        place(self.enlarge,w-62*s,h-58*s,45*s,42*s,20,False,s)
         place(self.open,w/2-85*s,h/2+14*s,170*s,42*s,18,False,s)
-        place(self.notice,16*s,h-43*s,w-32*s,32*s,16,False,s)
+        place(self.notice,16*s,h-49*s,w-88*s,33*s,16,False,s)
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -584,6 +588,7 @@ class FusionRun(QWidget):
 
     def clean_images(self):
         self.frame_key = None
+        self.preview.enlarge.hide()
         self.preview.picture = QImage()
         self.preview.overlay = None
         self.preview.update()
@@ -690,6 +695,18 @@ class FusionRun(QWidget):
         self.live = False
         self.show_position(stamp,row)
 
+    def enlarge(self):
+        from .fusion_media import inspect_frame
+        shell=getattr(self.controls.window,"fusion",None)
+        image=self.preview.picture
+        if shell and not image.isNull() and self.clip and self.frame_key:
+            self.stop_playback()
+            area=self.clip.roi
+            encoding=image.text("xm_encoding")
+            original=bool(area and tuple(area[2:])==image.size().toTuple())
+            return inspect_frame(shell,image,dict(rect=area,encoding=encoding,native_size=original,
+                                                  lossless=encoding=="png" and original),"运行画面")
+
     def follow_live(self):
         self.stop_playback()
         self.live = True
@@ -737,6 +754,7 @@ class FusionRun(QWidget):
         selected = clip.image_at(stamp)
         if selected != self.frame_key:
             self.frame_key = None
+            self.preview.enlarge.hide()
             self.preview.picture = QImage()
         self.preview.open.setVisible(not clip.key)
         self.preview.note = ("加载画面…" if selected else "此处没有回放帧" if clip.key else
@@ -814,6 +832,7 @@ class FusionRun(QWidget):
                         self.tracks.update()
                     elif not small and requested==point:
                         self.preview.picture = image
+                        self.preview.enlarge.setVisible(not image.isNull())
                         self.frame_key = requested
                         if image.isNull():
                             self.preview.note = "此帧不可用"

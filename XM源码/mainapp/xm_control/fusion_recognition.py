@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer
+from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QMenu
 
 from . import frames
@@ -326,16 +327,19 @@ class RecognitionPage(PixelPage):
         self.shell.open("history",receiver=self.import_history)
 
     def import_history(self,image,meta):
+        from .fusion_media import history_quality
         area=profiles.rectangle(meta["rect"])
         w,h=area[2:]
         if w*h>16777216 or image.isNull():
             raise ValueError("历史画面尺寸无效，请重新选择")
         label=f"历史画面 · {meta['actual_ms']/1000:.2f} 秒"
         if (image.width(),image.height())!=(w,h):
-            image=image.scaled(w,h,Qt.IgnoreAspectRatio,Qt.SmoothTransformation)
-            label+=" · 已还原尺寸"
+            raise ValueError("这条历史记录仅有缩放预览，无法用于原像素选取。请选择原尺寸画面。")
+        self.quality=history_quality(meta)
         frame=frames.Frame(image.convertToFormat(QImage.Format_RGBA8888),list(area),label)
         self.set_frame(frame,replace_range=True,temporary=True)
+        if not meta.get("lossless"):
+            self.message("这张历史画面已经过压缩，精确匹配和取色建议改用原图。")
 
     def stop(self):
         self.live_generation+=1
@@ -390,10 +394,11 @@ class RecognitionPage(PixelPage):
         self.bound_source=source
         self.frame=frame
         self.bounds=bounds
+        if not frame.source.startswith("历史画面"):
+            self.quality="JPEG 已压缩" if "JPEG" in frame.source else ""
         if replace_range or (self.temporary and temporary is None):
             if self.scope.currentIndex()!=3:
                 self.scope.setCurrentIndex(1)
-            if self.scope.currentIndex()!=3:
                 self.roi_changed.discard(self.kind)
                 for key in ("识别范围","范围来源"):
                     if key in self.original and self.kind==self.base_kind:

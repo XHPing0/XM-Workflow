@@ -188,13 +188,32 @@ def recording_frame(library, recording_id, *, source="playback", event_seq=None,
         if overlay:
             image = annotate(image, roi, details)
         actual = entry.get("captured_ms", entry.get("details", {}).get("captured_ms", stamp))
+        encoding = "png" if data.startswith(b"\x89PNG\r\n\x1a\n") else "jpeg" if data.startswith(b"\xff\xd8") else "unknown"
+        original_size = list(roi[2:]) == [image.width(),image.height()]
         result = dict(recording_id=recording_id, source=source, actual_ms=actual, event_ms=stamp,
+                      encoding=encoding, native_size=original_size,
+                      lossless=bool(encoding=="png" and original_size and not overlay),
                       event_seq=event_seq, frame_id=entry.get("frame_id"), stream_id=entry.get("stream_id"),
                       requested_ms=requested, exact=exact, delta_ms=round(actual-requested, 3)
                       if requested is not None else None, rect=roi, input_size=[image.width(), image.height()],
                       client_size=info["target_size"], dpi=info["dpi"], redacted=info["redacted"],
                       sha256=digest, overlay=overlay, annotations=details, read_only=True)
         return image, result
+
+
+def preferred_frame(library, image, meta):
+    """Substitute only a unique lossless sample of the same source, time identity and crop."""
+    if (meta.get("lossless") or meta.get("redacted") or meta.get("overlay") or not meta.get("stream_id")
+            or meta.get("frame_id") is None or meta.get("source")!="playback"):
+        return image,meta
+    try:
+        sample,detail=recording_frame(library,meta["recording_id"],source="evidence",
+                                      stream_id=meta["stream_id"],frame_id=meta["frame_id"])
+    except HistoryError:
+        return image,meta
+    if detail["lossless"] and detail["rect"]==meta["rect"]:
+        return sample,detail
+    return image,meta
 
 
 def preview(library, recording_id, **kwargs):

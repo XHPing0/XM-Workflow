@@ -110,7 +110,7 @@ class HistoryPage(Board):
         self.delay.timeout.connect(self.search)
         self.receiver=receiver
         if receiver or event or shell.tab()!=1 or shell.page_id() in ("demo","incidents"):
-            name="识别测试" if receiver else "异常记录" if event or shell.page_id()=="incidents" else "操作示范" if shell.page_id()=="demo" else "返回"
+            name="视觉工作台" if receiver else "异常记录" if event or shell.page_id()=="incidents" else "操作示范" if shell.page_id()=="demo" else "返回"
             self.action(self,name,shell.back,20,10,181,53,"left","plain",21,size=25)
             self.divider(self,219,24,1,27)
             self.title(self,"选择历史画面" if receiver else "历史回放",249,10,142,51,21,False)
@@ -192,11 +192,23 @@ class HistoryPage(Board):
         t=self.transport
         if not t.meta or t.raw is None or t.loaded!=t.wanted or t.key!=self.key:
             return self.info("请等待当前画面加载完成，或选择其他时间点")
-        try:
-            self.receiver(t.raw,t.meta)
-        except (KeyError,ValueError,TypeError) as exc:
-            return self.info(str(exc))
-        self.shell.back()
+        from .timeline import preferred_frame
+        current=t.raw
+        def done(data,error):
+            if not self.active or self.disposed:
+                return
+            self.export.setEnabled(True)
+            if error:
+                return self.info(error)
+            if current is not t.raw or t.loaded!=t.wanted:
+                return self.info("已切换画面，请重新选择")
+            try:
+                self.receiver(*data)
+            except (KeyError,ValueError,TypeError) as exc:
+                return self.info(str(exc))
+            self.shell.back()
+        if self.export_job.submit(preferred_frame,done,t.library,t.raw,t.meta):
+            self.export.setEnabled(False)
 
     def resized(self):
         if hasattr(self,"list"):

@@ -338,7 +338,7 @@ class RoutePage(Draft):
 
     def receive_mini(self,frame,source):
         rect=source.region or frame.rect
-        image=frame.image.copy(*rect)
+        image=frame.crop(rect)
         bgr=native.core.qimage_to_bgr(image)
         if bgr is None:
             raise ValueError("小地图图像不可用")
@@ -416,13 +416,15 @@ class RoutePage(Draft):
             return
         path,_=QFileDialog.getOpenFileName(self,"载入小地图","","图片 (*.png *.jpg *.bmp)")
         if path:
-            frame=native.load_image_bgr(path)
-            if frame is None:
-                self.info("无法读取图片")
-                return
-            self.frame={"frame":frame,"icon_png":self.editor._icon_png}
-            self.choose(1)
-            self.editor._on_mm_grab()
+            from .fusion_capture import read_frame
+            def use(sample,rect):
+                image=native.core.qimage_to_bgr(sample.crop(rect))
+                if image is None:
+                    raise ValueError("无法读取图片")
+                self.frame={"frame":image,"icon_png":self.editor._icon_png}
+                self.choose(1)
+                self.editor._on_mm_grab()
+            guarded(self,lambda:self.shell.open("pixels",frame=read_frame(path),accept=use,title="选取小地图"))
 
     def advanced_settings(self):
         if not self.leave():

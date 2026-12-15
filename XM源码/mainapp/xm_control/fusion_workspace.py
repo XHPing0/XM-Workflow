@@ -89,7 +89,7 @@ class PixelPage(Draft):
         self.saved_state=None
         self.action_mode=mode
         self.initial=(region, point)
-        self.quality=quality
+        self.quality=quality or ("JPEG 已压缩" if frame and "JPEG" in frame.source else "")
         self.setStyleSheet(self.styleSheet()+STYLE)
         self.header=Header(self)
         self.header.setObjectName("pixelBar")

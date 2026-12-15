@@ -58,6 +58,26 @@ def load_picture(library,key,stamp):
     return image,meta
 
 
+def history_quality(meta):
+    quality=("缩放预览" if not meta.get("native_size",True) else
+             "无损 PNG" if meta.get("lossless") else
+             "JPEG 已压缩" if meta.get("encoding")=="jpeg" else "回放画面")
+    if meta.get("redacted"):
+        quality+=" · 含遮挡"
+    return quality
+
+
+def inspect_frame(shell,image,meta,title="查看画面"):
+    from .frames import Frame
+    if not image or image.isNull():
+        return
+    rect=meta.get("rect")
+    if not rect or tuple(rect[2:])!=image.size().toTuple():
+        rect=(0,0,image.width(),image.height())
+    frame=Frame(image,list(rect),title)
+    return shell.open("pixels",frame=frame,mode="view",title=title,quality=history_quality(meta))
+
+
 class Transport(QObject):
     positionChanged=Signal(float)
     playingChanged=Signal(bool)
@@ -66,6 +86,7 @@ class Transport(QObject):
         super().__init__(owner)
         self.owner=owner
         self.view=view
+        view.expandable(self.enlarge,"查看当前画面，可放大核对像素",click=False)
         self.reader=Job(owner)
         self.timer=QTimer(self,interval=33)
         self.timer.timeout.connect(self.tick)
@@ -80,6 +101,12 @@ class Transport(QObject):
         self.started=None
         self.wanted=self.loaded=None
         self.raw=self.meta=None
+
+    def enlarge(self):
+        self.pause()
+        if self.loaded!=self.wanted or self.raw is None or not self.meta:
+            return self.owner.info("请等待当前画面加载完成")
+        return inspect_frame(self.owner.shell,self.raw,self.meta,"回放画面")
 
     def reset(self):
         self.serial+=1
@@ -174,7 +201,7 @@ class Transport(QObject):
                 else:
                     self.raw,self.meta=result
                     self.view.set_image(self.raw)
-                    self.view.setToolTip("画面时间 "+clock(self.meta["actual_ms"])+"  ·  点击播放或暂停")
+                    self.view.setToolTip(clock(self.meta["actual_ms"])+"  ·  "+history_quality(self.meta)+"  ·  点击播放或暂停")
             self.decode()
         self.reader.submit(load_picture,done,self.library,self.key,stamp)
 

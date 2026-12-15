@@ -150,6 +150,8 @@ def read_frame(path, label="本地图片"):
     size=reader.size()
     if not size.isValid() or size.width()*size.height()>targets.MAX_PIXELS:
         raise ValueError("图像无法读取或分辨率过大")
+    if bytes(reader.format()).lower() in (b"jpeg",b"jpg"):
+        label+=" · JPEG 已压缩"
     image=reader.read()
     if image.isNull():
         raise ValueError(reader.errorString())
@@ -301,7 +303,7 @@ class WindowPage(Board):
                                  530,17,526,51,17,False,MUTED)
         self.subtitle.setVisible(not self.owner_name or self.session_only)
         if self.session_only and confirm_text:
-            self.subtitle.setText("仅用于当前卡片，不影响其他卡片")
+            self.subtitle.setText("选取后在大图中确认，取消不写入卡片" if confirm_text=="下一步" else "仅用于当前卡片，不影响其他卡片")
         left=self.surface(10,88,398,770,True)
         self.title(left,"可用窗口",24,11,249,48,23)
         self.query=self.area(line_edit(left,"搜索窗口",search=True),22,74,354,46,19)

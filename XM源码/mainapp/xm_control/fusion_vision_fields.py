@@ -358,7 +358,9 @@ class Visual:
                 if self.p.get("截图模式")=="批量截图":
                     f.number("批量截图阈值",1,50,10,"截图阈值")
                     f.number("批量截图时长",1,86400,10,"截图时长",suffix=" 秒")
+                from .fusion_pick import picker
                 f.line("图片范围","模板位置",hint="X,Y,宽,高")
+                picker(f,"图片范围","框选模板位置")
                 f.choice("图片范围坐标系","客户区 屏幕","模板坐标")
                 f.line("图片存储子文件夹","存储子目录")
             f.choice("识别范围坐标系","客户区 屏幕","范围坐标")

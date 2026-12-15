@@ -195,7 +195,7 @@ class Detail(Board):
         self.point.setToolTip("移除断点" if self.point.isChecked() else "设置断点")
         testable=self.node.spec.name in ("图片","OCR","颜色")
         self.test.setEnabled(testable)
-        self.test.setToolTip("打开识别测试" if testable else "仅图片、OCR 和颜色卡支持单帧测试")
+        self.test.setToolTip("打开视觉工作台" if testable else "仅图片、OCR 和颜色卡支持单帧测试")
         self.summary.setVisible(testable)
         ready=self.result.get("matched")
         self.status.setText("单卡测试通过" if ready else "单卡未命中" if ready is False else "等待单卡测试")

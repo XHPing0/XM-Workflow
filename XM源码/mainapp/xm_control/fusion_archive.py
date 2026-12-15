@@ -29,11 +29,17 @@ def incident_context(library,row):
         matched=bool(match and json.loads(match[0]).get("incident_id")==row["incident_id"])
     query={"event_seq":row["event_seq"]} if matched else {"t_ms":row["t_ms"]}
     try:
-        image,data=recording_frame(library,key,**query)
+        if matched:
+            try:
+                image,data=recording_frame(library,key,source="evidence",**query)
+            except HistoryError:
+                image,data=recording_frame(library,key,**query)
+        else:
+            image,data=recording_frame(library,key,**query)
         note="" if matched and data["exact"] else "相邻回放画面，不能作为该次判定的原始证据"
-        return snapshot,image,note
+        return snapshot,image,note,data
     except HistoryError as exc:
-        return snapshot,None,exc.data["message"]
+        return snapshot,None,exc.data["message"],{}
 
 
 def graph_view(snapshot,path):

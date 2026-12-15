@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QInputDialog,QMenu
 from mainapp.script_engine import trigger_rules
 from .fusion_policy import PolicyPage, Rules, choice, set_option
 from .fusion_kit import ACCENT, INK, MUTED, ImageView, integer, guarded, recolor, ellipsis
-from .fusion_diagram import picture
+from .fusion_diagram import picture,show_template
 from .trigger_panel import MODES, REPEAT, RuleEditor
 
 
@@ -49,6 +49,9 @@ class TriggerPage(PolicyPage):
             self.title(panel,title,105,y-4,148,45,25)
         self.before=self.area(ImageView(panel),257,110,343,166)
         self.after=self.area(ImageView(panel),257,455,343,156)
+        for view in (self.before,self.after):
+            view.expandable(lambda v=view:guarded(self,lambda:show_template(self.shell,self.controls.root,v.template)),
+                            "查看场景模板原图")
         for label,y in (("场景",134),("连续确认",203),("成功场景",478),("继续位置",547)):
             self.title(panel,label,653,y,126,45,21,False)
         self.divider(panel,88,307,1050)
@@ -134,6 +137,7 @@ class TriggerPage(PolicyPage):
             item=next((r for r in recognizers if r.get("type")=="图片"),None)
             view.empty=(d.get("name") or ("选择成功场景" if automatic else "无需自动恢复")
                         if view is self.after else d.get("name") or "选择触发场景")
+            view.template=(item["params"].get("图片列表") or [None])[0] if item else None
             view.set_image(picture(self.controls.root,item) if item else None)
 
     def update_value(self,key,value):

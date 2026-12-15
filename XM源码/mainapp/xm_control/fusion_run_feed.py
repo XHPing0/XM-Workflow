@@ -140,4 +140,5 @@ def decode(library, key, sid, point, small=False):
         return QImage()
     if small:
         return image.scaled(132, 70, Qt.KeepAspectRatio, Qt.FastTransformation)
+    image.setText("xm_encoding","png" if pair[0].startswith(b"\x89PNG") else "jpeg")
     return image

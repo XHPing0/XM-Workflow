@@ -11,7 +11,7 @@ from .fusion_kit import (Table, Switch, ImageView, Segments, ACCENT, MUTED, INK,
                          label_icon, line_edit, integer, select, row_layout, guarded, ellipsis)
 from .fusion_node import Draft, outgoing
 from .fusion_style import mcp_text, binding
-from .fusion_diagram import picture
+from .fusion_diagram import picture,show_template
 from .fusion_capture import Job, local_source
 from .scene_probe import evaluate
 
@@ -56,7 +56,7 @@ class ScenesPage(Draft):
         self.divider(self,191,29,1,30)
         self.area(label_icon(self,"layers",INK,30),228,25,35,39)
         self.title(self,"多场景识别",279,15,448,57,27)
-        self.preview_button=self.action(self," 预览一帧",lambda:guarded(self,self.preview),
+        self.preview_button=self.action(self," 测试一次",lambda:guarded(self,self.preview),
                                         1287,20,181,49,"camera","outline",21)
         self.action(self,"应用到画布",lambda:guarded(self,self.apply),1486,20,164,49,"","primary",20)
         left=self.surface(11,94,1106,767,True)
@@ -86,6 +86,7 @@ class ScenesPage(Draft):
         self.rename=self.action(right,"",self.rename_scene,374,70,48,44,"edit","plain",tip="重命名场景")
         self.remove_button=self.action(right,"",self.remove,444,70,48,44,"trash","plain",tip="移除当前候选")
         self.image=self.area(ImageView(right,"选择一个场景查看条件"),32,125,466,202)
+        self.image.expandable(lambda:guarded(self,self.enlarge),"查看场景原图")
         self.condition=self.action(right,"",self.library,25,333,473,43,"image","nav",18,tip="查看场景定义")
         self.fields={}
         for i,(k,label) in enumerate((("priority","优先级"),("confirm_frames","确认帧数"),
@@ -208,6 +209,20 @@ class ScenesPage(Draft):
         for toggle in getattr(self,"toggles",[]):
             toggle.setFixedSize(round(55*self.scale),round(29*self.scale))
 
+    def enlarge(self):
+        if not 0<=self.selected_index<len(self.listed):
+            return
+        row=self.listed[self.selected_index]
+        result=self.results.get(row.get("branch_id"))
+        if result and self.frame:
+            page=self.shell.open("pixels",frame=self.frame,title="场景测试",mode="view")
+            if result.get("matched") and result.get("box"):
+                page.image.boxes=[(result["box"],"命中","#60f8a7")]
+            return page
+        for item in self.definition(row).get("recognizers",[]):
+            if item.get("type")=="图片" and item["params"].get("图片列表"):
+                return show_template(self.shell,self.controls.root,item["params"]["图片列表"][0])
+
     def set_thumb(self,view,row):
         d=self.definition(row)
         recognizers=d.get("recognizers",[])
@@ -217,7 +232,8 @@ class ScenesPage(Draft):
         if result and self.frame and (view is self.image or not any(r["type"]=="图片" for r in recognizers)):
             view.set_image(self.frame.image)
             if result.get("matched") and result.get("box"):
-                view.boxes=[(result["box"],"","#60f8a7")]
+                x,y,w,h=result["box"]
+                view.boxes=[((x-self.frame.rect[0],y-self.frame.rect[1],w,h),"","#60f8a7")]
         else:
             p=next((picture(self.controls.root,r) for r in recognizers if r["type"]=="图片"),None)
             view.set_image(p)
@@ -386,7 +402,10 @@ class ScenesPage(Draft):
             return
         marker=self.version
         def calc():
+            from .fusion_recognition import limited
             sample=frame or source.grab()
+            if source and source.region:
+                sample=limited(sample,source.region)
             found=evaluate(sample,defs,lambda:None)
             status=scenes.Selector(params).tick(1,0,found)
             return sample,found,status

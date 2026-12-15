@@ -8,6 +8,7 @@ from mainapp.script_engine import contracts,stability,scenes
 from .fusion_fields import action,fixed,compact
 from .fusion_kit import select,text,row_layout,MUTED,RED,ellipsis
 from .fusion_vision_fields import window_fields,FRONT,DRIVERS
+from .fusion_pick import picker
 
 
 def sub(form,key):
@@ -61,7 +62,7 @@ def legacy_window(f):
         f.hint("独立窗口 · "+name)
     def choose():
         def receive(frame,source):
-            f.edit({"绑定目标窗口":True,"目标窗口":dict(source.item)},rebuild=True)
+            f.edit({"绑定目标窗口":True,"目标窗口":source.native()},rebuild=True)
         if f.panel.finish():
             f.panel.shell.open("window",receiver=receive,confirm_text="用于此卡片")
     buttons=[("更换窗口" if bound else "指定独立窗口",choose,"monitor")]
@@ -134,6 +135,7 @@ def wait_fields(f):
                 return False
             return f.edit({k:result[0] if k=="region" else result})
         f.line(key,label,value=raw,hint="X,Y,宽,高",change=area)
+        picker(f,key,"框选检测区域" if key=="region" else "添加忽略区域")
     for key,label in (("confirm_frames","连续确认"),("interval_ms","采样间隔"),("timeout_ms","超时"),
                       ("hold_ms","保持时长"),("pixel_threshold","像素阈值")):
         f.number(key,*stability.RANGES[key],label,suffix=" ms" if key.endswith("_ms") else "")
@@ -160,6 +162,7 @@ def device(f,kind):
             f.flag("使用传入参数","使用上一步坐标",rebuild=True)
             if not f.p.get("使用传入参数"):
                 f.line("移动坐标",hint="X,Y")
+                picker(f,"移动坐标","从画面取点","point")
             f.choice("移动方式","闪现 平滑",rebuild=True)
             if f.p.get("移动方式")=="平滑":
                 f.number("移动平滑度",1,1000,60)
@@ -294,6 +297,7 @@ def tracking(f):
     f.choice("侦测类型","图片 颜色 文字 YOLO",rebuild=True)
     kind=f.p.get("侦测类型","图片")
     f.line("识别范围",hint="X,Y,宽,高")
+    picker(f,"识别范围","框选识别范围")
     if direction:
         f.choice("判定方向","向左 向右 向上 向下",default="向右")
         f.number("最小位移px",0,200,4,"最小位移",suffix=" px")
@@ -310,6 +314,7 @@ def tracking(f):
             b.line("识别文本")
         elif kind=="颜色":
             b.line("色值",hint="#FFFFFF")
+            picker(b,"色值","从画面取色","color")
             for color in "RGB":
                 b.number(color+"容差",0,255,0)
         elif kind=="图片":
@@ -324,6 +329,7 @@ def tracking(f):
     f.choice("识别模式",FRONT)
     legacy_window(f)
     f.line("批量截图范围","截图范围",hint="X,Y,宽,高")
+    picker(f,"批量截图范围","框选截图范围")
     f.choice("轮询间隔ms",[(str(n)+" ms",n) for n in (50,100,200,500)],"检测间隔",200)
     f.number("确认帧数",1,10,3)
     f.choice("超时模式","无限 限时",rebuild=True)
@@ -358,7 +364,8 @@ def templates(f):
         f.hint(name)
         f.number("相似度"+str(i),1,100,90,"相似度",suffix=" %",value=threshold,change=adjust)
         f.add(action(f.body,"移除模板",lambda n=i:f.edit({"图片列表":items[:n]+items[n+1:]},rebuild=True),"minus","plain"))
-    f.add(action(f.body,"添加模板",add,"image"))
+    f.add(action(f.body,"导入模板",add,"image"))
+    picker(f,"图片列表","截取模板")
 
 
 def recording(f):
@@ -403,6 +410,7 @@ def recording(f):
     cfg.choice("capture_shape",[("圆形","circle"),("矩形","rect")],"采集形状")
     cfg.flag("mini_transparent","半透明小地图",True)
     cfg.choice("fps",[(str(n),n) for n in (5,10,15)],"每秒帧数",10)
+    picker(cfg,"offset","框选小地图")
     for key in ("region","rect","offset","nav_disc"):
         def coords(raw,field=key):
             if not raw.strip():
@@ -420,7 +428,7 @@ def recording(f):
             return cfg.edit({field:value})
         cfg.line(key,{"region":"采集区域","rect":"小地图区域","offset":"相对偏移","nav_disc":"导航盘参数"}[key],
                  value=json.dumps(cfg.p[key],ensure_ascii=False) if key in cfg.p else "",change=coords,
-                 hint="[X,Y]" if key=="offset" else "由地图工具设置")
+                 hint="[X,Y,宽,高]" if key=="offset" else "由地图工具设置")
     keys=sub(f,"寻路按键配置")
     for key,default in zip(("前","后","左","右","加速"),("W","S","A","D","SHIFT")):
         keys.line(key,key+"键",default)

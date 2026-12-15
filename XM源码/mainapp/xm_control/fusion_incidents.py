@@ -82,6 +82,8 @@ class IncidentsPage(Board):
         self.media.setAlignment(Qt.AlignVCenter|Qt.AlignRight)
         self.divider(right,29,67,940)
         self.frame=self.area(ImageView(right,"尚未选择记录"),23,81,948,347)
+        self.frame_meta={}
+        self.frame.expandable(self.enlarge,"查看异常画面")
         self.near=self.title(right,"",56,380,881,35,17,False)
         self.near.setAlignment(Qt.AlignCenter)
         recolor(self.near,"white","rgba(20,26,42,200)",7)
@@ -240,7 +242,7 @@ class IncidentsPage(Board):
                     self.media.setText("回放不可用")
                     self.frame.update()
                     return
-                self.snapshot,image,note=result
+                self.snapshot,image,note,self.frame_meta=result
                 self.frame.empty=note or "没有可用画面"
                 self.frame.setToolTip(note)
                 self.frame.set_image(image)
@@ -249,6 +251,10 @@ class IncidentsPage(Board):
                 self.play.setEnabled(True)
                 self.workflow.setEnabled(bool(self.snapshot.get("nodes")))
             self.job.submit(incident_context,done,library,row)
+
+    def enlarge(self):
+        from .fusion_media import inspect_frame
+        return inspect_frame(self.shell,self.frame.image,self.frame_meta,"异常画面")
 
     def reason_text(self):
         row=self.current()

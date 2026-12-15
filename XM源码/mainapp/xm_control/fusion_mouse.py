@@ -34,6 +34,7 @@ class MousePage(Draft):
         self.view = self.host.view
         self.mounted = False
         self.prior = None
+        self.pick_binding={}
         self.wait = deepcopy(self.original.get("post_wait"))
         self.rail = self.surface(11,17,73,835,True)
         for i,(glyph,tip,fn) in enumerate((
@@ -87,7 +88,8 @@ class MousePage(Draft):
         self.title(form,"使用传入参数",32,175,300,46,20,False)
         self.incoming=self.area(Switch(form,"使用传入参数",values.get("使用传入参数")),551,183,59,30)
         self.title(form,"目标位置",32,235,172,43,20,False)
-        self.target=self.area(line_edit(form,"例如 850,620",values.get("移动坐标","")),219,235,397,43,19)
+        self.target=self.area(line_edit(form,"例如 850,620",values.get("移动坐标","")),219,235,275,43,19)
+        self.pick_button=self.action(form,"取点",lambda:guarded(self,self.pick_point),505,235,111,43,"crosshair",px=18)
         self.source=self.action(form," 匹配中心",self.show_source,219,235,397,43,"link","outline")
         self.source.setStyleSheet("QPushButton{text-align:left;padding-left:15px;background:#f8f9fc;}")
         self.title(form,"坐标偏移",32,294,175,45,20,False)
@@ -111,8 +113,9 @@ class MousePage(Draft):
         self.title(wait,"等待画面变化或稳定",32,26,538,42,22)
         self.wait_info=self.title(wait,"",32,85,574,175,18,False,MUTED)
         self.wait_info.setWordWrap(True)
-        self.action(wait,"配置等待",self.configure_wait,32,286,235,48,"clock")
-        self.action(wait,"关闭等待",self.clear_wait,285,286,190,48,"","plain")
+        self.action(wait,"配置等待",self.configure_wait,32,286,166,48,"clock")
+        self.action(wait,"框选区域",lambda:guarded(self,self.pick_wait),214,286,166,48,"crop")
+        self.action(wait,"关闭等待",self.clear_wait,396,286,166,48,"","plain")
         self.title(test,"检查操作参数",32,26,524,45,22)
         self.diagnosis=self.title(test,"",32,92,552,204,19,False,MUTED)
         self.diagnosis.setWordWrap(True)
@@ -202,6 +205,27 @@ class MousePage(Draft):
         if index==2:
             self.check()
 
+    def pick_point(self):
+        from .fusion_pick import choose
+        def use(frame,point,source,change):
+            self.pick_binding.update(change)
+            self.target.setText(",".join(map(str,point)))
+            self.change()
+        return choose(self.shell,{**self.original,**self.pick_binding},"鼠标","选取鼠标位置",use,
+                      mode="point",initial=self.target.text())
+
+    def pick_wait(self):
+        from .fusion_pick import choose
+        from mainapp.script_engine.stability import area
+        def use(frame,rect,source,change):
+            area(rect,(self.wait or {}).get("ignore",[]))
+            self.pick_binding.update(change)
+            self.wait={**(self.wait or {}),"region":list(rect)}
+            self.change()
+            self.tab(1)
+        return choose(self.shell,{**self.original,**self.pick_binding},"鼠标","框选检测区域",use,
+                      initial=(self.wait or {}).get("region",()))
+
     def configure_wait(self):
         dialog=StabilityDialog(self,self.node,post=self.wait or {})
         if dialog.exec()==QDialog.Accepted:
@@ -223,6 +247,7 @@ class MousePage(Draft):
 
     def input_changed(self,*_):
         self.target.setVisible(not self.incoming.isChecked())
+        self.pick_button.setVisible(not self.incoming.isChecked())
         self.source.setVisible(self.incoming.isChecked())
         upstream=self.upstream()
         self.source.setText("  "+("匹配中心" if upstream and upstream[0].params.get("传出结果图片中心位置")
@@ -241,7 +266,7 @@ class MousePage(Draft):
                     coord=self.target.text().strip(),mode=self.capture.currentText())
 
     def values(self):
-        p=deepcopy(self.original)
+        p={**deepcopy(self.original),**self.pick_binding}
         fields=self.fields()
         for code,key in (("action","执行方式"),("key","按键"),("incoming","使用传入参数"),
                          ("hold","长按时长"),("mode","输入模式"),("coord","移动坐标")):

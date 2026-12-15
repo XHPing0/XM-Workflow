@@ -78,7 +78,8 @@ class Canvas(yolo_annotator.AnnotationCanvas):
     def paintEvent(self,event):
         p=QPainter(self)
         try:
-            p.setRenderHints(QPainter.Antialiasing|QPainter.SmoothPixmapTransform)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setRenderHint(QPainter.SmoothPixmapTransform,self._scale*self.devicePixelRatioF()<1.)
             p.fillRect(self.rect(),Qt.white)
             if not self._image:
                 p.setFont(font(18))
@@ -166,6 +167,8 @@ class YoloPage(Board):
             self.tools.append(item)
         self.divider(left,261,23,1,30)
         self.zoom=self.action(left,"100%",self.zoom_menu,286,14,154,47,"search","plain",19,tip="缩放画布")
+        self.precise_new=self.action(left,"大图框选",lambda:self.precise(True),455,15,187,47,"crop",px=19)
+        self.precise_edit=self.action(left,"微调选框",self.precise,654,15,188,47,"scan",px=19)
         self.nav=[]
         for x,y,w,sign in ((950,15,58,-1),(1122,15,58,1),(22,678,152,-1),(1025,678,146,1)):
             title=("上一张" if sign<0 else "下一张") if y>100 else ""
@@ -228,7 +231,7 @@ class YoloPage(Board):
 
     def status_update(self):
         if self.mode==1:
-            self.zoom.setText(f" {self.canvas._scale*100:.0f}%")
+            self.zoom.setText(f" {self.canvas._scale*self.canvas.devicePixelRatioF()*100:.0f}%")
         elif self.current_page is not None:
             ellipsis(self.tip,self.workbench.lbl_hint.text())
         self.title_ds.setEnabled(not self.workbench._running_pages())
@@ -544,7 +547,53 @@ class YoloPage(Board):
 
     def selection(self):
         if not self.loading and hasattr(self,"drop"):
-            self.drop.setEnabled(self.canvas.selected_index()>=0)
+            selected=self.canvas.selected_index()
+            self.drop.setEnabled(selected>=0)
+            self.precise_edit.setEnabled(selected>=0)
+            self.precise_new.setEnabled(bool(self.canvas._image and self.classes))
+
+    def precise(self,add=False):
+        from .frames import Frame
+        canvas=self.canvas
+        boxes=canvas.boxes()
+        i=-1 if add else canvas.selected_index()
+        if not canvas._image or not self.classes or not add and not 0<=i<len(boxes):
+            return self.info("请先载入图片，再选择类别或现有标注框")
+        cls=canvas._active_class if add else boxes[i]["cls"]
+        if cls not in range(len(self.classes)):
+            return self.info("请先选择有效类别")
+        area=()
+        if not add:
+            box=boxes[i]
+            x,x2=sorted((round(box["x1"]),round(box["x2"])))
+            y,y2=sorted((round(box["y1"]),round(box["y2"])))
+            area=(x,y,max(1,x2-x),max(1,y2-y))
+        original=self.index
+        def receive(frame,region):
+            if original!=self.index or boxes!=canvas.boxes():
+                raise ValueError("当前标注已更改，请重新选取")
+            x,y,w,h=region
+            change=dict(cls=cls,x1=x,y1=y,x2=x+w,y2=y+h)
+            if add:
+                boxes.append(change)
+            else:
+                boxes[i]=change
+            canvas.set_boxes(boxes)
+            canvas._selected=len(boxes)-1 if add else i
+            canvas.selectionChanged.emit()
+            self.boxes.setCurrentRow(canvas._selected)
+        label="新建标注" if add else "微调标注"
+        image=canvas._image
+        frame=Frame(image,[0,0,*canvas.image_size()],"数据集")
+        quality="JPEG 已压缩" if self.names[original].lower().endswith((".jpg",".jpeg")) else ""
+        page=self.shell.open("pixels",frame=frame,region=area,accept=receive,title=label,
+                             quality=quality,apply_text="应用到标注")
+        page.context.setToolTip(self.classes[cls])
+        page.message("标注类别　"+self.classes[cls])
+        page.image.boxes=[((b["x1"],b["y1"],b["x2"]-b["x1"],b["y2"]-b["y1"]),
+                           canvas._class_name(b["cls"]),canvas.class_color_for(b["cls"]).name())
+                          for j,b in enumerate(boxes) if j!=i and j not in canvas.hidden]
+        return page
 
     def no_scene(self,enabled):
         if self.loading:
@@ -601,6 +650,6 @@ class YoloPage(Board):
         menu=QMenu(self)
         menu.addAction("适应画布",self.canvas.fit)
         for value in (.5,1,1.5,2,3):
-            menu.addAction(f"{value:.0%}",lambda checked=False,v=value:self.canvas.change_zoom(v))
+            menu.addAction(f"{value:.0%}",lambda checked=False,v=value:self.canvas.change_zoom(v/self.canvas.devicePixelRatioF()))
         menu.exec(self.zoom.mapToGlobal(self.zoom.rect().bottomLeft()))
         menu.deleteLater()

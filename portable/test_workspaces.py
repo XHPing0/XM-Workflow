@@ -560,6 +560,9 @@ class Case:
         page.preview(Frame(self.frame,[0,0,783,357],"测试"))
         self.wait(lambda:page.work.future is None)
         assert page.results["reward"]["matched"]
+        page.image.expand_button.click()
+        assert self.shell.page_id()=="pixels" and self.shell.pages.currentWidget().frame is page.frame
+        self.shell.back()
         self.snap(7)
         page.fields["priority"].setValue(91)
         page.move(1,0)
@@ -985,6 +988,10 @@ class Case:
         self.controls._last_notified=self.controls.incidents.changed
         self.shell.notice.hide()
         self.snap(14)
+        p.frame.expand_button.click()
+        assert self.shell.page_id()=="pixels" and self.shell.pages.currentWidget().frame.image==p.frame.image
+        self.shell.back()
+        self.wait(lambda:p.play.isEnabled())
         p.list.setCurrentRow(1)
         assert not p.play.isEnabled() and p.frame.image.isNull()
         p.toggle_search()
@@ -1022,13 +1029,15 @@ class Case:
         library=rec.library
         library.change(rec.key,protect=True)
         sandbox=self.shell.open("recognition")
-        sandbox.history.click()
+        sandbox.history_frame()
         pick=self.shell.pages.currentWidget()
         self.wait(lambda:bool(pick.key) and pick.transport.loaded is not None)
         pick.export.click()
+        self.wait(lambda:self.shell.pages.currentWidget() is sandbox)
         self.check()
         assert self.shell.pages.currentWidget() is sandbox and "历史画面" in sandbox.frame.source
         assert sandbox.frame.rect==list(sandbox.bounds) and not sandbox.bound_source
+        assert "JPEG" in sandbox.quality
         sandbox.cancel()
         assert parse("01:15.123")==75123 and parse("5.0")==5000
         self.shell.switch(1)
@@ -1045,6 +1054,13 @@ class Case:
         self.snap(16)
         p.transport.seek(7000)
         self.wait(lambda:p.transport.loaded==p.transport.wanted)
+        p.image.expand_button.click()
+        viewer=self.shell.pages.currentWidget()
+        assert self.shell.page_id()=="pixels" and viewer.frame.image==p.transport.raw
+        assert not p.active and "JPEG" in viewer.quality
+        viewer.cancel_button.click()
+        self.wait(lambda:p.transport.loaded==7000)
+        assert p.strip.selection==(5000,15000)
         self.shell.center.nav[3][0].click()
         assert not p.active and not p.transport.timer.isActive()
         self.shell.center.nav[4][0].click()
@@ -1100,6 +1116,10 @@ class Case:
         self.wait(lambda:page.transport.loaded==12000)
         assert page.wave.selection==(10000,15000)
         self.snap(15)
+        page.image.expand_button.click()
+        assert self.shell.page_id()=="pixels" and page.transport.started is None
+        self.shell.back()
+        assert page.transport.position==12400 and page.wave.selection==(10000,15000)
         page.tabs.controls[1].click()
         page.list.setCurrentRow(2)
         assert page.transport.position==12400 and not page.add.isVisible()
@@ -1319,6 +1339,20 @@ class Case:
             assert p.progress.value()==60 and len(p.canvas.boxes())==1
             self.snap(19)
             assert len(p.eyes)==1
+            previous=p.canvas.boxes()
+            p.precise_edit.click()
+            viewer=self.shell.pages.currentWidget()
+            assert self.shell.page_id()=="pixels" and "JPEG" in viewer.quality
+            viewer.picked([301,201,175,71])
+            viewer.cancel_button.click()
+            assert p.canvas.boxes()==previous and not p.dirty
+            p.precise_edit.click()
+            viewer=self.shell.pages.currentWidget()
+            viewer.picked([301,201,175,71])
+            QTest.keyClick(viewer.image,Qt.Key_Right)
+            viewer.save.click()
+            assert p.canvas.boxes()==[dict(cls=0,x1=302,y1=201,x2=477,y2=272)]
+            assert p.dirty and p.save()
             p.eyes[0].click()
             assert p.canvas.hidden=={0}
             p.eyes[0].click()
@@ -1735,7 +1769,44 @@ class Case:
                       [783,357],96,region=(254,58,314,238))
         frame=Frame(self.frame.convertToFormat(QImage.Format_RGBA8888),[0,0,783,357],"合成数据")
         set_default(s,source.native())
-        with patch.object(Source,"grab",return_value=frame) as grab,patch.object(Source,"validate",return_value={}):
+        with patch.object(Source,"grab",return_value=frame) as grab,patch.object(Source,"validate",return_value={"client_rect":[120,40,783,357]}):
+            def pick(key,value,cancel=False):
+                p.controls[key+".pick"].click()
+                lab=s.pages.currentWidget()
+                assert s.page_id()=="pixels",key
+                self.wait(lambda:lab.frame is not None and lab.work.future is None)
+                assert lab.frame is frame
+                if len(value)==2:
+                    lab.point(value)
+                else:
+                    lab.picked(value)
+                (lab.cancel_button if cancel else lab.save).click()
+                self.wait(lambda:p.isVisible())
+                self.check()
+            n=select_card("鼠标")
+            if n.params.get("使用传入参数"):
+                p.controls["使用传入参数"].click()
+            old=deepcopy(n.params)
+            pick("移动坐标",(423,287),cancel=True)
+            assert n.params==old
+            pick("移动坐标",(423,287))
+            assert n.params["移动坐标"]=="423,287" and n.params["窗口来源"]=="工作流"
+            n=select_card("稳定")
+            pick("region",[300,100,192,110])
+            pick("ignore",[310,105,40,18])
+            assert n.params["region"]==[300,100,192,110] and n.params["ignore"]==[[310,105,40,18]]
+            assert n.params["目标窗口"]["xm_capture"]["region"]==list(source.region)
+            n=select_card("变化")
+            pick("识别范围",[320,80,128,54])
+            pick("批量截图范围",[304,110,147,73])
+            assert n.params["识别范围"]=="320,80,128,54" and n.params["批量截图范围"]=="304,110,147,73"
+            n=select_card("录制")
+            from mainapp.script_engine.services.pathfinding import PARAM_KIND,CARD_KIND
+            p.controls[PARAM_KIND].setCurrentText(CARD_KIND)
+            pick("寻路录制配置.offset",[300,108,65,62])
+            cfg=n.params["寻路录制配置"]
+            assert cfg["offset"]==[300,108,65,62] and cfg["rect"]==dict(x=420,y=148,w=65,h=62)
+            print("PASS original client coordinates, wait masks, tracking, navigation and cancellation")
             n=select_card("图片")
             p.controls["范围来源"].setCurrentIndex(0)
             assert "识别范围" not in n.params and profiles.scope("图片",n.params)=="跟随捕获"
