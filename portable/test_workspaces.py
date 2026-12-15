@@ -69,6 +69,16 @@ class Case:
         self.check()
         original = widget.size()
         assert widget.isVisible()
+        def check_numeric_widths():
+            from mainapp.xm_control.fusion_kit import Spin
+            for box in widget.findChildren(Spin):
+                if not box.isVisibleTo(widget):
+                    continue
+                line=box.lineEdit()
+                for value in (box.minimum(),box.maximum()):
+                    label=box.prefix()+box.textFromValue(value)+box.suffix()
+                    required=line.fontMetrics().horizontalAdvance(label)+4
+                    assert line.width()>=required,(index,widget.size(),label,line.width(),required)
         def grab(filename):
             self.app.processEvents()
             image = widget.grab()
@@ -78,16 +88,19 @@ class Case:
                 assert image.save(str(self.output/(filename+".png")))
         prefix = f"{index:02d}-{NAMES[index-1]}" if isinstance(index,int) else index
         grab(prefix)
+        check_numeric_widths()
         if small:
             for size in ((1280,720),(1024,640),(960,510)):
                 widget.resize(*size)
                 QTest.qWait(90)
                 assert widget.size() == QSize(*size), widget.size()
+                check_numeric_widths()
                 if size[0]==1280:
                     grab(prefix+"-small")
                 self.check()
             widget.resize(original)
             QTest.qWait(110)
+            check_numeric_widths()
         print("PASS",prefix,flush=True)
 
     def editor(self):
@@ -221,6 +234,16 @@ class Case:
         assert rec.result["hit_rect"]==[315,215,198,64],rec.result.get("hit_rect")
         original=rec.result["frame_id"]
         self.snap(5)
+        # Verify the arrow hit targets in the narrowest layout without sending OS input.
+        self.window.resize(960,510)
+        QTest.qWait(100)
+        coord=rec.roi.fields[0]
+        before=coord.value()
+        for y,value in ((coord.height()//4,before+1),(3*coord.height()//4,before)):
+            QTest.mouseClick(coord,Qt.LeftButton,Qt.NoModifier,QPoint(coord.width()-9,y))
+            assert coord.value()==value,(coord.value(),value)
+        self.window.resize(1672,941)
+        QTest.qWait(100)
         rec.paint.controls[0].click()
         assert not rec.image.boxes
         rec.reverse.click()

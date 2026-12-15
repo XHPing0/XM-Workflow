@@ -148,16 +148,37 @@ class Combo(QComboBox):
 
 
 class Spin(QSpinBox):
+    _step_width = 30
+
+    def fit_value(self):
+        # The edit, margins and stepper share one rectangle. Reserve the widest legal
+        # value, including its sign and unit, before fitting the buttons to a small window.
+        edit = self.lineEdit()
+        fm = edit.fontMetrics()
+        needed = max(fm.horizontalAdvance(self.prefix()+self.textFromValue(n)+self.suffix())
+                     for n in (self.minimum(), self.maximum())) + 4
+        room = self.width() - needed
+        width = 30 if room >= 54 else 24 if room >= 36 else 18 if room >= 26 else 15
+        if width == self._step_width:
+            return
+        self._step_width = width
+        pad = {24: 8, 18: 5, 15: 2}.get(width, 0)
+        self.setStyleSheet("" if width == 30 else (
+            f"QSpinBox{{padding:0 0 0 {pad}px;}}"
+            f"QSpinBox::up-button,QSpinBox::down-button{{width:{width}px;}}"))
+
     def paintEvent(self, event):
         super().paintEvent(event)
         p = QPainter(self)
         h = self.height()//2
-        p.fillRect(self.width()-28, 3, 21, self.height()-6, QColor("#f8f9fc"))
+        width = self._step_width
+        p.fillRect(self.width()-width+1, 4, width-5, self.height()-8, QColor("#f8f9fc"))
         p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(QPen(QColor(MUTED),1.6))
+        p.setPen(QPen(QColor(MUTED),1.6 if width >= 24 else 1.3))
+        arm = min(5, width/5)
         for direction in (1,-1):
-            x,y = self.width()-18,h+direction*max(3,h//4)
-            p.drawPolyline([QPointF(x-5,y),QPointF(x,y+direction*4),QPointF(x+5,y)])
+            x,y = self.width()-width/2-2,h+direction*max(2,h//4)
+            p.drawPolyline([QPointF(x-arm,y),QPointF(x,y+direction*arm*.8),QPointF(x+arm,y)])
         p.end()
 
 
@@ -383,6 +404,8 @@ class Board(QWidget):
             obj.setFont(font(max(11, px*self.scale), bold))
         if isinstance(obj, QSpinBox) and px:
             obj.lineEdit().setFont(font(max(11, px*self.scale)))
+            if isinstance(obj, Spin):
+                obj.fit_value()
         if hasattr(obj, "_glyph"):
             glyph, tint, size = obj._glyph
             side = max(12, round(size*self.scale))

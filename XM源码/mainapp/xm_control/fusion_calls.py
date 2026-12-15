@@ -145,7 +145,6 @@ class CallPage(Draft):
             return
         self.targets.setIconSize(QSize(round(29*self.scale),round(29*self.scale)))
         ellipsis(self.parent_name,self.workflow)
-        self.timeout.setSuffix(" ms" if self.scale>.76 else "")
         self.timeout.setToolTip("总超时（毫秒）")
         ellipsis(self.child_name,self.entry.name if self.entry else "请选择")
         for i,widgets in enumerate(self.lines):
