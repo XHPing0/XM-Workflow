@@ -15,7 +15,7 @@ _FIELDS = frozenset("""
     action_ms wait_ms stream_id frame_id captured_ms frame_age_ms method result stage
     direction dx dy displacement_px confirmed score threshold age_ms cache_hit inference_hit
     source generation width height dpi coord_space dip_to_px operator hits progress reason
-    effective negated output_port held_ms ocr_length
+    effective negated output_port held_ms ocr_length first_frame_id change_ratio changed mode
 """.split())
 
 

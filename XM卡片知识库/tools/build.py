@@ -165,7 +165,7 @@ def make():
     indexes={t:{'label':v['label'],'aliases':v['aliases'],'category':v['category'],'purpose':v['purpose'],
              'file':f'cards/{t}.json','manual':f'docs/{t}.md','ports':v['ports']['common'],
              'dynamic':v['ports']['dynamic'],'status':v['status']} for t,v in cards.items()}
-    intents=['识别命中后按键','识别文字后点击范围中心','找图结果中心传给鼠标','按颜色决定是否执行','检测画面变化并选择分支','失败后有限重试','随机等待后继续','OCR 读倒计时并等待','提取数字并计算','多个条件全部成立','按顺序执行一组动作','重复执行直到识别成功','仅条件满足才执行动作']
+    intents=['识别命中后按键','识别文字后点击范围中心','找图结果中心传给鼠标','按颜色决定是否执行','检测画面变化并选择分支','失败后有限重试','随机等待后继续','OCR 读倒计时并等待','提取数字并计算','多个条件全部成立','按顺序执行一组动作','重复执行直到识别成功','仅条件满足才执行动作','等待背包画面先变化后稳定']
     examples=[{'intent':i,'file':r['file'],'summary':read(r['file'])['description']} for i,r in zip(intents,cases['examples'],strict=True)]
     manifest={'formatVersion':1,'afVersion':'2.0.0','edition':'便携版，按同项目源码和扩展核对',
         'guide':['按 intent 选择场景。按内部 type 读取卡片及对应规则。','只从 fields 选择配置，检查 when 与 requiredWhen。不可从 readOnlyOrLegacy 推测新参数。','端口取 common，动态端口再按成员展开。跳过 conflicts、exclude、环境生成和派生字段。','示例中的路径、坐标和窗口信息均需按现场提供，缺少时不得虚构。'],

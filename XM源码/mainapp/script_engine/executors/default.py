@@ -63,6 +63,9 @@ class DefaultNodeExecutor:
             raise NodeExecutionError(_afd('qcGjkv5BdixHUIJauLbXLgRT17wH8ipfvse6h+IFOCJQFZcWtKCZLgRDkq0='))
         if node_type == NodeType.START_STOP:
             raise NodeExecutionError(_afd('qNCugfNBdixHUIJauLbXLgRT17wH8ipfvse6h+IFOCJQFZ4Iv77XIRle17ANtipU'))
+        if node_type == NodeType.STABILITY:
+            from .stability import wait
+            return wait(self._services, request, request.node.params)
         if node_type == NodeType.DELAY:
             return telemetry.call("wait_ms", self._delay, request)
         if node_type in _x645a:
@@ -237,6 +240,12 @@ class DefaultNodeExecutor:
 
         if is_negative_parameter_source(packet):
             return _x602f()
+        if "post_wait" in request.node.params:
+            from .stability import wait
+            def action():
+                return self._services.execute_action(request.node.node_type, request.node.params,
+                                                     request.env, request.token, packet)
+            return wait(self._services, request, request.node.params["post_wait"], action=action)
         outcome = self._services.execute_action(
             request.node.node_type,
             request.node.params,
@@ -438,6 +447,8 @@ class DefaultNodeExecutor:
             except CancelledError:
                 member_details.append({_afd('ssqrlv8='): index, _afd('uMWhkOINdCZH'): True})
                 raise
+            if "post_wait" in member_params and not result.skipped and result.control_ports != ("出口",):
+                raise NodeExecutionError(f"顺序成员 {index} 后置等待未完成，已停止后续动作。")
             member_details.append({_afd('ssqrlv8='): index, _afd('v8G7ku4Naw=='): result.details})
         return NodeExecutionResult((_afd('PiN1FgjC'),), details={_afd('tsGikeITaw=='): tuple(member_details)})
 

@@ -97,6 +97,8 @@ def card(name: str) -> dict[str, Any]:
         data = _read(meta["file"])
         ports = data["ports"]
         data["ports"] = {"common": ports["common"], "dynamic": ports["dynamic"]}
+        if kind in ("键盘", "鼠标"):
+            data["ports"]["post_wait"] = {"outputs": ["出口", "超时", "采集失败"]}
         data["scenarios"] = [Path(file).stem for file in data["scenarios"]]
         # The recording card also lists internal defaults that the panel never writes.
         pathfinder = data["fields"].get("寻路设定")

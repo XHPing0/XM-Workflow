@@ -1,4 +1,75 @@
 {
+  "稳定": {
+    "defaults": {
+      "mode": "change_then_stable",
+      "region": [
+        0,
+        0,
+        320,
+        240
+      ],
+      "ignore": [],
+      "change_threshold": 0.05,
+      "stable_threshold": 0.02,
+      "pixel_threshold": 12,
+      "confirm_frames": 3,
+      "interval_ms": 100,
+      "hold_ms": 0,
+      "timeout_ms": 5000,
+      "识别模式": "前台模式"
+    },
+    "inputs": [
+      "入口",
+      "循环"
+    ],
+    "outputs": [
+      "出口",
+      "超时",
+      "采集失败"
+    ],
+    "checks": [
+      {
+        "name": "默认写回与重载",
+        "ok": true
+      },
+      {
+        "name": "mode=change_then_stable",
+        "ok": true
+      },
+      {
+        "name": "mode=stable",
+        "ok": true,
+        "changes": {
+          "mode": "stable"
+        }
+      },
+      {
+        "name": "mode=change",
+        "ok": true,
+        "changes": {
+          "mode": "change"
+        }
+      },
+      {
+        "name": "矩形遮罩",
+        "ok": true,
+        "changes": {
+          "ignore": [
+            [
+              0,
+              0,
+              10,
+              10
+            ]
+          ]
+        }
+      }
+    ],
+    "enums": {},
+    "limitations": [
+      "保存重载设置和阈值。帧差与时间由虚拟样本单独验证。"
+    ]
+  },
   "启停": {
     "defaults": {
       "启停控制": "直接启动"
@@ -1450,6 +1521,21 @@
         "ok": true
       },
       {
+        "name": "post_wait=稳定",
+        "ok": true,
+        "changes": {
+          "post_wait": {
+            "mode": "stable",
+            "region": [
+              10,
+              20,
+              30,
+              40
+            ]
+          }
+        }
+      },
+      {
         "name": "按键类型=单一按键",
         "ok": true
       },
@@ -1739,6 +1825,21 @@
       {
         "name": "默认写回与重载",
         "ok": true
+      },
+      {
+        "name": "post_wait=稳定",
+        "ok": true,
+        "changes": {
+          "post_wait": {
+            "mode": "stable",
+            "region": [
+              10,
+              20,
+              30,
+              40
+            ]
+          }
+        }
       },
       {
         "name": "执行方式=单击",

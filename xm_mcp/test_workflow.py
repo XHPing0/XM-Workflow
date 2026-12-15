@@ -9,7 +9,7 @@ from xm_mcp.workflow import Graph, MainWindow, prepare, publish, validate_name
 
 class WorkflowTests(unittest.TestCase):
     def test_all_examples(self):
-        for i in range(1, 14):
+        for i in range(1, 15):
             with self.subTest(i=i):
                 raw = scenario(str(i))["graph"]
                 if i == 3:

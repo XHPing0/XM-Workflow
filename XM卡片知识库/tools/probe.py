@@ -105,7 +105,9 @@ def isolate(tmp):
     timer_overlay.TimerBuilderWindow.show = inactive
     timer_overlay.TimerBuilderWindow.raise_ = inactive
     timer_overlay.TimerOverlayWindow.start = forbidden
+    from mainapp.zujian.stability import StabilityDialog
     classes = {
+        "稳定": StabilityDialog,
         "启停": start_stop_module.StartStopModuleSettingsDialog,
         "中转": data_relay.DataRelaySettingsDialog,
         "图片": image_recognition.ImageRecognitionSettingsDialog,
@@ -223,6 +225,7 @@ OPTIONS = {
            ("字体粗细", "timer_weight_combo", {"action_type_combo": "构建计时器"})],
 }
 LIMITS = {
+    "稳定": "保存重载设置和阈值。帧差与时间由虚拟样本单独验证。",
     "启停": "仅保存热键类别，未注册或监听实际热键。",
     "中转": "仅验证配置写回，不计算实际输入数据包。",
     "图片": "使用空图片列表及空模型列表，图片存储子文件夹由样例卡 ID P001 派生。",
@@ -318,6 +321,13 @@ def probe_modes(spec, cls, result):
             bound = (attr == BACKEND.get(kind) and text == "后台模式") or text == "绑定窗口"
             check(f"{field}={value}", {**conditions, attr: value}, {field: value}, bound=bound)
 
+    if kind == "稳定":
+        for mode in ("change_then_stable","stable","change"):
+            check("mode="+mode, {}, {"mode":mode}, initial={"mode":mode})
+        check("矩形遮罩", {}, {"ignore":[[0,0,10,10]]}, initial={"ignore":[[0,0,10,10]]})
+    if kind in ("键盘","鼠标"):
+        entry = {"mode":"stable","region":[10,20,30,40]}
+        check("post_wait=稳定", {}, {"post_wait":entry}, initial={"post_wait":entry})
     for definition in OPTIONS.get(kind, []):
         options(*definition)
     if kind in BACKEND:

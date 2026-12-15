@@ -150,5 +150,16 @@
     "memory_clipboard": true,
     "recompiled": true,
     "notes": []
+  },
+  {
+    "file": "examples/14-背包先变后稳.json",
+    "title": "背包先变后稳",
+    "ok": true,
+    "nodes": 4,
+    "edges": 3,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": []
   }
 ]

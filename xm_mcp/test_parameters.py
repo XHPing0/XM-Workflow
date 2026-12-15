@@ -14,7 +14,7 @@ def chain(*cards):
 
 class ParametersTest(unittest.TestCase):
     def test_examples(self):
-        for i in range(1, 14):
+        for i in range(1, 15):
             with self.subTest(i=i):
                 self.assertEqual(check_parameters(scenario(str(i))["graph"]), ([], []))
 

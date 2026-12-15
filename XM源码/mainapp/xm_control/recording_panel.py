@@ -118,6 +118,11 @@ class RecordingPanel(QDialog):
         form.addRow("识别证据", self.evidence)
         self.demo = QCheckBox("同步记录目标内的鼠标操作和面板添加的按键，最长 120 秒")
         form.addRow("操作示范", self.demo)
+        self.microphone = QCheckBox("仅本次录制使用默认麦克风，声音保留在本地历史")
+        form.addRow("语音讲解", self.microphone)
+        self.sessions.currentIndexChanged.connect(self.update_microphone)
+        self.finished.connect(lambda: self.microphone.setChecked(False))
+        self.window_list.currentIndexChanged.connect(lambda: self.microphone.setChecked(False))
         hint = QLabel("窗口可见内容可能含隐私，请先设置遮挡区。默认不录声音和键入内容。"
                       "异常模式只保留标记前后的片段。")
         hint.setWordWrap(True)
@@ -190,6 +195,11 @@ class RecordingPanel(QDialog):
             for w in self.targets.list_windows(limit=100)["windows"]:
                 self.window_list.addItem(f"{w['process']} · {w['title'][:80]}", w["window_id"])
 
+    def update_microphone(self):
+        allowed = self.sessions.currentData() != "next"
+        self.microphone.setChecked(False)
+        self.microphone.setEnabled(allowed)
+
     def start(self):
         try:
             key = self.window_list.currentData()
@@ -202,12 +212,14 @@ class RecordingPanel(QDialog):
             if self.demo.isChecked() and (sid or self.mode.currentData() != "manual" or
                                           self.service.controls.manager.active_scripts()):
                 raise ValueError("请在无运行任务时选择独立录制和手动模式。")
-            item = self.service.local(self.targets, sid, mode=self.mode.currentData(),
+            item = self.service.local(self.targets, sid, microphone=self.microphone.isChecked(),
+                               mode=self.mode.currentData(),
                                fps=self.fps.value(), quality=self.quality.value(), region=rect(self.region.text()),
                                redactions=[rect(x) for x in self.masks.text().replace("；", ";").split(";") if x.strip()],
                                quota_bytes=self.quota.value()*1024**2, auto_clean=self.clean.isChecked(),
                                ring_seconds=self.ring.value(), pre_seconds=self.pre.value(), post_seconds=self.post.value(),
                                keep_evidence=self.evidence.isChecked())
+            self.microphone.setChecked(False)
             if self.demo.isChecked():
                 from .demonstration import Demonstration
                 self.example = Demonstration(self, self.targets, 120, self.service.controls.manager.active_scripts,
@@ -237,7 +249,8 @@ class RecordingPanel(QDialog):
             data = item.summary()
             reason = data.get("reason", "")
             elapsed = max(0, int(((item.now() if busy else data["end_ms"])-item.start_ms)/1000))
-            self.status.setText(f"{STATES[data['status']]}　{elapsed//60:02d}:{elapsed%60:02d}　采样 {item.samples}　缺帧 {data['dropped_frames']}　"
+            voice = "麦克风已开启　" if data["microphone"] else "讲解录制不可用　" if data.get("audio_error") else ""
+            self.status.setText(f"{STATES[data['status']]}　{voice}{elapsed//60:02d}:{elapsed%60:02d}　采样 {item.samples}　缺帧 {data['dropped_frames']}　"
                                 f"标记 {data['incidents']}　{REASONS.get(reason, reason)}")
         else:
             self.status.setText("尚未录制　　历史仅保存在本机。通过 MCP 录制需要单独授权。")

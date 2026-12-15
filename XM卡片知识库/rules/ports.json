@@ -1,17 +1,18 @@
 {
   "title": "端口名称与双端声明",
-  "summary": "11 种基础卡片和 2 种容器共用 8 个端口名。生成连线前先检查画布声明与编译声明，再按成员展开容器端口。",
+  "summary": "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
   "sources": [
     ".xm_analysis/decoded/mainapp/ui.py:591",
     ".xm_analysis/decoded/mainapp/ui.py:3022",
     ".xm_analysis/decoded/mainapp/ui.py:6023",
     ".xm_analysis/decoded/mainapp/ui.py:9736",
     "XM源码/mainapp/script_engine/models.py:21",
-    "XM源码/mainapp/script_engine/models.py:72",
-    "XM源码/mainapp/script_engine/models.py:105",
-    "XM源码/mainapp/script_engine/models.py:123",
-    "XM源码/mainapp/script_engine/models.py:168",
-    "XM源码/mainapp/script_engine/models.py:78",
+    "XM源码/mainapp/script_engine/models.py:73",
+    "XM源码/mainapp/script_engine/models.py:107",
+    "XM源码/mainapp/script_engine/models.py:127",
+    "XM源码/mainapp/script_engine/models.py:172",
+    "XM源码/mainapp/script_engine/models.py:79",
+    "XM源码/mainapp/script_engine/models.py:83",
     "XM工作流编辑器/启动器/time_parameters.py:237",
     "XM工作流编辑器/启动器/time_parameters.py:291",
     "XM工作流编辑器/启动器/test_time_parameters.py:78",
@@ -24,6 +25,7 @@
       "title": "按方向选择端口",
       "items": [
         "启停从「启动」发出流程信号。普通步骤由「入口」接收，动作完成后由「出口」继续。",
+        "稳定卡成功走出口，超时走超时，窗口不可用走采集失败。鼠标和键盘启用 post_wait 后同样增加超时与采集失败。",
         "识别卡命中走「正则」，未命中走「负则」。这里表示两条控制分支，与正则表达式语法无关。",
         "「循环」是回边专用输入。只有声明了循环口的卡片才可作为循环头。",
         "「参数」传递数据，「条件」触发按需判断，均须按方向和种类配对。"
@@ -345,6 +347,42 @@
       },
       "dynamic": false
     },
+    "稳定": {
+      "ui": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "超时",
+          "采集失败"
+        ]
+      },
+      "engine": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "超时",
+          "采集失败"
+        ]
+      },
+      "common": {
+        "inputs": [
+          "入口",
+          "循环"
+        ],
+        "outputs": [
+          "出口",
+          "超时",
+          "采集失败"
+        ]
+      },
+      "dynamic": false
+    },
     "录制": {
       "ui": {
         "inputs": [
@@ -494,7 +532,9 @@
       "出口",
       "正则",
       "负则",
-      "循环"
+      "循环",
+      "超时",
+      "采集失败"
     ],
     "data": [
       "参数"

@@ -776,6 +776,9 @@ class MouseActionsSettingsDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.setContentsMargins(0, 0, 0, 0)
         btn_row.setSpacing(8)
+        from .post_wait import PostWait
+        self.post_wait = PostWait(self)
+        btn_row.addWidget(self.post_wait)
         btn_row.addStretch(1)
         self.btn_exec_test = QPushButton(L(_afd('aiKEU/UsfW1bhXCQOMZ3L+Um5Q==')))
         self.btn_apply = QPushButton(L(_afd('bDqNU/kzeHJH')))
@@ -1516,6 +1519,7 @@ class MouseActionsSettingsDialog(QDialog):
 
     def set_node_item(self, node_item):
         self._node_item = node_item
+        self.post_wait.load(node_item)
         try:
             self.target_selector.set_node_item(node_item)
         except Exception:
@@ -1991,6 +1995,8 @@ class MouseActionsSettingsDialog(QDialog):
             return
         n = self._node_item
         if n is None:
+            return
+        if not self.post_wait.save(n):
             return
         exec_mode = lv_rev(str(self.exec_mode_combo.currentText() or ""), [_afd('68N26R/4'), _afd('68Fv6R/4'), _afd('6MJq6CXM'), _afd('6NNd6STD'), _afd('6elY6RLr'), _afd('6/lF6Rfw4Lm4MrJ6'), _afd('6vZp6CDI4Lm4MrJ6')]) or _afd('68N26R/4')
         n.params[_afd('5vBw6R3m7rafP6ln')] = lv_rev(str(self.input_mode_combo.currentText() or ""), [_afd('68du6Rfz7rafP6ln'), _afd('695t6Rfz7rafP6ln')]) or _afd('68du6Rfz7rafP6ln')

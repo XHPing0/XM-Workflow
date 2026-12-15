@@ -87,6 +87,11 @@ def install_source(target):
     subprocess.run([str(compiler), "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
                     "/codepage:65001", "/reference:System.Windows.Forms.dll", "/win32icon:" + str(icon),
                     "/out:" + str(target / ENTRY), str(HERE / "Entry.cs")], check=True)
+    speech = compiler.parent / "WPF/System.Speech.dll"
+    if speech.is_file():
+        subprocess.run([str(compiler), "/nologo", "/target:exe", "/platform:x64", "/optimize+",
+                        "/codepage:65001", "/reference:" + str(speech), "/out:" + str(runtime / "XMSpeech.exe"),
+                        str(HERE / "XMSpeech.cs")], check=True)
 
 
 def test(target):

@@ -1,0 +1,164 @@
+{
+  "title": "背包先变后稳",
+  "description": "在 320×240 的背包区域忽略右上角动画，先看到变化，再确认三次相邻帧稳定。超时请求按 B。模拟不执行输入。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "背包先变后稳",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "稳定",
+        "card_id": "C002",
+        "workflow": "背包先变后稳",
+        "params": {
+          "region": [
+            0,
+            0,
+            320,
+            240
+          ],
+          "ignore": [
+            [
+              280,
+              0,
+              40,
+              40
+            ]
+          ],
+          "mode": "change_then_stable"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "键盘",
+        "card_id": "C003",
+        "workflow": "背包先变后稳",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "A"
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "键盘",
+        "card_id": "C004",
+        "workflow": "背包先变后稳",
+        "params": {
+          "按键类型": "单一按键",
+          "执行方式": "单击",
+          "按键": "B"
+        },
+        "x": 760,
+        "y": 300,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "超时"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {}
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/stability.py:1",
+    "XM源码/mainapp/script_engine/executors/stability.py:1"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "三次确认",
+        "inputs": {
+          "2": [
+            0,
+            0,
+            0,
+            0.3,
+            0.1,
+            0.01,
+            0.01,
+            0.01
+          ]
+        },
+        "expected_actions": [
+          "按键 A"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 A"
+        ]
+      },
+      {
+        "case": "一直不变",
+        "inputs": {
+          "2": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "expected_actions": [
+          "按键 B"
+        ],
+        "status": "已验证",
+        "actual_actions": [
+          "按键 B"
+        ]
+      }
+    ]
+  }
+}

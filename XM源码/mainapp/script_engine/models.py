@@ -28,6 +28,7 @@ class NodeType:
     KEYBOARD = _afd('Udz05Axa')
     MOUSE = _afd('UfT65TdF')
     DELAY = _afd('XfPs6yhd')
+    STABILITY = "稳定"
     RECORDING = _afd('XfXP5h90')
     SYSTEM = _afd('X/vh5Cxd')
     COMPOSITE = _afd('X/Pe5gdK')
@@ -42,7 +43,7 @@ class NodeType:
         CHANGE,
         KEYBOARD,
         MOUSE,
-        DELAY,
+        DELAY, STABILITY,
         RECORDING,
         SYSTEM,
         COMPOSITE,
@@ -79,6 +80,7 @@ _x4860: Tuple[Tuple[str, Tuple[str, ...], Tuple[str, ...]], ...] = (
     (NodeType.KEYBOARD, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.MOUSE, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.DELAY, (_afd('Xc3/5hhh'),), (_afd('Xc/g5hhh'),)),
+    (NodeType.STABILITY, ("入口", "循环"), ("出口", "超时", "采集失败")),
     (NodeType.RECORDING, (_afd('Xc3/5hhh'), _afd('XtX75yx0'), _afd('Xfbw5Blt')), (_afd('Xc/g5hhh'),)),
     (NodeType.SYSTEM, (_afd('Xc3/5hhh'), _afd('XtX75yx0')), (_afd('Xc/g5hhh'),)),
     (NodeType.COMPOSITE, (_afd('Xc3/5hhh'), _afd('XcfY5QJy'), _afd('Xfbw5Blt')), (_afd('XuX55h9b'), _afd('UPzF5h9b'), _afd('XcfY5QJy'), _afd('XtX75yx0'))),
@@ -117,6 +119,8 @@ _xab8e: _afd('3CE5d8yxCV3bUS0vXEc=') = {
     _afd('XcfY5QJy'): PortKind.DATA,
     _afd('XtX75yx0'): PortKind.CONDITION,
     _afd('Xfbw5Blt'): PortKind.CONTROL,
+    "超时": PortKind.CONTROL,
+    "采集失败": PortKind.CONTROL,
 }
 
 
@@ -171,6 +175,8 @@ def resolve_node_ports(node_type: str, params: Mapping[str, Any]) -> Tuple[Tuple
         return ((), ())
     inputs = list(spec.inputs)
     outputs = list(spec.outputs)
+    if spec.name in (NodeType.KEYBOARD, NodeType.MOUSE) and params.get("post_wait"):
+        outputs += ["超时","采集失败"]
     if spec.name in (NodeType.COMPOSITE, NodeType.SEQUENCE):
         titles = list(params.get(_afd('XsDK5gZa'), []) or [])
         allowed_in = set(spec.dynamic_input_semantics)

@@ -34,9 +34,10 @@ class HistoryActions:
         self.version.returnPressed.connect(self.search)
         group = QHBoxLayout()
         self.open = push(group, "打开回放", self.play)
+        self.words = push(group, "讲解字幕", self.subtitles)
         self.export = push(group, "导出片段", self.local_export)
         group.addStretch()
-        self.read = QCheckBox("允许 MCP 读取所选画面和详情")
+        self.read = QCheckBox("允许 MCP 读取画面、字幕和详情")
         self.write = QCheckBox("允许 MCP 导出所选记录")
         for scope, switch in (("image",self.read), ("export",self.write)):
             switch.toggled.connect(lambda on, s=scope: self.grant(s, on))
@@ -69,6 +70,7 @@ class HistoryActions:
         row = rows[i] if 0 <= i < len(rows) else {}
         self.key = row.get("recording_id") if row.get("status") in ("ready","partial") else None
         self.open.setEnabled(bool(self.key))
+        self.words.setEnabled(bool(self.key))
         self.export.setEnabled(bool(self.key and self.job is None))
         for scope, switch in (("image", self.read), ("export", self.write)):
             switch.blockSignals(True)
@@ -83,6 +85,19 @@ class HistoryActions:
             except Exception as exc:
                 self.select()
                 QMessageBox.warning(self.panel, "无法授权", str(exc))
+
+    def subtitles(self):
+        from .caption_panel import Captions
+        key = self.key
+        if key:
+            try:
+                dialog = Captions(self.panel,self.service,key)
+                if dialog.exec():
+                    if key in self.players:
+                        self.players[key].close()
+                    self.panel.reload_history()
+            except Exception as exc:
+                QMessageBox.warning(self.panel,"无法打开字幕",str(exc))
 
     def play(self):
         key = self.key
@@ -113,6 +128,9 @@ class HistoryActions:
         form.addRow("终点（不含）", end)
         evidence = QCheckBox("保留区间内的无损识别证据")
         form.addRow(evidence)
+        narration = QCheckBox("包含区间内的讲解音频及完整字幕")
+        narration.setEnabled(bool(row.get("audio") or row.get("has_transcript")))
+        form.addRow(narration)
         form.addRow(QLabel("在本地历史目录新增受保护的 .xmr 片段。"))
         box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         box.accepted.connect(dialog.accept)
@@ -125,7 +143,8 @@ class HistoryActions:
         self.busy.canceled.connect(self.cancel.set)
         self.busy.show()
         self.job = self.service.replay.workers.submit(export_clip, self.service.library, key,
-            start.value(), end.value(), include_evidence=evidence.isChecked(), cancel=self.cancel)
+            start.value(), end.value(), include_evidence=evidence.isChecked(), cancel=self.cancel,
+            narration=narration.isChecked())
         self.timer.start()
         self.select()
 

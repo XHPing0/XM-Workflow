@@ -38,7 +38,7 @@ class WhiteboxTests(unittest.TestCase):
         self.graph = delay_graph(self.name)
 
     def test_all_native_examples_and_system_timer(self):
-        for i in range(1, 14):
+        for i in range(1, 15):
             with self.subTest(scenario=i):
                 graph = knowledge.scenario(str(i))["graph"]
                 self.assertEqual(require_program_uses(graph)["status"], "native")

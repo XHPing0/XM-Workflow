@@ -208,6 +208,12 @@ def _card(kind, p, loc, errors, warnings):
     elif any(p.get(key) == "后台模式" for key in ("输入模式", "识别模式", "识图模式", "正则点击输入模式")):
         warnings.append(f"{loc} 后台模式需要在运行环境中绑定有效窗口")
 
+    if kind == "稳定" or kind in ("键盘","鼠标") and "post_wait" in p:
+        from mainapp.script_engine.stability import validate
+        try:
+            validate(p if kind == "稳定" else p["post_wait"])
+        except ValueError as exc:
+            errors.append(f"{loc}.等待画面稳定 {exc}")
     if kind in containers["allowed_members"]:
         _members(kind, p, loc, errors, warnings)
     elif kind == "启停":

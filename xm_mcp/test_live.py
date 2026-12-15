@@ -59,9 +59,9 @@ async def flag(folder, name):
 
 
 class LiveTests(unittest.IsolatedAsyncioTestCase):
-    def test_thirteen_native_scenes(self):
+    def test_native_scenes(self):
         with window() as (_, root), patch.object(workflow, "library", return_value=root):
-            for i in range(1, 14):
+            for i in range(1, 15):
                 sample = scenario(str(i))
                 name, spec = sample["title"], sample["graph"]
                 if i == 3:

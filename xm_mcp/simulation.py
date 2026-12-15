@@ -27,6 +27,9 @@ class Observation(Input):
     frame_id: int | str | None = Field(None, description="源帧号，同一帧不重复计数。")
     t_ms: int | None = Field(None, ge=0, description="从样本起点开始的毫秒。")
     valid: bool = Field(True, description="无效帧不会触发反向命中。")
+    change_ratio: float | None = Field(None, ge=0, le=1, description="变化像素占比，比较基线或上一有效帧。")
+    target_visible: bool | None = Field(None, description="同帧目标条件是否成立。")
+    paused: bool = Field(False, description="暂停样本会清除本次稳定计数。")
     stream_id: str | None = Field(None, max_length=128, description="重绑或缩放时换用新流编号。")
     visible: bool | None = Field(None, description="方向目标丢失请传 false。")
 
@@ -46,6 +49,20 @@ class SimulatedServices:
         self.missing = set()
         self.evidence = deque(maxlen=200)
         self.combinations = deque(maxlen=200)
+        self.stability_results = deque(maxlen=200)
+
+    def stability_samples(self, node_id, params):
+        from mainapp.script_engine.stability import Sample
+        series = self.samples.get(node_id, [])
+        start = self.calls[node_id]
+        if start >= len(series):
+            self.missing.add(node_id)
+        for index in range(start, len(series)):
+            item = series[index]
+            self.calls[node_id] += 1
+            yield Sample(item.frame_id if item.frame_id is not None else index+1,
+                         item.t_ms if item.t_ms is not None else index*params.get("interval_ms",100),
+                         item.stream_id, item.valid, item.change_ratio, item.target_visible, paused=item.paused)
 
     def combo_frame(self, node_id, kinds, number, interval):
         with self.lock:
@@ -227,7 +244,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int) -> dict:
     report.update(mode="simulate", timed_out=timed_out, external_actions_executed=False,
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
                   actions=list(service.actions), action_count=service.action_count,
-                  evidence=list(service.evidence), combinations=list(service.combinations))
+                  evidence=list(service.evidence), combinations=list(service.combinations),
+                  stability=list(service.stability_results))
     return report
 
 
@@ -238,6 +256,7 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     samples 按节点编号设置，如 {"2":[{"text":"等待"},{"text":"就绪"}],"4#1":[{"matched":true}]}。
     布尔样本用完后重复末项。方向侦测输出坐标需连续传 point，可附 frame_id、t_ms，消失传 visible=false。
     组合成员每轮同步取样，支持 valid、stream_id 和虚拟时间。combinations 列出成员结果、确认进度与出口。
+    稳定及后置等待按节点提供 frame_id、t_ms、change_ratio、target_visible，首帧为基线。查看 report.stability。
     图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)

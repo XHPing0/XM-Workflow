@@ -260,6 +260,7 @@ class Controls(QObject):
                       "recording_start": self.recordings.start_mcp, "recording_stop": self.recordings.stop_mcp,
                       "recording_pulse": self.recordings.pulse, "list_recordings": self.recordings.library.catalog,
                       "get_timeline": self.recordings.replay.get_timeline,
+                      "history_detail": self.recordings.replay.detail,
                       "get_recording_frame": self.recordings.replay.get_frame,
                       "history_poll": self.recordings.replay.poll,
                       "export_clip": self.recordings.replay.export,

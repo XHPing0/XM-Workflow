@@ -84,6 +84,23 @@ class ReplayControl:
         query = partial(timeline, self.service.library, recording_id, detailed=permission is not None, **args)
         return self._start(recording_id, query, permission)
 
+    def detail(self, recording_id, query, **args):
+        from .timeline import context
+        permission = self.permissions["image"].get(recording_id)
+        if permission is None:
+            raise HistoryError("PERMISSION_DENIED","尚未授权此记录的画面、字幕和事件详情。")
+        if query == "transcript":
+            fn = partial(timeline,self.service.library,recording_id,detailed=True,tracks=["transcript"],**args)
+        elif query == "context":
+            fn = partial(context,self.service.library,recording_id,**args)
+        elif query == "key_frames":
+            fn = partial(timeline,self.service.library,recording_id,detailed=True,
+                         kinds=["frame","click","drag","key","action.end","manual","watchdog.incident",
+                                "stability.passed","scene.enter"],**args)
+        else:
+            raise HistoryError("INVALID_ARGUMENT","未知的历史查询。")
+        return self._start(recording_id,fn,permission)
+
     def get_frame(self, recording_id, **args):
         permission = self.permissions["image"].get(recording_id)
         if permission is None:
@@ -95,6 +112,8 @@ class ReplayControl:
             return self.poll(job_id, cancel=action=="cancel", recording_id=recording_id, purpose="export")
         if action != "start" or job_id or args.get("start_ms") is None or args.get("end_ms") is None:
             raise HistoryError("INVALID_ARGUMENT", "开始导出需要时间区间。查询和取消需要任务编号。")
+        if set(args) - {"start_ms","end_ms","include_events","include_evidence"}:
+            raise HistoryError("INVALID_ARGUMENT", "导出选项无效。音频只能由本机用户选择。")
         permission = self.permissions["export"].get(recording_id)
         if permission is None:
             raise HistoryError("PERMISSION_DENIED", "此记录尚未授权导出。", "请用户在本地历史中单独授权")

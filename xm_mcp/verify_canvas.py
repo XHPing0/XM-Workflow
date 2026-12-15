@@ -31,7 +31,7 @@ def verify(tmp):
         script_on_disk, script_dirty, _script_signatures = set(), set(), {}
 
     store = TestLibrary()
-    for i in range(1, 14):
+    for i in range(1, 15):
         sample = scenario(str(i))
         name, raw = sample["title"], sample["graph"]
         if i == 3:

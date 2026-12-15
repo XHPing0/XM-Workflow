@@ -33,11 +33,11 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:595",
-    "XM源码/mainapp/script_engine/models.py:76",
+    "XM源码/mainapp/ui.py:597",
+    "XM源码/mainapp/script_engine/models.py:77",
     "XM源码/mainapp/script_engine/services/recognition.py:1503",
     "XM源码/mainapp/script_engine/services/recognition.py:3355",
-    "XM源码/mainapp/script_engine/executors/default.py:180",
+    "XM源码/mainapp/script_engine/executors/default.py:183",
     "XM源码/mainapp/script_engine/time_parameters.py:234"
   ],
   "status": "已验证",
@@ -399,7 +399,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:191",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:194",
             "fallback": false
           }
         ]
@@ -425,7 +425,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:204",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:207",
             "fallback": "前台模式"
           }
         ]
@@ -455,7 +455,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:207",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:210",
             "fallback": "普通键鼠"
           }
         ]

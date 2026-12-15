@@ -1,18 +1,18 @@
 {
   "counts": {
     "rangeEvidence": 41,
-    "cards": 13,
-    "fields": 219,
-    "panelChecks": 254,
+    "cards": 14,
+    "fields": 237,
+    "panelChecks": 261,
     "rules": 8,
     "diagnostics": 41,
-    "positiveSnippets": 26,
-    "negativeSnippets": 13,
+    "positiveSnippets": 28,
+    "negativeSnippets": 14,
     "invalidButCompiles": 8,
-    "scenarios": 13,
-    "simulations": 24,
+    "scenarios": 14,
+    "simulations": 26,
     "additional": 19,
-    "roundtrips": 13,
+    "roundtrips": 14,
     "conflicts": 0,
     "navigationKeys": 211,
     "navigationControls": 53
@@ -79,22 +79,22 @@
       "legacyOrReadOnly": 0
     },
     "键盘": {
-      "fields": 16,
+      "fields": 17,
       "fieldStatus": {
-        "已验证": 14,
+        "已验证": 15,
         "仅源码确认": 2
       },
-      "checks": 24,
+      "checks": 25,
       "enums": 5,
       "legacyOrReadOnly": 4
     },
     "鼠标": {
-      "fields": 28,
+      "fields": 29,
       "fieldStatus": {
-        "已验证": 26,
+        "已验证": 27,
         "仅源码确认": 2
       },
-      "checks": 40,
+      "checks": 41,
       "enums": 7,
       "legacyOrReadOnly": 3
     },
@@ -147,6 +147,16 @@
       "checks": 5,
       "enums": 1,
       "legacyOrReadOnly": 0
+    },
+    "稳定": {
+      "fields": 16,
+      "fieldStatus": {
+        "已验证": 11,
+        "仅源码确认": 5
+      },
+      "checks": 5,
+      "enums": 0,
+      "legacyOrReadOnly": 1
     }
   },
   "basis": "字段按卡片顶层持久化键分别计数，包含共享键。嵌套项、只读兼容项及寻路默认表另计。未承诺所有组合均在分发版实测。",
@@ -183,11 +193,12 @@
     "XM工作流编辑器/启动器/time_parameters.py": "5679b097081b69f2e98aba83cc7b75c91ad43c52816ab644185af7cbb48f340d",
     "XM工作流编辑器/启动器/workflow_clipboard.py": "8961bf335bdf465155236556b6e2f8ec9595b2c0d47144d31826793d67432af4",
     "XM源码/mainapp/script_engine/combination.py": "d13cc006319c65f6d0a24e17f30a8453e78dadb618b6aa67135022d512c7ac7e",
-    "XM源码/mainapp/script_engine/compiler.py": "e50f769f8c8e4c94b900e826bc34c18414681f3218f04320dc691677222c49d8",
-    "XM源码/mainapp/script_engine/executors/default.py": "feadb2a266c895112139b06ad05a504ea54364a2c18365275667b6ea64cfcd26",
+    "XM源码/mainapp/script_engine/compiler.py": "b1129a53f85f9cfe7b43586f4c4eb905903070d8bf70285c65f680f039d999f4",
+    "XM源码/mainapp/script_engine/executors/default.py": "5504d7cc1932e8069d47338038a73431238131e87241d3a5b7134197424ae68a",
+    "XM源码/mainapp/script_engine/executors/stability.py": "1f7bf4d3e7313a3c6057800febc71dd6fd19b4a12c4256ca129a9d398ef81dcf",
     "XM源码/mainapp/script_engine/hotkeys.py": "9359c3188b79db8e923534445d69ca8cd0216c249f4707924f5261cedffc9751",
     "XM源码/mainapp/script_engine/manager.py": "72fa5f31db65e0e9c42dda285125a71944130ef58751ad27944235acdf440ce4",
-    "XM源码/mainapp/script_engine/models.py": "a0aa00914fb5909932c7b42a8d8d35345de7c6071b8bd5138d70db68ff30d2b1",
+    "XM源码/mainapp/script_engine/models.py": "82876f632bcbdc67eeb09f9567eb5721dddc6381420f3ddf1d8d1f477d408aa3",
     "XM源码/mainapp/script_engine/number_parameters.py": "2b5ab5b9d11ec7712869941e8d075a261b4e2aaff3a39002f74e718a888bde99",
     "XM源码/mainapp/script_engine/parameters.py": "5b42a1b392ad56b0f1ce42aa2c8ff29fd69ccba2be86bc5fb9bb69316c1f63c1",
     "XM源码/mainapp/script_engine/pathfinding_turn.py": "c84ae52fc836ebe7a87ebfc12398d24c5de346d754fc5b4dad47f7baa48874e9",
@@ -196,8 +207,9 @@
     "XM源码/mainapp/script_engine/services/recording.py": "25977e6a740de9ee03caba1392fd4242e913f937bfd55ef2026b0eb3dc990222",
     "XM源码/mainapp/script_engine/services/system.py": "5afd16f24b873f139891a25787605098ecf53cdb324012c7fedc6fad185b0b72",
     "XM源码/mainapp/script_engine/session.py": "56a40d76843471ce7c0c957250059f64d75bff24135dc2b9c3078cef28b13fc4",
+    "XM源码/mainapp/script_engine/stability.py": "fe3caeb96a0d9b097886cdb2301fe3ee145259463cffd57714584a9c6154013a",
     "XM源码/mainapp/script_engine/time_parameters.py": "5679b097081b69f2e98aba83cc7b75c91ad43c52816ab644185af7cbb48f340d",
-    "XM源码/mainapp/ui.py": "ef5222fa5bb18ff1ec7633a77e42c331aed07269461548de69550da2d48589f6",
+    "XM源码/mainapp/ui.py": "b2ffefa26a58b3b7ce2a31c764d9573c86b6ccaa72f755623783d6dfd717276f",
     "XM源码/mainapp/zujian/breakpoint_debug.py": "16b37cb6148f61248c5a8761e01517e100fdd8a1c04fba760d41c3df9eb00687",
     "XM源码/mainapp/zujian/change_recognition.py": "cdc6a83ebed52926c93a319daf3506534bbae2dfcf806903a02d502198449d56",
     "XM源码/mainapp/zujian/color_recognition.py": "03b13acefede7d1c1b5392c607d6fa08bb7a724b2f621616eafb5b83832bee5a",
@@ -206,16 +218,18 @@
     "XM源码/mainapp/zujian/delay_interval.py": "4156f40ad80a691ed7e9e6063cb09d238691527c414b79d48acffb4700c1cb9e",
     "XM源码/mainapp/zujian/hardware_detect.py": "a72e9f454963933ca24dd4932bdb3482b07ae1f849a1c7d94c8daf9d14f81426",
     "XM源码/mainapp/zujian/image_recognition.py": "59327385652f10fd2df11a1ac560b9df084298a1db6af75fa3bd2e772d83a7b4",
-    "XM源码/mainapp/zujian/keyboard_actions.py": "f7db930e219b8e021a32390be06cca6b70db9dc4df64933f546e661a171eb07f",
+    "XM源码/mainapp/zujian/keyboard_actions.py": "4b12688bc546f10f16a9843c96ba66156cccaf4141c793b43c73076c446d40eb",
     "XM源码/mainapp/zujian/lang_table.py": "09de1029167e2a4e1d57027f1dc1fb0d0caf36c6b2c34bf648191469a8da694e",
     "XM源码/mainapp/zujian/loop_settings_dialog.py": "29310875cbfc260f06a52ebc7af0b6c5a9f3bb6fdfcad18de2e86ddd83d839f4",
-    "XM源码/mainapp/zujian/mouse_actions.py": "4287cc76c8b6f3eceee7e5d5eb06139d76da7f441ae4c2160eda96f4d1aa6e09",
+    "XM源码/mainapp/zujian/mouse_actions.py": "b631f4122483e0036e90464db3aed5c0debd8ae49d39a41459bf9920ee5e1ccc",
     "XM源码/mainapp/zujian/ocr_recognition.py": "6eb3e4f487bbc706d60d8c4badb95a37b2ed5668b2de9c655c8be7ad2f4f55a0",
     "XM源码/mainapp/zujian/pathfinder_core.py": "fec3b5be48436258e5d34a55765123dbb6ca7c7fe226f940e62d3cf44527b786",
     "XM源码/mainapp/zujian/pathfinder_playback.py": "9c2ff7433e7825b48e0b24aebe0b93bbfb9ea4b98849697a5f9d749d894f9ecd",
     "XM源码/mainapp/zujian/pathfinder_playback_panel.py": "0ac37a9f00003e58b8cf89dd593f1236f0e22eb189898b0c2693bfd92209513b",
     "XM源码/mainapp/zujian/pathfinding_recording.py": "fdb953a25509ffce43e9f6d1fe837342165df55d107fa89a02262cfc138a0aac",
+    "XM源码/mainapp/zujian/post_wait.py": "874a3083fe44c73230f48f7c15714a4721ad051ca04a8efef687ea64a6726108",
     "XM源码/mainapp/zujian/script_recording.py": "8064bc2c02635a31d74796870e37569bd3e1933989e3f77ecdb34d14b045620c",
+    "XM源码/mainapp/zujian/stability.py": "35f71aa502e85def68bf5fcee061862b711e1439d83600d232852b8928f8f10e",
     "XM源码/mainapp/zujian/start_stop_module.py": "73896d2b5171c5434656049a3acf673801bbc2b1cb2890dbb97ab263a1d6da40",
     "XM源码/mainapp/zujian/system_actions.py": "4f4fa7e37a5905312189c758e6a0bf7b0336495204f4cb0e806f91e8e5e3291f",
     "XM源码/mainapp/zujian/window_target_selector.py": "d3bdc7fa68165cf4cc63c1c45f722b00835ff29dab5483bd7c9edf95b7d6ac75",

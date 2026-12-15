@@ -595,6 +595,9 @@ class KeyboardActionsSettingsDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.setContentsMargins(0, 0, 0, 0)
         btn_row.setSpacing(8)
+        from .post_wait import PostWait
+        self.post_wait = PostWait(self)
+        btn_row.addWidget(self.post_wait)
         btn_row.addStretch(1)
         self.btn_apply = QPushButton(L(_afd('MHHffazNeoTL')))
         self.btn_close = QPushButton(L(_afd('MHHffa7RZZvX')))
@@ -709,6 +712,7 @@ class KeyboardActionsSettingsDialog(QDialog):
 
     def set_node_item(self, node_item):
         self._node_item = node_item
+        self.post_wait.load(node_item)
         try:
             self.target_selector.set_node_item(node_item)
         except Exception:
@@ -1758,6 +1762,9 @@ class KeyboardActionsSettingsDialog(QDialog):
             except Exception:
                 return
             params = ni.params
+
+        if not self.post_wait.save(ni):
+            return
 
         def pop_key(k: str):
             try:

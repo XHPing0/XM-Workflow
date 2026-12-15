@@ -30,8 +30,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:598",
-    "XM源码/mainapp/script_engine/models.py:79",
+    "XM源码/mainapp/ui.py:600",
+    "XM源码/mainapp/script_engine/models.py:80",
     "XM源码/mainapp/script_engine/services/input_actions.py:471",
     "XM源码/mainapp/zujian/keyboard_actions.py:1795"
   ],
@@ -80,11 +80,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1772"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1779"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:731",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:735",
             "fallback": "前台模式"
           }
         ],
@@ -109,11 +109,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1797"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1804"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:737",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:741",
             "fallback": "单一按键"
           }
         ],
@@ -139,11 +139,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1811"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1818"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:816",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:820",
             "fallback": ""
           }
         ],
@@ -169,17 +169,17 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1815"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1822"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:820",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:824",
             "fallback": false
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:235",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:238",
             "fallback": false
           }
         ]
@@ -198,11 +198,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1831"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1838"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:765",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:769",
             "fallback": "普通键鼠"
           }
         ],
@@ -231,11 +231,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1835"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1842"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:775",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:779",
             "fallback": ""
           }
         ],
@@ -258,11 +258,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1839"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1846"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:778",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:782",
             "fallback": null
           }
         ],
@@ -289,11 +289,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1852"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1859"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:784",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:788",
             "expression": "params.get('延迟抖动', '')"
           }
         ],
@@ -321,11 +321,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1856"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1863"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:810",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:814",
             "fallback": null
           }
         ],
@@ -353,11 +353,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1782"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1789"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:757",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:761",
             "fallback": ""
           }
         ]
@@ -389,11 +389,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1824"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1831"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:736",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:740",
             "fallback": "单击"
           }
         ],
@@ -421,11 +421,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/keyboard_actions.py:1865"
+          "XM源码/mainapp/zujian/keyboard_actions.py:1872"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/keyboard_actions.py:804",
+            "source": "XM源码/mainapp/zujian/keyboard_actions.py:808",
             "fallback": null
           }
         ],
@@ -446,6 +446,33 @@
       "unit": "ms",
       "meaning": "按键持续时间，以十进制文本存储，按住与组合按键均可保存。",
       "engineFallback": "params.get('长按ms', 0)"
+    },
+    "post_wait": {
+      "status": "已验证",
+      "role": "配置",
+      "type": "object",
+      "evidence": {
+        "save": [
+          "XM源码/mainapp/zujian/post_wait.py:46"
+        ]
+      },
+      "observedIn": "post_wait=稳定",
+      "meaning": "默认关闭。使用稳定卡配置，沿用动作窗口。先变化模式使用动作前基线，开启后增加超时和采集失败出口，顺序内失败会终止。",
+      "children": {
+        "mode": "string",
+        "region": "array",
+        "ignore": "array",
+        "识别模式": "string",
+        "target_node": "integer",
+        "interval_ms": "integer",
+        "timeout_ms": "integer",
+        "pixel_threshold": "integer",
+        "confirm_frames": "integer",
+        "hold_ms": "integer",
+        "change_threshold": "number",
+        "stable_threshold": "number"
+      },
+      "nestedSource": "XM源码/mainapp/zujian/post_wait.py:35"
     },
     "绑定目标窗口": {
       "status": "已验证",
@@ -560,7 +587,7 @@
     "延迟抖动": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/keyboard_actions.py:784",
+          "source": "XM源码/mainapp/zujian/keyboard_actions.py:788",
           "fallback": ""
         }
       ]
@@ -592,6 +619,21 @@
   },
   "conflicts": [],
   "modeChanges": [
+    {
+      "case": "post_wait=稳定",
+      "set": {
+        "post_wait": {
+          "mode": "stable",
+          "region": [
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      },
+      "remove": []
+    },
     {
       "case": "按键类型=组合按键",
       "set": {
@@ -758,13 +800,14 @@
     "examples/09-提取数字并计算.json",
     "examples/11-顺序执行多个动作.json",
     "examples/12-循环等待与识别终止.json",
-    "examples/13-条件线控制动作.json"
+    "examples/13-条件线控制动作.json",
+    "examples/14-背包先变后稳.json"
   ],
   "limitations": [
     "未发送按键或加载驱动。",
     "后台配置使用模拟窗口，仅核对模式写回，未验证窗口或注入通道。"
   ],
-  "panelChecks": 24,
+  "panelChecks": 25,
   "panelReport": "reports/panels.json",
   "snippetCompilation": {
     "minimal": {

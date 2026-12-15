@@ -548,6 +548,8 @@ _x6de8 = {
 
 
 def _semantic_color(name):
+    if name in ("超时", "采集失败"):
+        return QColor("#cb8b35" if name == "超时" else "#d95b55")
     norm = _xd787(name)
     if current_theme().name != _afd('VLLkCQ==') and norm in _x6de8:
         return QColor(_x6de8[norm])
@@ -598,6 +600,7 @@ NODE_SPECS = {
     _afd('2Uc4hY/S'): NodeSpec(_afd('2Uc4hY/S'), [_afd('1VYzh5vp'), _afd('1VwUhIH6'), _afd('1k43hq/8'), _afd('1W08hZrl')], [_afd('1VQsh5vp')], {},),
     _afd('2W82hLTN'): NodeSpec(_afd('2W82hLTN'), [_afd('1VYzh5vp'), _afd('1VwUhIH6'), _afd('1k43hq/8'), _afd('1W08hZrl')], [_afd('1VQsh5vp')], {}),
     _afd('1WggiqvV'): NodeSpec(_afd('1WggiqvV'), [_afd('1VYzh5vp')], [_afd('1VQsh5vp')], {}),
+    "稳定": NodeSpec("稳定", ["入口", "循环"], ["出口", "超时", "采集失败"], {}),
     _afd('1W4Dh5z8'): NodeSpec(_afd('1W4Dh5z8'), [_afd('1VYzh5vp'), _afd('1k43hq/8'), _afd('1W08hZrl')], [_afd('1VQsh5vp')], {}),
     _afd('12Atha/V'): NodeSpec(_afd('12Atha/V'), [_afd('1VYzh5vp'), _afd('1k43hq/8')], [_afd('1VQsh5vp')], {}),
     _afd('12gSh4TC'): NodeSpec(_afd('12gSh4TC'), [_afd('1VYzh5vp'), _afd('1VwUhIH6'), _afd('1W08hZrl')], [_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VwUhIH6'), _afd('1k43hq/8')], {}),
@@ -741,7 +744,7 @@ class EdgeItem(QGraphicsPathItem):
             ep = getattr(self, _afd('Vb3yPWQlj/U='), None)
             sp = getattr(self, _afd('Q6f3EGAVje4EZg=='), None)
             if ep is not None and sp is not None and str(getattr(ep, _afd('XrL7Bw=='), "") or "") == _afd('1W08hZrl'):
-                if str(getattr(sp, _afd('XrL7Bw=='), "") or "") in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT')}:
+                if str(getattr(sp, _afd('XrL7Bw=='), "") or "") in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                     scene = self.scene()
                     if scene is not None and hasattr(scene, _afd('b7zmB3oVke4ZYrrXf4Fe4ZYkgg==')):
                         try:
@@ -2876,6 +2879,9 @@ class NodeItem(QGraphicsItem):
             elif name == _afd('2Uc4hY/S'):
                 from mainapp.zujian.keyboard_actions import show_keyboard_actions_editor
                 QTimer.singleShot(0, lambda: show_keyboard_actions_editor(vw, self))
+            elif name == "稳定":
+                from mainapp.zujian.stability import show_editor
+                QTimer.singleShot(0, lambda: show_editor(vw, self))
             elif name == _afd('1WggiqvV'):
                 from mainapp.zujian.delay_interval import show_delay_interval_editor
                 QTimer.singleShot(0, lambda: show_delay_interval_editor(vw, self))
@@ -2958,7 +2964,7 @@ class NodeItem(QGraphicsItem):
             old_ports = []
 
         spec_name = str(getattr(self.spec, _afd('XrL7Bw=='), "") or "")
-        is_composite = spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')}
+        is_composite = spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')} or spec_name in ("键盘","鼠标")
         saved_edges = {}
         seen = set()
         for p in list(old_ports):
@@ -3021,6 +3027,8 @@ class NodeItem(QGraphicsItem):
         f.setPointSize(9)
         in_names = list(getattr(self.spec, _afd('Wb3mF2A5'), []) or [])
         out_names = list(getattr(self.spec, _afd('X6biEmE+jg=='), []) or [])
+        if spec_name in ("键盘","鼠标") and getattr(self, "params", {}).get("post_wait"):
+            out_names += ["超时", "采集失败"]
         try:
             spec_name = str(getattr(self.spec, _afd('XrL7Bw=='), "") or "")
             if spec_name in {_afd('12gSh4TC'), _afd('2XIsh67F')}:
@@ -6031,17 +6039,17 @@ class GraphScene(QGraphicsScene):
         ep = str(getattr(end_port, _afd('XrL7Bw=='), "") or "")
 
         if ep == _afd('1VYzh5vp'):
-            if sp in {_afd('1UM5h57i'),_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT')}:
+            if sp in {_afd('1UM5h57i'),_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                 return True, None
-            return False, _afd('1VYzh5vpGA7c9GsB/3q9bWjsFDfrNRLtijYZwTusUCKTmnyL8kG1bXDa')
+            return False, "入口只接受流程端口。"
 
         if ep == _afd('1W08hZrl'):
 
 
 
 
-            if sp not in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT')}:
-                return False, _afd('1W08hZrlGATT92oH/3qAYHv+GQLd/HnP1VQsh5vp0mfbsQAsg9rCPGemeSQ=')
+            if sp not in {_afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
+                return False, "循环入口只能连接流程出口。"
             return True, None
 
         in_col = _semantic_color(ep)
@@ -6492,6 +6500,8 @@ class GraphScene(QGraphicsScene):
                         pass
         except Exception:
             pass
+        if node.params.get("post_wait"):
+            node.build_ports()
         self.addItem(node)
         if isinstance(initial_params, dict) and initial_params:
             try:
@@ -6647,7 +6657,7 @@ class GraphScene(QGraphicsScene):
         if created_edge is not None and str(getattr(port, _afd('XrL7Bw=='), "") or "") == _afd('1W08hZrl'):
             try:
                 if str(getattr(created_edge.start_port, _afd('XrL7Bw=='), "") or "") in {
-                        _afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT')}:
+                        _afd('1VQsh5vp'), _afd('1n41h5zT'), _afd('2GcJh5zT'), "超时", "采集失败"}:
                     from PySide6.QtCore import QTimer
                     QTimer.singleShot(0, lambda e=created_edge: self._open_loop_settings(e, is_new=True))
             except Exception:
@@ -6733,7 +6743,7 @@ class GraphScene(QGraphicsScene):
             if mode in (_afd('1n83hIH6'), _afd('1kQgi4H1')) and value > 0:
                 suffix = f"({value}{'次' if mode == '次数' else '秒'})"
             base = src_name or _afd('Dw==')
-            if port_name and port_name in (_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VQsh5vp')):
+            if port_name and port_name in (_afd('1n41h5zT'), _afd('2GcJh5zT'), _afd('1VQsh5vp'), "超时", "采集失败"):
                 base += f"·{port_name}"
             base += suffix
             return base
@@ -8127,6 +8137,8 @@ class GraphScene(QGraphicsScene):
             self.next_id = max(self.next_id, node.node_id + 1)
             node.setPos(QPointF(float(n.get(_afd('SA=='), 0)), float(n.get(_afd('SQ=='), 0))))
             node.params = dict(n.get(_afd('QLLkA3k5'), {}))
+            if node.params.get("post_wait"):
+                node.build_ports()
             try:
                 node.refresh_loop_param_label()
             except Exception:
@@ -9742,6 +9754,7 @@ class ComponentLibraryWidget(QWidget):
             _afd('2XEKip34GxzX9l4S'): _afd('2XEKip34'),
             _afd('1G0whKHB'): _afd('1VwOh5jc'),
             _afd('2UQii47eGDrA+lo7'): _afd('1WggiqvV'),
+            "等待画面稳定": "稳定",
             _afd('12Atha/VGxL79lg4'): _afd('12Atha/V'),
             _afd('2Uc4hY/SGxL79lg4'): _afd('2Uc4hY/S'),
             _afd('2W82hLTNGxL79lg4'): _afd('2W82hLTN'),
@@ -9752,6 +9765,7 @@ class ComponentLibraryWidget(QWidget):
         names = [
             _afd('1UM5h5XWGynX93gz'),
             _afd('2UQii47eGDrA+lo7'),
+            "等待画面稳定",
             _afd('2XEKip34GxzX9l4S'),
             _afd('f5DEhInrGTrA'),
             _afd('1UgohZ3NGxzX9l4S'),

@@ -4,8 +4,8 @@
   "sources": [
     ".xm_analysis/decoded/mainapp/ui.py:6023",
     ".xm_analysis/decoded/mainapp/ui.py:8174",
-    "XM源码/mainapp/script_engine/models.py:105",
-    "XM源码/mainapp/script_engine/models.py:168",
+    "XM源码/mainapp/script_engine/models.py:107",
+    "XM源码/mainapp/script_engine/models.py:172",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:85",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:109",
     ".xm_analysis/decoded/mainapp/script_engine/compiler.py:595",
@@ -222,7 +222,7 @@
       "code": "loop_port_bad_source",
       "severity": "error",
       "cause": "循环口来源不合法",
-      "fix": "只用出口、正则或负则返回循环口。",
+      "fix": "只用出口、正则、负则、超时或采集失败返回循环口。",
       "sources": [
         ".xm_analysis/decoded/mainapp/script_engine/compiler.py:785"
       ]

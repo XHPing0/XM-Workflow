@@ -78,6 +78,8 @@ class Recordings:
         item = self.active
         if item and not item.done.is_set():
             text = "● 录制中" if not item.stopped.is_set() else "正在封存"
+            if item.audio_active:
+                text += " · 麦克风"
             if item.owner == "mcp" and not item.stopped.is_set():
                 if not item.session.is_active:
                     item.stop(reason="session_ended")
@@ -123,10 +125,14 @@ class Recordings:
         source = window_source(targets.item, expected_size=targets.size, expected_dpi=targets.dpi)
         return self.start(manual_session(), source, options(targets.size), "demo")
 
-    def local(self, targets, sid, **params):
+    def local(self, targets, sid, *, microphone=False, **params):
         targets.check(targets.target_id)
         src = window_source(targets.item, expected_size=targets.size, expected_dpi=targets.dpi)
         settings = options(targets.size, **params)
+        if microphone:
+            if sid == "next":
+                raise ValueError("语音讲解需在本次录制开始时手动开启，不可预约。")
+            settings["microphone"] = True
         if sid == "next":
             with self.lock:
                 if self.active and not self.active.done.is_set() or self.arm:

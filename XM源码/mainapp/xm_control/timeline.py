@@ -205,5 +205,39 @@ def track_index(library, recording_id):
         points = list(db.execute("select t,frame,stream from events where track='video' order by t,id"))
         records = [dict(row_id=i, **_entry(raw, True)) for i, raw in db.execute(
             "select id,data from events where track not in ('video','audio') order by t,seq,id limit 50001")]
+        if info.get("audio"):
+            # Quantize to the width of the strip without materializing audio blobs.
+            step = max(1, (info["end_ms"]-info["start_ms"])/4000)
+            info["audio_marks"] = [t for (t,) in db.execute(
+                "select min(t) from events where track='audio' group by cast((t-?)/? as integer) limit 4001",
+                (info["start_ms"],step))]
+        if info.get("has_transcript"):
+            from .narration import captions
+            info["cues"] = captions(db)
         snapshot = db.execute("select data from meta where name='workflow'").fetchone()
         return info, points, records[:50000], json.loads(snapshot[0]) if snapshot else {}, len(records) > 50000
+
+
+def context(library, recording_id, *, event_seq, before_ms=2000, after_ms=2000, cursor=0, limit=50):
+    if any(type(n) is not int or not 0 <= n <= 60000 for n in (before_ms,after_ms)):
+        raise HistoryError("INVALID_ARGUMENT","动作前后范围应在 0 至 60000 毫秒之间。")
+    with library.open(recording_id) as (db, info):
+        _ready(info)
+        selected = db.execute("select t,data from events where seq=? limit 1",(event_seq,)).fetchone()
+        if not selected:
+            raise HistoryError("NOT_FOUND","未找到对应事件。")
+        stamp, raw = selected
+    result = timeline(library, recording_id, start_ms=max(0,stamp-before_ms), end_ms=stamp+after_ms+.001,
+                      detailed=True, cursor=cursor,limit=limit,
+                      tracks=["video","action","mouse","keyboard","workflow","recognition","incident","marker","gap"])
+    with library.open(recording_id) as (db, info):
+        cues = []
+        for (payload,) in db.execute("select data from events where track='transcript' and t<=? order by t desc limit 10000",
+                                    (stamp+after_ms,)):
+            row = json.loads(payload)["subtitles"]
+            if row["end_ms"] > stamp-before_ms:
+                cues.append(row)
+                if len(cues) >= 200:
+                    break
+    return {**result, "selected": _entry(raw, True), "subtitles": cues[::-1],
+            "subtitles_truncated": len(cues)==200, "requires_review": True}

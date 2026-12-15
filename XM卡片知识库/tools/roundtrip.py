@@ -125,6 +125,29 @@ def check_member_links(ui):
     dialog.close()
 
 
+def check_post_wait(ui):
+    from unittest.mock import patch
+    from PySide6.QtWidgets import QMessageBox
+    from mainapp.zujian.post_wait import PostWait
+    from mainapp.script_engine.compiler import compile_workflow
+    from scenarios import graph, edge
+    source = graph("后置等待", [("键盘", {"按键":"A","post_wait":{"region":[0,0,80,60]}}),
+                                 ("延迟",{"时长":5})], [edge(2,"超时",3)])
+    scene = ui.GraphScene()
+    scene.active_workflow_name = "后置等待"
+    scene.deserialize(source)
+    node = scene.nodes[2]
+    ensure("超时" in dict(node.outputs), "动作后等待的动态端口未加载")
+    control = PostWait(None)
+    control.load(node)
+    control.pending = None
+    with patch.object(QMessageBox, "warning", return_value=QMessageBox.Ok):
+        ensure(not control.save(node), "不应删除占用中的等待端口")
+    scene.deserialize(scene.serialize())
+    ensure(len(scene.edges) == 2, "重载后等待分支丢失")
+    ensure(not compile_workflow(scene.serialize(), "后置等待", "").warnings, "后置等待编译失败")
+
+
 def main():
     parser = argparse.ArgumentParser(description='离屏核对 XM 场景及卡片剪贴板，仅读取合成样例。')
     parser.add_argument('--check', action='store_true', help='与已保存的报告比较，不写入知识库')
@@ -146,6 +169,7 @@ def main():
             from PySide6.QtWidgets import QApplication
             QGuiApplication.clipboard = QApplication.clipboard = staticmethod(probe.forbidden)
             check_member_links(ui)
+            check_post_wait(ui)
             for i, (example, _) in enumerate(catalog(), 1):
                 title = example['title']
                 filename = f'examples/{i:02}-{title}.json'

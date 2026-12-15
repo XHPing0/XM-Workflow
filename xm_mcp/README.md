@@ -4,7 +4,9 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.9.0**　保存并退出旧编辑器，完整解压 [v2.9.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.9.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.9.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.9.0/XM-Workflow-MCP-v2.9.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v2.10.0**　保存并退出旧编辑器，完整解压 [v2.10.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.10.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.10.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.10.0/XM-Workflow-MCP-v2.10.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+
+**稳定和讲解**　`xm_card("稳定")` 查看区域、遮罩、完成条件和阈值。鼠标、键盘的 `post_wait` 默认关闭。模拟可传 `{"frame_id":2,"t_ms":100,"change_ratio":0.3,"valid":true,"target_visible":true}`，按虚拟时间判定。对已授权的历史用 `xm_get_transcript` 读字幕，用 `xm_get_action_context` 传 recording_id 和 event_seq 查看前后各 2 秒，用 `xm_extract_key_frames` 分页定位关键事件。结合字幕时请确认操作意图，不能将未出现的场景当作已验证结果。MCP 不可开启麦克风、读取原始音频或导出音轨。
 
 **历史回放**　`xm_get_timeline` 例如 `{"recording_id":"<编号>","start_ms":0,"end_ms":3000,"tracks":["recognition"],"limit":50}`，用 next_cursor 翻页。默认摘要，详细操作需本机授权。用 `xm_get_recording_frame` 的 event_seq、stream_id 与 frame_id 组合、或 t_ms 三选一。source=evidence 只查真实证据，source=playback 的邻帧请核对 exact 和 delta_ms。FRAME_UNAVAILABLE 不得改用实机截图。
 
@@ -36,16 +38,16 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 py -3.11 .\install_mcp.py
 ```
 
-脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。52 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
+脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。55 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
 
 > [!TIP]
 > **也可以把这段话直接发给 AI 智能体**
 >
-> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 52 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
+> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 55 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
 
 ### 验证与排查
 
-看到“52 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 13 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
+看到“55 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 14 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
 
 | 遇到的情况 | 处理方法 |
 | --- | --- |
@@ -99,7 +101,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 | 工具 | 用途 |
 | --- | --- |
-| `xm_catalog` | 可按用途、别名和字段检索 13 类卡片、8 份知识库规则、1 份白盒规则和 13 个场景 |
+| `xm_catalog` | 可按用途、别名和字段检索 14 类卡片、8 份知识库规则、1 份白盒规则和 13 个场景 |
 | `xm_ask_capability` | 说明当前缺口、原生替代和局限，先问用户是否为 XM 加入一项原生功能 |
 | `xm_card` | 查指定卡片的内部类型、参数、端口、示例和已知冲突 |
 | `xm_rule` | 查连线、条件、参数、循环、容器、资源、端口或工作流格式 |
@@ -143,7 +145,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_record_demo` | 请求录制示范、查询、结束或丢弃 |
 | `xm_demo_to_workflow` | 将示范转换为可编辑流程，预览或新建 |
 
-窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.9.0。请在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
+窗口观察和示范工具从便携版 v2.3.0 起提供。性能统计需要 v2.6.0，同帧信息需要 v2.7.0。请在编辑器状态栏的 MCP 菜单单独授权观察，详见[窗口观察、识别调优和示范录制](观察与示范.md)。
 
 自然语言由连接 MCP 的智能体理解。服务与智能体通过本地标准输入输出通信，不需要单独的模型密钥，也不开放网络端口。智能体仍按其自身的模型与数据设置处理对话和工具结果。
 

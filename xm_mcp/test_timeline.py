@@ -150,6 +150,8 @@ class StdioHistoryTests(unittest.IsolatedAsyncioTestCase):
             lib = Library(root.with_name(root.name + "-XM画面历史"))
             other = seed(lib)
             key = seed(lib)
+            from mainapp.xm_control.narration import save_captions
+            save_captions(lib,key,[dict(start_ms=100,end_ms=3800,text="加载完成再点击")],0)
             async with library_session(root) as client:
                 async def call(tool, error=None, **params):
                     result = await client.call_tool("xm_"+tool, params)
@@ -166,7 +168,14 @@ class StdioHistoryTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(page["next_cursor"],10)
                 self.assertFalse(page["detailed"])
                 await call("get_recording_frame", error="PERMISSION_DENIED", recording_id=key, event_seq=15)
+                await call("get_transcript", error="PERMISSION_DENIED", recording_id=key)
                 await flag(folder, "history_read")
+                words = await call("get_transcript",recording_id=key)
+                self.assertEqual(words["events"][0]["subtitles"]["text"],"加载完成再点击")
+                related = await call("get_action_context",recording_id=key,event_seq=1002)
+                self.assertEqual(len(related["subtitles"]),1)
+                frames = await call("extract_key_frames",recording_id=key)
+                self.assertTrue(any(e["seq"] == 14 for e in frames["events"]))
                 await call("get_recording_frame", error="PERMISSION_DENIED", recording_id=other, t_ms=0)
                 data = await call("get_recording_frame", recording_id=key, event_seq=15, source="evidence")
                 self.assertTrue(data["exact"])

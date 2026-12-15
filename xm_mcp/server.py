@@ -68,7 +68,9 @@ for lookup in (library_tools.xm_list_workflows, library_tools.xm_read_workflow, 
 for change in (library_tools.xm_update_workflow, library_tools.xm_restore_workflow):
     server.tool(annotations=modify)(change)
 server.tool(annotations=read)(recording_tools.xm_list_recordings)
-for query in (recording_tools.xm_get_timeline, recording_tools.xm_get_recording_frame):
+for query in (recording_tools.xm_get_timeline, recording_tools.xm_get_recording_frame,
+              recording_tools.xm_get_transcript, recording_tools.xm_get_action_context,
+              recording_tools.xm_extract_key_frames):
     server.tool(annotations=read)(background(query))
 server.tool(annotations=write)(recording_tools.xm_export_clip)
 server.tool(annotations=write)(recording_tools.xm_recording_start)

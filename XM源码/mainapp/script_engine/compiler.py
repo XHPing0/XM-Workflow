@@ -731,6 +731,15 @@ def compile_workflow(
     if id_to_plan:
         for nid, plan in id_to_plan.items():
             _xf2c8(plan, plan.inputs, plan.outputs, issues)
+            from .stability import validate_node
+            try:
+                validate_node(plan.node_type, plan.params, id_to_plan)
+                if plan.node_type == NodeType.SEQUENCE:
+                    for member, options in zip(plan.params.get("成员", []), plan.params.get("成员设置", [])):
+                        if isinstance(options, dict):
+                            validate_node(member, options, id_to_plan)
+            except ValueError as exc:
+                issues.append(make_issue("invalid_stability", f"节点 {nid} 等待画面稳定参数 {exc}", node_id=nid))
 
         for plan in id_to_plan.values():
             nid = plan.node_id

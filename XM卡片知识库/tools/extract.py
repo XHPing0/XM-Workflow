@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
 SRC = PROJECT / 'XM源码/mainapp'
 PATCH = PROJECT / 'XM工作流编辑器/启动器'
-PANELS = dict(zip('启停 中转 OCR 图片 颜色 变化 键盘 鼠标 延迟 录制 系统 组合 顺序'.split(),
-    'start_stop_module data_relay ocr_recognition image_recognition color_recognition change_recognition keyboard_actions mouse_actions delay_interval script_recording system_actions ui ui'.split()))
+PANELS = dict(zip('启停 中转 OCR 图片 颜色 变化 键盘 鼠标 延迟 录制 系统 组合 顺序 稳定'.split(),
+    'start_stop_module data_relay ocr_recognition image_recognition color_recognition change_recognition keyboard_actions mouse_actions delay_interval script_recording system_actions ui ui stability'.split()))
 FILES = {}
 UNRESOLVED = []
 def read(name):
@@ -142,6 +142,8 @@ def reads(p,methods=None,bounds=None):
 def runtime(t):
     folder=SRC/'script_engine'
     sd=folder/'services'
+    if t=='稳定':
+        yield from reads(folder/'stability.py')
     if t in ('图片','OCR','颜色','变化'):
         fs={'图片':('_recognize_image',),'OCR':('_recognize_ocr',),'颜色':('_recognize_color','_recognize_color_range'),
             '变化':('_recognize_change','_recognize_change_appear','_recognize_direction')}
@@ -201,7 +203,9 @@ def scan(t):
         save(PATCH/'time_parameters.py', {'时间规则'} if t=='中转' else {'延迟模式','使用传入参数','备用时长','目标时间'})
         if t=='中转':
             save(PATCH/'number_parameters.py')
-    if t in ('OCR','图片','变化','颜色','键盘','鼠标','录制'):
+    if t in ('键盘','鼠标'):
+        save(panel('post_wait'))
+    if t in ('OCR','图片','变化','颜色','键盘','鼠标','录制','稳定'):
         save(panel('window_target_selector'))
         for k,o in reads(panel('window_target_store')):
             add(k,'engineRead',o)

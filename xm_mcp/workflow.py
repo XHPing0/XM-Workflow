@@ -69,6 +69,14 @@ def _check_flow(nodes, edges):
     if len(needed) != 1:
         raise ValueError("每份完整工作流需要且仅允许一张启停卡。")
     dependencies = defaultdict(set)
+    for node in nodes:
+        p = node["params"]
+        for options in [p] + list(p.get("成员设置", [])):
+            if not isinstance(options, dict):
+                continue
+            for config in (options, options.get("post_wait")):
+                if isinstance(config, dict) and type(config.get("target_node")) is int:
+                    dependencies[node["id"]].add(config["target_node"])
     for e in edges:
         a, b = e["from"]["node"], e["to"]["node"]
         port = e["to"]["port"]

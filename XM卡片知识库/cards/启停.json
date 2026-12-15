@@ -32,8 +32,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:592",
-    "XM源码/mainapp/script_engine/models.py:73",
+    "XM源码/mainapp/ui.py:594",
+    "XM源码/mainapp/script_engine/models.py:74",
     "XM源码/mainapp/script_engine/manager.py:102",
     "XM源码/mainapp/script_engine/hotkeys.py:229"
   ],
@@ -322,7 +322,8 @@
     "examples/10-多条件组合识别.json",
     "examples/11-顺序执行多个动作.json",
     "examples/12-循环等待与识别终止.json",
-    "examples/13-条件线控制动作.json"
+    "examples/13-条件线控制动作.json",
+    "examples/14-背包先变后稳.json"
   ],
   "limitations": [
     "仅保存热键类别，未注册或监听实际热键。"

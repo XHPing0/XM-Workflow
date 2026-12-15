@@ -32,8 +32,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:593",
-    "XM源码/mainapp/script_engine/models.py:74",
+    "XM源码/mainapp/ui.py:595",
+    "XM源码/mainapp/script_engine/models.py:75",
     "XM源码/mainapp/script_engine/parameters.py:115",
     "XM源码/mainapp/script_engine/session.py:849",
     "XM源码/mainapp/script_engine/number_parameters.py:105",

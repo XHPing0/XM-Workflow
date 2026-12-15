@@ -55,7 +55,11 @@ def assignment(module, name):
 
 
 def refs(*groups):
-    return [f"{path}:{n}" for path, *lines in groups for n in lines]
+    def number(path, anchor):
+        if isinstance(anchor, int):
+            return anchor
+        return next(i for i, line in enumerate(source_lines(path), 1) if line.strip().startswith(anchor))
+    return [f"{path}:{number(path,n)}" for path, *lines in groups for n in lines]
 
 
 def section(title, *items):
@@ -78,7 +82,7 @@ def ports():
     for specs in (ui, engine):
         for spec in specs.values():
             spec.pop("source", None)
-    if ui.keys() != engine.keys() or len(ui) != 13:
+    if ui.keys() != engine.keys() or len(ui) != 14:
         raise ValueError("卡片清单已改变，请复核端口表和容器规则")
     # 当前扩展会同时更新两个注册表。要求两份赋值都在，再覆盖原始声明。
     for token in ["inputs=('入口', '参数')", "ui.NODE_SPECS['延迟'].inputs = ['入口', '参数']"]:
@@ -95,13 +99,14 @@ def ports():
                             dynamic=name in ["组合", "顺序"])
     return document(
         "端口名称与双端声明",
-        "11 种基础卡片和 2 种容器共用 8 个端口名。生成连线前先检查画布声明与编译声明，再按成员展开容器端口。",
-        refs((UI, 591, 3022, 6023, 9736), (MODEL, 21, 72, 105, 123, 168),
-             (ALT + "script_engine/models.py", 78), (TIME, 237, 291),
+        "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
+        refs((UI, 591, 3022, 6023, 9736), (MODEL, "class NodeType:", "_x4860:", "class PortKind:", "def strip_member_prefix(", "def resolve_node_ports("),
+             (MODEL, "(NodeType.CHANGE,", "(NodeType.STABILITY,"), (TIME, 237, 291),
              (EXT + "test_time_parameters.py", 78), (EXECUTOR, 157), (COMPILER, 669)),
         [
             section("按方向选择端口",
                     "启停从「启动」发出流程信号。普通步骤由「入口」接收，动作完成后由「出口」继续。",
+                    "稳定卡成功走出口，超时走超时，窗口不可用走采集失败。鼠标和键盘启用 post_wait 后同样增加超时与采集失败。",
                     "识别卡命中走「正则」，未命中走「负则」。这里表示两条控制分支，与正则表达式语法无关。",
                     "「循环」是回边专用输入。只有声明了循环口的卡片才可作为循环头。",
                     "「参数」传递数据，「条件」触发按需判断，均须按方向和种类配对。"),
@@ -111,7 +116,7 @@ def ports():
                     "「侦测」保存为「变化」，方向侦测可开启输出中心坐标，经参数线传给鼠标。"),
         ],
         status="已验证", cards=matrix,
-        kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环"],
+        kinds={"control": ["启动", "入口", "出口", "正则", "负则", "循环", "超时", "采集失败"],
                "data": ["参数"], "condition": ["条件"]},
         conflicts=[])
 
@@ -135,7 +140,7 @@ FIXES = {
     "port_incompatible": ("两端种类不一致", "流程、参数、条件三类线分别连接。"),
     "control_cycle": ("控制图出现无法定位边的环", "检查控制路径，移除误连，重建有明确循环口的回路。"),
     "loop_back_edge": ("控制环中的边未指向循环口", "核对整条回路。保留正常前向入口，只把需要计次的返回线接到循环口。"),
-    "loop_port_bad_source": ("循环口来源不合法", "只用出口、正则或负则返回循环口。"),
+    "loop_port_bad_source": ("循环口来源不合法", "只用出口、正则、负则、超时或采集失败返回循环口。"),
     "loop_port_not_backedge": ("循环输入未形成回路", "确保来源在循环头下游。首次进入应接入口。"),
     "loop_settings_missing": ("循环缺少有效限制", "在回边写入方式及正值，否则不额外重复。"),
     "loop_term_source_missing": ("终止目标不存在", "重新指定同一图中侦测节点的 id，或停用终止检测。"),
@@ -189,7 +194,7 @@ def connections():
     return document(
         "连接约束和编译诊断",
         f"流程、参数、条件各自连线。收录编译器和延迟扩展声明的 {counts['error']} 种错误、{counts['warning']} 种警告及修复建议。",
-        refs((UI, 6023, 8174), (MODEL, 105, 168), (COMPILER, 85, 109, 595, 623, 667, 728, 823, 1095),
+        refs((UI, 6023, 8174), (MODEL, "class PortKind:", "def resolve_node_ports("), (COMPILER, 85, 109, 595, 623, 667, 728, 823, 1095),
              (ALT + "script_engine/compiler.py", 520), (TIME, 229), (CLIP, 209, 222), (SESSION, 653)),
         [
             section("连接顺序",
@@ -212,7 +217,7 @@ def parameters():
     return document(
         "参数的生产、转换和消费",
         "参数线按需传递一个数据包。连接同名端口后仍要确认包内字段、数量、来源和坐标空间都符合下游要求。",
-        refs((MODEL, 168), (COMPILER, 507, 728, 748, 1003, 1164, 1219),
+        refs((MODEL, "def resolve_node_ports("), (COMPILER, 507, 728, 748, 1003, 1164, 1219),
              (SESSION, 39, 818, 851), (EXECUTOR, 138, 220, 382),
              (ENGINE + "values.py", 155, 280), (ENGINE + "parameters.py", 103, 115, 136, 189),
              (RECOGNITION, 1109, 1468, 1511, 1586, 1613), (INPUT, 485, 832),
@@ -261,7 +266,7 @@ def conditions():
     return document(
         "识别分支与条件输入",
         "用正则和负则选择接下来的路径，用条件口决定是否执行已被流程触发的动作。同一条件口接多个来源时任一命中即通过。",
-        refs((MODEL, 72, 168), (UI, 3831), (SESSION, 30, 439, 891, 915, 951, 972),
+        refs((MODEL, "_x4860:", "def resolve_node_ports("), (UI, 3831), (SESSION, 30, 439, 891, 915, 951, 972),
              (EXECUTOR, 88, 138, 166, 320, 353, 373), (RECOGNITION, 1613),
              (EXT + "test_editor_extensions.py", 480, 533), (EXT + "test_runtime_debug.py", 384)),
         [
@@ -292,7 +297,7 @@ def loops():
              (EXECUTOR, 364), (CLIP, 193), (EXT + "test_runtime_debug.py", 446)),
         [
             section("配置位置和回路",
-                    "首次从入口进入，重试用出口、正则或负则回到循环输入。可以是自环，也可从下游返回上游。连到循环口但未形成回路会报错。",
+                    "首次从入口进入，重试用出口、正则、负则、超时或采集失败回到循环输入。可以是自环，也可从下游返回上游。连到循环口但未形成回路会报错。",
                     "配置放在回边 params.循环设置 中。若方式或值无效，编译器回退到循环头的 params.循环设置。两者都无效时产生警告并按单次执行。",
                     "每条回边按两端节点和端口分别计数。仅设置节点参数不会凭空产生回路。直接返回入口可能形成不受次数限制的控制环。"),
             section("次数、时长与强制",
@@ -320,7 +325,7 @@ def containers():
     return document(
         "组合、顺序与成员端口",
         "组合在同一轮识别，默认全部满足。顺序逐个执行动作。成员序号从 1 开始，传参和条件连线按序号展开。",
-        refs((UI, 1656, 3022, 5201, 6110, 8010, 10139, 10406), (MODEL, 89, 123, 168),
+        refs((UI, 1656, 3022, 5201, 6110, 8010, 10139, 10406), (MODEL, "NODE_SPECS:", "def strip_member_prefix(", "def resolve_node_ports("),
              (COMPILER, 226, 408, 477, 748), (ALT + "script_engine/compiler.py", 408),
              (EXECUTOR, 28, 235, 271, 320, 343, 396, 420),
              (EXT + "test_editor_extensions.py", 561, 573), (EXT + "test_time_parameters.py", 136, 230)),
@@ -398,7 +403,7 @@ def workflow_format():
         "工作流图、卡片剪贴板和整工作流复制",
         "完整图的连线引用节点 id，卡片剪贴板的连线引用从 0 开始的数组下标，整工作流剪贴板还携带源目录和文件清单。",
         refs((UI, 5055, 5165, 5207, 5755, 7998, 8117, 8152, 8166, 8330, 8369, 12029),
-             (ALT + "ui.py", 7998, 8117), (SNAPSHOT + "group_frame.py", 1666),
+             (ALT + "ui.py", "def serialize(self, workflow_name", "def deserialize(self, data"), (SNAPSHOT + "group_frame.py", 1666),
              (COMPILER, 38, 85, 520), (CLIP, 8, 20, 46, 78, 95, 148, 166, 193, 209, 222),
              (EXT + "test_workflow_clipboard.py", 100, 132, 146, 160)),
         [

@@ -81,6 +81,12 @@ profile('顺序','容器','顺序编组 动作序列','按成员顺序执行键�
  dict(成员=['延迟','延迟'],成员设置=[{'时长':100},{'时长':200}]),dict(成员=['键盘','延迟','键盘'],成员设置=[{'按键':'A'},{'时长':500},{'按键':'B'}]),
  dict(成员=['键盘','延迟'],成员设置=[{}]),'成员设置长度与成员数量不同。',[(EX,'_sequence'),(EX,'_members'),('script_engine/compiler',408)])
 
+profile('稳定','流程控制','等待画面稳定 等待变化 连续出现 目标消失 加载完成','在指定区域等待变化、稳定或目标状态。',
+ '默认先变化后稳定。变化对比基线，稳定对比相邻有效帧。忽略区剔除，同帧不累计。仅稳定不保证目标存在。',
+ '出口表示完成，超时与采集失败为独立流程出口。','目标条件引用同图颜色、图片或 OCR 节点，不执行该节点点击。',
+ dict(region=[0,0,320,240]),dict(region=[0,0,640,360],ignore=[[540,0,100,50]],mode='change_then_stable',confirm_frames=3),
+ dict(region=[0,0,80,60],ignore=[[0,0,80,60]]),'ignore 覆盖全部区域。',[('script_engine/stability','validate'),('script_engine/executors/stability','wait')])
+
 
 def annotate(t,fields,probe):
     """Describe constraints that require context beyond the literal save/load sites."""
@@ -111,6 +117,26 @@ def annotate(t,fields,probe):
         put('绑定目标窗口',type='boolean',meaning='仅在目标窗口有效时与窗口信息一同保存。')
         put('目标窗口',type='object',role='环境提供',requiredWhen='绑定目标窗口=true',meaning='保留编辑器生成的完整绑定对象。不可从另一台电脑复制句柄。')
         nested('目标窗口',dict(hwnd='integer',pid='integer',title='string',class_name='string',process_path='string',bound_at='string',多开='boolean'),ref(panel('window_target_store'),143))
+    if t=='稳定':
+        put('mode',type='string',enum=['change_then_stable','stable','change','visible','gone_then_stable'])
+        note('mode','先变化后稳定、仅稳定、等待变化、目标连续出现或先见目标再消失后稳定。')
+        put('region ignore',type='array',meaning='region 为 [x,y,宽,高]。ignore 是同一坐标系下的矩形数组，不能覆盖全部区域。')
+        need('region','所有模式')
+        put('识别模式',type='string',enum=[P,B])
+        put('target_node',type='integer',meaning='同图识别卡节点编号。须使用同一目标，无传入参数，不触发点击。')
+        need('target_node','mode=visible 或 gone_then_stable')
+        number('interval_ms',10,60000,'ms')
+        number('timeout_ms',1,86400000,'ms')
+        number('pixel_threshold',0,254,'RGB')
+        number('confirm_frames',1,1000,'次')
+        number('hold_ms',0,3600000,'ms')
+        put('change_threshold stable_threshold',type='number',meaning='在 (0,1] 内，变化阈值需大于稳定阈值。')
+        note('confirm_frames','稳定按相邻帧比较次数，默认 3 需要 4 张不同画面。连续出现按命中帧数。')
+    if t in ('键盘','鼠标'):
+        put('post_wait',type='object',meaning='默认关闭。使用稳定卡配置，沿用动作窗口。先变化模式使用动作前基线，开启后增加超时和采集失败出口，顺序内失败会终止。')
+        nested('post_wait',dict(mode='string',region='array',ignore='array',识别模式='string',target_node='integer',
+               interval_ms='integer',timeout_ms='integer',pixel_threshold='integer',confirm_frames='integer',
+               hold_ms='integer',change_threshold='number',stable_threshold='number'),ref(panel('post_wait'),35))
     if t in ('OCR','图片','颜色','变化'):
         note('识别范围','矩形文本 x,y,w,h，宽高为正。变化的颜色点位模式可使用 x,y。' if t=='变化' else '矩形文本 x,y,w,h，宽高必须为正。')
         put('识别范围',unit='px')

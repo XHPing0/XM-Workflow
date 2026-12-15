@@ -152,6 +152,12 @@ def catalog():
         [case('条件通过', {'3': '就绪'}, ['按键 A', '按键 B']),
          case('条件不通过', {'3': '等待'}, ['按键 B'])],
         ['session.py:438', 'executors/default.py:84'], positions={3: (380, 300), 4: (760, 0)})
+    add('背包先变后稳', '在 320×240 的背包区域忽略右上角动画，先看到变化，再确认三次相邻帧稳定。超时请求按 B。模拟不执行输入。',
+        [('稳定',dict(region=[0,0,320,240],ignore=[[280,0,40,40]],mode='change_then_stable')),key('A'),key('B')],
+        [edge(2,'出口',3),edge(2,'超时',4)],
+        [case('三次确认',{'2':[0,0,0,.3,.1,.01,.01,.01]},['按键 A']),
+         case('一直不变',{'2':[0,0,0,0]},['按键 B'])], ['stability.py:1','executors/stability.py:1'],
+        positions={4:(760,300)})
     return examples
 
 
@@ -167,6 +173,12 @@ class SimulatedServices:
         self.calls = Counter()
         self.actions = []
         self.lock = Lock()
+
+    def stability_samples(self,node_id,params):
+        from mainapp.script_engine.stability import Sample
+        for i,rate in enumerate(self.inputs[node_id]):
+            self.calls[node_id]+=1
+            yield Sample(i+1,i*100,change_ratio=rate)
 
     def recognize(self, kind, params, env, token, packet=None, *, node_id=''):
         from mainapp.script_engine.services import recognition as rec

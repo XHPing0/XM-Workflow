@@ -104,6 +104,7 @@ class Recorder:
         self.pending_bytes = self.dropped = self.lost_events = self.samples = 0
         self.save_tail = settings["mode"] != "incident"
         self.reason, self.end_ms = "", self.start_ms
+        self.audio_active, self.audio_thread = False, None
         self.writer = Thread(target=self._write, name="xm-record-writer", daemon=True)
         self.reader = Thread(target=self._read, name="xm-record-reader", daemon=True)
 
@@ -113,22 +114,31 @@ class Recorder:
     def summary(self):
         with self.lock:
             return {**public(self.info), "dropped_frames": self.dropped, "lost_events": self.lost_events,
-                    "queue_bytes": self.pending_bytes, "active": not self.done.is_set()}
+                    "queue_bytes": self.pending_bytes, "active": not self.done.is_set(),
+                    "microphone": self.audio_active, "audio_error": self.info.get("audio_error")}
 
     def start(self, *, capture=True):
         self.writer.start()
         if capture:
             self.reader.start()
+            if self.owner == "local" and self.settings.get("microphone") is True:
+                from .narration import record
+                self.audio_thread = Thread(target=record, args=(self,), name="xm-local-narration", daemon=True)
+                self.audio_thread.start()
         return self.key
 
     def enqueue(self, row, image=None):
-        size = image.sizeInBytes() if image is not None else 0
+        size = len(image) if isinstance(image,bytes) else image.sizeInBytes() if image is not None else 0
         with self.lock:
             if self.stopped.is_set():
                 return False
             if size and (self.pending_bytes+size > RAW_BUDGET or len(self.queue) >= MAX_JOBS-64):
                 if row["track"] == "video":
                     self._gap(row["t_ms"], "queue_full")
+                    return False
+                if row["track"] == "audio":
+                    self.lost_events += 1
+                    self.info["audio_error"] = "audio_overload"
                     return False
                 image, size = None, 0
                 row["evidence"] = "queue_full"
@@ -268,7 +278,10 @@ class Recorder:
                     row, image, size = self.queue.popleft()
                     self.pending_bytes -= size
                 media = None
-                if image is not None:
+                if isinstance(image,bytes) and row["track"] == "audio":
+                    media = image
+                    self.info["audio"] = True
+                elif image is not None:
                     evidence = row["track"] != "video"
                     media, state = encode(image, row["roi"], self.settings, evidence)
                     row["evidence" if evidence else "media"] = state

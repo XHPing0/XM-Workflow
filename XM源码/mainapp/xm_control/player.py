@@ -27,6 +27,7 @@ NAMES = {"frame":"取帧", "recognition.end":"识别完成", "node_started":"开
          "node_finished":"执行结束", "condition_evaluated":"条件判断", "state":"运行状态",
          "node_elapsed":"节点耗时", "edge_traversed":"分支", "node_failed":"执行失败",
          "action.end":"动作已发送", "manual":"手动标记", "combination.sample":"组合判断",
+         "subtitle":"讲解字幕", "microphone_unavailable":"麦克风不可用", "stability.sample":"稳定判定",
          "click":"点击", "drag":"拖动", "key":"手动按键", "move":"移动", "marker":"重点"}
 
 
@@ -90,9 +91,11 @@ class Strip(QWidget):
         self.duration = 1
         self.setCursor(Qt.PointingHandCursor)
 
-    def load(self, start, end, frames, events):
+    def load(self, start, end, frames, events, audio=()):
         self.start, self.duration = start, max(1, end-start)
         by_track = {"video": frames}
+        if audio:
+            by_track["audio"] = audio
         for event in events:
             by_track.setdefault(event["track"], []).append(event["t_ms"])
         self.points = {name: {int(4000*(t-start)/self.duration) for t in by_track[name]}
@@ -236,10 +239,27 @@ class Player(QDialog):
         self.filtered = []
         self.offset = 0
         self.table.cellDoubleClicked.connect(self.by_node)
+        from .narration import Playback
+        self.voice = Playback()
+        self.finished.connect(self.shutdown)
+        self.listen = QCheckBox("讲解")
+        self.listen.setEnabled(False)
+        self.listen.toggled.connect(self.voice_sync)
+        bar.addWidget(self.listen)
+        self.subtitles = QLabel()
+        self.subtitles.setAlignment(Qt.AlignCenter)
+        self.subtitles.setTextFormat(Qt.PlainText)
+        self.subtitles.setWordWrap(True)
+        display.insertWidget(1,self.subtitles)
+        self.subtitles.hide()
+        self.cues = []
         self.controls = bar
         self.setEnabled(False)
 
     def tick(self):
+        if self.voice.error and self.listen.isChecked():
+            self.listen.setChecked(False)
+            self.heading.setText(self.voice.error)
         if self.loader:
             if self.loader.done():
                 future, self.loader = self.loader, None
@@ -277,9 +297,12 @@ class Player(QDialog):
     def loaded(self, info, frames, events, snapshot, truncated):
         self.info, self.frames, self.rows, self.snapshot = info, frames, events, snapshot
         self.times = [x[0] for x in frames]
+        self.listen.setEnabled(bool(info.get("audio")))
+        self.cues = info.get("cues") or [r["subtitles"] for r in self.rows if r.get("subtitles")]
+        self.cue_times = [r["start_ms"] for r in self.cues]
         self.first = min([info["start_ms"]] + [r["t_ms"] for r in self.rows[:1]])
         self.last = max(info["end_ms"], self.times[-1] if self.times else 0)
-        self.strip.load(self.first, self.last, self.times, self.rows)
+        self.strip.load(self.first, self.last, self.times, self.rows, info.get("audio_marks"))
         self.slider.setRange(0, min(2147483647, round(self.last - self.first)))
         flags = "　".join(name for name, value in (("已遮挡", info.get("redacted")),
             ("片段截短", info.get("truncated")), ("事件仅显示前 5 万条",truncated),
@@ -362,6 +385,11 @@ class Player(QDialog):
             self.selection = None
         self.position = min(self.last, max(self.first, value))
         self.strip.position = self.position
+        if self.cues:
+            index = bisect_right(self.cue_times, self.position)-1
+            text = (self.cues[index]["text"] if index >= 0 and self.position < self.cues[index]["end_ms"] else "")
+            self.subtitles.setText(text)
+            self.subtitles.setVisible(bool(text))
         self.strip.update()
         self.time.setText(clock(self.position)+" / "+clock(self.last))
         self.slider.blockSignals(True)
@@ -410,7 +438,13 @@ class Player(QDialog):
         if hasattr(self, "scroll"):
             self.render()
 
+    def voice_sync(self):
+        self.voice.stop()
+        if self.started is not None and self.listen.isChecked():
+            self.voice.start(self.library, self.key, self.position, self.last, (.5,1,2,4)[self.speed.currentIndex()])
+
     def pause(self):
+        self.voice.stop()
         self.started = None
         self.play.setText("播放")
 
@@ -423,12 +457,14 @@ class Player(QDialog):
         self.evidence.setChecked(False)
         self.started, self.base = time.monotonic(), self.position
         self.play.setText("暂停")
+        self.voice_sync()
 
     def rate(self):
         if self.started is not None:
             self.started, self.base = time.monotonic(), self.position
+            self.voice_sync()
 
-    def closeEvent(self, event):
+    def shutdown(self):
+        self.voice.stop()
         self.ticker.stop()
         self.pool.shutdown(wait=False, cancel_futures=True)
-        super().closeEvent(event)

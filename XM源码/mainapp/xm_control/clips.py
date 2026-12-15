@@ -12,7 +12,7 @@ from .timeline import _range, _ready
 
 
 def export_clip(library, recording_id, start_ms, end_ms, *, include_events=True, include_evidence=False,
-                cancel=None, authorized=lambda: True):
+                cancel=None, authorized=lambda: True, narration=False):
     cancel = cancel or Event()
 
     def check():
@@ -63,7 +63,10 @@ def export_clip(library, recording_id, start_ms, end_ms, *, include_events=True,
                     raise HistoryError("FRAME_UNAVAILABLE", "时间索引损坏。")
                 track = row["track"]
                 if track in ("audio", "transcript"):
-                    continue
+                    if not narration or row.get("end_ms", end+1) > end:
+                        continue
+                    if track == "transcript":
+                        meta["has_transcript"] = True
                 if not include_events and track not in ("video", "gap"):
                     continue
                 if track == "gap":
@@ -74,7 +77,7 @@ def export_clip(library, recording_id, start_ms, end_ms, *, include_events=True,
                     step = row["gesture"]
                     if step.get("start", start) < start or step.get("end", end-1) >= end:
                         continue
-                if track != "video" and not include_evidence:
+                if track not in ("video","audio") and not include_evidence:
                     data = None
                     if "evidence" in row:
                         row["evidence"] = "excluded"

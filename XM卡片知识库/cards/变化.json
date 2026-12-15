@@ -52,8 +52,8 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:597",
-    "XM源码/mainapp/script_engine/models.py:78",
+    "XM源码/mainapp/ui.py:599",
+    "XM源码/mainapp/script_engine/models.py:79",
     "XM源码/mainapp/script_engine/services/recognition.py:1651",
     "XM源码/mainapp/script_engine/services/recognition.py:2087",
     "XM源码/mainapp/zujian/change_recognition.py:1048"

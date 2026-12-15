@@ -581,5 +581,54 @@
       "reason": "成员设置长度与成员数量不同。",
       "interpretation": "编译器拒绝。"
     }
+  },
+  "稳定": {
+    "minimal": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "f83a102f2c547beab343781d5bfb8d943e48a4c8f922c9e81c42b81e74230a09",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "稳定"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "typical": {
+      "ok": true,
+      "compiled": true,
+      "issues": [],
+      "graph_sha256": "387472657c208df61c7b4e26c69a8a090efad0ffce548c59f65b4d3ebe29c005",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "稳定"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。"
+    },
+    "invalid": {
+      "ok": false,
+      "compiled": false,
+      "issues": [
+        {
+          "code": "invalid_stability",
+          "message": "节点 2 等待画面稳定参数 ignore 覆盖了全部有效区域",
+          "severity": "error",
+          "node_id": "2",
+          "port_name": null,
+          "edge_index": null
+        }
+      ],
+      "graph_sha256": "9319daad5768d1daa32fe90c8bc2f5ae70dec1867305960ce182818127584018",
+      "target_node": 2,
+      "context": [
+        "启停",
+        "稳定"
+      ],
+      "scope": "仅编译图结构、端口及编译器支持的参数约束，未运行或检查外部资源。",
+      "reason": "ignore 覆盖全部区域。",
+      "interpretation": "编译器拒绝。"
+    }
   }
 }

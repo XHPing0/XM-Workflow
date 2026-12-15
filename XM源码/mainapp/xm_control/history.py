@@ -89,6 +89,7 @@ def put_info(db, info):
 def recount(db, info):
     count, first, last = db.execute(
         "select count(*),min(t),max(t) from events where track='video'").fetchone()
+    info["audio"] = bool(db.execute("select 1 from events where track='audio' limit 1").fetchone())
     info.update(frames=count, incidents=db.execute("select count(*) from pins").fetchone()[0],
                 start_ms=first if first is not None else info["start_ms"],
                 end_ms=max(info["end_ms"], last or 0))
