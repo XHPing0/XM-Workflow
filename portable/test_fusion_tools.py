@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QGraphicsView, QInputDialog, QWidget
 from mainapp.ui import EdgeItem, GraphScene, MainWindow
 from mainapp.qml_canvas.quick_view import QuickGraphView
 from mainapp.script_engine.services.pathfinding import is_pathfinding_card
-from mainapp.xm_control.fusion_inspector import PropertyChange
+from mainapp.xm_control.fusion_node import ParamsEdit
 from mainapp.xm_control.fusion_tools import FusionTools, _pick_card
 from mainapp.zujian import window_target_store
 from mainapp.zujian.canvas_undo import history
@@ -86,9 +86,13 @@ def exercise_toolbox(scene):
     window._binding_status_txt = "窗口绑定：未绑定"
     page.refresh()
     assert "未绑定" in page.bound.text()
+    point=page.fold.mapTo(page,QPointF(0,0))
     page.fold.click()
-    assert page.heading.isHidden()
+    QTest.qWait(240)
+    assert page.heading.isHidden() and page.side.width()==52 and page.fold.mapTo(page,QPointF(0,0))==point
     page.fold.click()
+    QTest.qWait(240)
+    assert page.side.width()==200 and page.fold.mapTo(page,QPointF(0,0))==point
     for i, count in [(2, 2), (3, 1), (1, 3), (0, 6)]:
         page.categories[i].click()
         assert sum(b.isVisible() for b in page.cards.values()) == count
@@ -150,7 +154,7 @@ def exercise_history(scene):
         b.setPos(400, 210)
     assert not hub.can_redo()
 
-    hub.stack().push(PropertyChange(scene, a, "置信度", 0.8))
+    hub.stack().push(ParamsEdit(scene,a,{**a.params,"置信度":.8},"调整置信度"))
     assert hub.undo() and hub.redo() and a.params["置信度"] == 0.8
     start, end = a.outputs[0][1], b.inputs[0][1]
     edge = EdgeItem(start, end)

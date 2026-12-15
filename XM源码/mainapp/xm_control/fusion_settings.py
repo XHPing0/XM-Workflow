@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (QWidget, QStackedWidget, QMessageBox, QFileDialog
                                QFrame, QComboBox, QSpinBox, QLineEdit, QSizePolicy)
 from mainapp.zujian import app_settings, settings_dialog as native
 from diaoyong.server_config import APP_VERSION
+from .fusion_motion import Tween,reveal
 from .fusion_kit import (Board, Switch, INK, ACCENT, MUTED, font, icon, line_edit, select, integer,
                          text, label_icon, btn, row_layout, scroll_content, recolor, guarded, ellipsis)
 
@@ -86,7 +87,11 @@ class SettingsPage(Board):
     def __init__(self,shell,section="general"):
         super().__init__(shell)
         self.breadcrumb("软件设置","settings",("返回画布","运行中心","工具箱")[shell.tab()])
-        aside=self.surface(10,89,370,770,True)
+        aside=self.aside=self.surface(10,89,370,770,True)
+        self.closed=shell.index.prefs.get("settings_collapsed") is True
+        self.slide=Tween(self,lambda _:self.resized(),float(not self.closed))
+        self.fold=self.action(aside,"",self.toggle_side,8,6,36,34,"chevrons-left","plain",tip="设置分类")
+        self.fold.setShortcut("Ctrl+Shift+B" if shell.tab()==1 else "Ctrl+B")
         self.search=self.area(line_edit(aside,"搜索设置",search=True),27,28,317,52,22)
         self.search.setClearButtonEnabled(True)
         self.panel=self.surface(392,89,1271,770,True)
@@ -363,6 +368,7 @@ class SettingsPage(Board):
         self.show_group(key)
 
     def show_group(self,key):
+        changed=key!=self.active
         self.active=key
         self.pages.setVisible(bool(key))
         self.empty.setVisible(not key)
@@ -370,22 +376,53 @@ class SettingsPage(Board):
         for tag,name,glyph in GROUPS:
             b=self.buttons[tag]
             b.setChecked(key==tag)
-            b.setFont(font(max(12,22*self.scale),key==tag))
+            b.setFont(font(15,key==tag))
             b.setIcon(icon(glyph,ACCENT if key==tag else INK,32))
         if key:
             self.pages.setCurrentWidget(self.groups[key])
+            if changed:
+                reveal(self.groups[key])
         if key=="mcp":
             self.refresh_live()
         self.update_actions()
 
+    def toggle_side(self):
+        self.closed=not self.closed
+        self.shell.index.remember("settings_collapsed",self.closed)
+        self.slide.move(float(not self.closed))
+
     def resized(self):
+        if not hasattr(self,"pulse"):
+            return
+        width=round(52+(min(230,max(190,round(self.width()*.18)))-52)*self.slide.value)
+        mini=width<168
+        self.aside.setGeometry(12,self.aside.y(),width,self.aside.height())
+        self.fold.setGeometry(8,6,36,34)
+        self.fold.setIconSize(QSize(19,19))
+        self.fold.setIcon(icon("chevrons-right" if self.closed else "chevrons-left",size=19))
+        self.fold.setToolTip(("展开" if self.closed else "收起")+"设置分类")
+        self.fold.setAccessibleName(self.fold.toolTip())
+        self.search.setVisible(not mini)
+        self.search.setGeometry(47,7,max(1,width-56),33)
+        self.search.setFont(font(14))
+        self.no_results.setVisible(not mini and not self.active)
+        self.no_results.setGeometry(14,53,width-19,42)
+        self.no_results.setFont(font(14))
         i=0
-        for key,b in self.buttons.items():
+        for key,title,glyph in GROUPS:
+            b=self.buttons[key]
             if not b.isHidden():
-                self.position(b,(18,108+i*69,334,62),22,key==self.active)
+                b.setGeometry(6,52+i*41,width-12,39)
+                b.setFont(font(15,key==self.active))
+                b.setIconSize(QSize(19,19))
+                b.setToolTip(title)
+                b.setText("" if mini else "   "+title)
+                b.setStyleSheet("QPushButton{padding-left:0;text-align:center;}" if mini else
+                               "QPushButton{padding-left:10px;text-align:left;}")
                 i+=1
             for row in self.entries[key]:
                 row.update_size(self.scale)
+        self.resize_surface(self.panel,width+24,self.width()-width-36,1271)
         self.refresh_live()
 
     def value(self,key):

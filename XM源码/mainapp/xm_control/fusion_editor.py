@@ -154,6 +154,7 @@ class Library(QFrame):
         self.rule.setProperty("rule", True)
         self.fold = button("",self.toggle,"panel-left-close",kind="fold",size=18,tip="收起卡片库")
         self.fold.setParent(self)
+        self.fold.setShortcut("Ctrl+B")
         self.prefs = button("  设置", lambda: editor.navigate("settings"), "settings", kind="prefs", size=19,tip="软件设置")
         self.prefs.setParent(self)
         self.rail = None
@@ -204,8 +205,8 @@ class Library(QFrame):
     def arrange(self):
         width,height=self.width(),self.height()
         mini=width < 160
-        self.fold.setGeometry(9,6,34,34)
-        self.fold.setIcon(icon("panel-left-open" if self.collapsed else "panel-left-close",INK,18))
+        self.fold.setGeometry(8,6,36,34)
+        self.fold.setIcon(icon("chevrons-right" if self.collapsed else "chevrons-left",INK,19))
         self.fold.setToolTip("展开卡片库" if self.collapsed else "收起卡片库")
         self.fold.setAccessibleName(self.fold.toolTip())
         self.rail=mini

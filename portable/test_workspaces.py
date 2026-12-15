@@ -71,6 +71,16 @@ class Case:
         assert widget.isVisible()
         def check_numeric_widths():
             from mainapp.xm_control.fusion_kit import Spin
+            page=self.shell.pages.currentWidget()
+            if self.shell.page_id()=="library":
+                assert page.side.geometry().right()<page.middle.x()
+                assert page.middle.geometry().right()<page.right.x()
+                assert page.rect().contains(page.right.geometry())
+            if self.shell.page_id()=="settings":
+                assert page.aside.geometry().right()<page.panel.x() and page.rect().contains(page.panel.geometry())
+                for ctrl in page.live.values():
+                    if ctrl.isVisible():
+                        assert ctrl.parentWidget().rect().contains(ctrl.geometry()),(ctrl.accessibleName(),ctrl.geometry())
             for box in widget.findChildren(Spin):
                 if not box.isVisibleTo(widget):
                     continue
@@ -131,6 +141,13 @@ class Case:
         page.groups.setCurrentRow(0)
         before = self.controls.canvas.snapshot(False)
         self.snap(3)
+        anchor=page.fold.mapTo(self.window,QPoint(0,0))
+        page.fold.click()
+        self.wait(lambda:page.side.width()==52)
+        assert page.fold.mapTo(self.window,QPoint(0,0))==anchor
+        assert page.fold.isVisible() and page.recent.isVisible() and page.stars.isVisible()
+        page.fold.click()
+        self.wait(lambda:page.side.width()==240)
         assert page.rows.rowCount()==5
         page.search.setText("签到")
         assert page.picked=="每日签到" and page.rows.rowCount()==1
@@ -1370,6 +1387,13 @@ class Case:
             if tag!="mcp" and self.output:
                 self.snap("Settings-"+tag,small=False)
         self.snap(22)
+        point=p.fold.mapTo(self.window,QPoint(0,0))
+        p.fold.click()
+        self.wait(lambda:p.aside.width()==52)
+        assert all(b.isVisible() for b in p.buttons.values()) and p.fold.mapTo(self.window,QPoint(0,0))==point
+        assert p.rect().contains(p.panel.geometry())
+        p.fold.click()
+        self.wait(lambda:p.aside.width()==230)
         self.check()
         assert p.live["enabled"].isChecked() and not p.live["external"].isChecked()
         assert c.status()["workspace"]["module"]=="settings"

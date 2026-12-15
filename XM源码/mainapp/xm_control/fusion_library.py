@@ -6,11 +6,12 @@ import shutil
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from PySide6.QtCore import Qt, QSignalBlocker, QTimer
+from PySide6.QtCore import Qt,QSignalBlocker,QTimer,QSize
 from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox, QListWidget, QListWidgetItem
 from . import documents
 from .fusion_kit import (Board, Table, ACCENT, MUTED, icon, font, line_edit, guarded, ellipsis)
 from .fusion_diagram import Diagram, visible_wires
+from .fusion_motion import Tween,reveal
 
 
 class Index:
@@ -137,9 +138,13 @@ class LibraryPage(Board):
         self.counts = {}
         self.timer = QTimer(self, interval=12)
         self.timer.timeout.connect(self.load_counts)
-        left = self.surface(11,17,298,835,True)
-        self.action(left," 卡片库",shell.back,16,4,122,55,"layers","tab",21)
-        active = self.action(left," 工作流",lambda:self.choose(""),157,4,125,55,"workflow","tab",21,tint=ACCENT)
+        left=self.side=self.surface(11,17,298,835,True)
+        self.closed=self.index.prefs.get("folders_collapsed") is True
+        self.slide=Tween(self,lambda _:self.resized(),float(not self.closed))
+        self.fold=self.action(left,"",self.toggle,7,5,36,34,"chevrons-left","plain",tip="收起文件夹")
+        self.fold.setShortcut("Ctrl+B")
+        self.cards=self.action(left," 卡片库",shell.back,16,4,122,55,"layers","tab",21)
+        self.flows=active=self.action(left," 工作流",lambda:self.choose(""),157,4,125,55,"workflow","tab",21,tint=ACCENT)
         active.setCheckable(True)
         active.setChecked(True)
         active.clicked.connect(lambda: active.setChecked(True))
@@ -150,9 +155,9 @@ class LibraryPage(Board):
         self.stars = self.action(left,"  我的收藏",lambda:self.choose("@stars"),15,190,268,47,"star","nav",21)
         for b in (self.recent,self.stars):
             b.setCheckable(True)
-        self.divider(left,16,261,263)
-        self.title(left,"文件夹",22,272,131,37,19,False,MUTED)
-        self.action(left,"全部",lambda:self.choose(""),208,273,65,36,"","link",16)
+        self.line_a=self.divider(left,16,261,263)
+        self.folder_label=self.title(left,"文件夹",22,272,131,37,19,False,MUTED)
+        self.all=self.action(left,"全部",lambda:self.choose(""),208,273,65,36,"","link",16)
         self.groups = self.area(QListWidget(left),15,318,268,434,20)
         self.groups.setStyleSheet("QListWidget::item{border:0;border-radius:9px;padding:9px 12px;}"
                                   "QListWidget::item:selected{background:#e6eaff;color:#263baa;}")
@@ -160,13 +165,13 @@ class LibraryPage(Board):
         self.groups.itemActivated.connect(lambda item:self.choose(item.text().strip()))
         self.groups.setContextMenuPolicy(Qt.CustomContextMenu)
         self.groups.customContextMenuRequested.connect(self.folder_menu)
-        self.divider(left,16,765,263)
-        self.action(left," 新建文件夹",self.create_folder,14,773,259,52,"plus","nav",19)
+        self.line_b=self.divider(left,16,765,263)
+        self.add_folder=self.action(left," 新建文件夹",self.create_folder,14,773,259,52,"plus","nav",19)
 
-        middle = self.surface(321,18,851,834)
+        middle=self.middle=self.surface(321,18,851,834)
         self.caption = self.title(middle,"全部工作流",28,23,535,58,28)
         self.action(middle," 新建工作流",self.new,637,30,187,47,"plus","primary",20)
-        self.rows = self.area(Table(middle,["名称","卡片数","修改时间"],[51,19,30],line=71,px=21),
+        self.rows = self.area(Table(middle,["名称","卡片数","修改时间"],[51,19,30],line=53,px=18),
                               25,108,801,697)
         self.rows.itemSelectionChanged.connect(self.preview)
         self.rows.itemActivated.connect(lambda _:self.open_selected())
@@ -175,7 +180,7 @@ class LibraryPage(Board):
         self.empty = self.title(middle,"没有匹配的工作流",107,293,632,55,21,False,MUTED)
         self.empty.setAlignment(Qt.AlignCenter)
 
-        right = self.surface(1185,18,477,834)
+        right=self.right=self.surface(1185,18,477,834)
         self.title(right,"工作流预览",28,25,336,54,27)
         self.star = self.action(right,"",self.favorite,396,29,51,48,"star","plain",tip="收藏或移除收藏")
         self.star.setCheckable(True)
@@ -190,6 +195,63 @@ class LibraryPage(Board):
         self.more = self.action(right,"更多",self.show_menu,247,686,208,47,"more","plain",18)
         self.reload()
 
+    def toggle(self):
+        self.closed=not self.closed
+        self.index.remember("folders_collapsed",self.closed)
+        self.slide.move(float(not self.closed))
+
+    def resized(self):
+        if not hasattr(self,"more"):
+            return
+        width,height=self.width(),self.height()-24
+        side=round(52+((212 if width<1120 else 240)-52)*self.slide.value)
+        mini=side<178
+        self.side.setGeometry(12,12,side,height)
+        self.fold.setGeometry(8,6,36,34)
+        self.fold.setIconSize(QSize(19,19))
+        self.fold.setIcon(icon("chevrons-right" if self.closed else "chevrons-left",size=19))
+        self.fold.setToolTip(("展开" if self.closed else "收起")+"文件夹 (Ctrl+B)")
+        self.fold.setAccessibleName(self.fold.toolTip())
+        half=(side-50)//2
+        for i,(control,name) in enumerate(((self.cards,"卡片库"),(self.flows,"工作流"))):
+            control.setFont(font(15))
+            control.setToolTip(name)
+            control.setIconSize(QSize(18,18) if mini or side>=218 else QSize(0,0))
+            control.setText("" if mini else " "+name)
+            control.setGeometry(7,44+i*36,38,34) if mini else control.setGeometry(44+half*i,4,half,36)
+        self.search.setVisible(not mini)
+        self.search.setGeometry(11,48,side-22,34)
+        self.search.setFont(font(14))
+        first=119 if mini else 90
+        for i,(b,name) in enumerate(((self.recent,"最近打开"),(self.stars,"我的收藏"),(self.add_folder,"新建文件夹"))):
+            b.setIconSize(QSize(18,18))
+            b.setToolTip(name)
+            b.setFont(font(15))
+            b.setGeometry(7,first+i*36 if i<2 else height-42,side-14,34)
+            b.setText("" if mini else "  "+name)
+            b.setStyleSheet("text-align:center;padding:0;" if mini else "text-align:left;padding-left:11px;")
+        self.line_a.setGeometry(9,first+77,side-18,1)
+        self.line_b.setGeometry(9,height-49,side-18,1)
+        self.folder_label.setVisible(not mini)
+        self.folder_label.setGeometry(17,first+84,95,30)
+        self.folder_label.setFont(font(14))
+        self.all.setGeometry(side-53 if not mini else 7,first+84,40,30)
+        self.all.setFont(font(13))
+        self.groups.setGeometry(7,first+119,side-14,max(20,height-first-173))
+        self.groups.setFont(font(14))
+        self.groups.setIconSize(QSize(18,18))
+        self.groups.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        pad=6 if mini else 12
+        self.groups.setStyleSheet("QListWidget::item{border:0;border-radius:8px;padding:6px "+str(pad)+"px;}"
+                                  "QListWidget::item:selected{background:#e6eaff;color:#263baa;}")
+        right=self.right.width()
+        x=side+24
+        self.middle.setGeometry(x,12,width-right-x-24,height)
+        self.resize_surface(self.middle,x,width-right-x-24,851)
+        self.right.move(width-12-right,12)
+        self.right.resize(right,height)
+        self.caption.setFont(font(18,True))
+
     def activate(self, visible):
         if not visible:
             self.timer.stop()
@@ -198,6 +260,7 @@ class LibraryPage(Board):
 
     def choose(self, bucket):
         self.bucket = bucket
+        reveal(self.rows)
         if bucket not in self.index.folders:
             self.groups.clearSelection()
         self.reload_rows()

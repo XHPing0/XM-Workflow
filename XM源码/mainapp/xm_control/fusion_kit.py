@@ -462,6 +462,19 @@ class Board(QWidget):
             self.position(*row)
         self.resized()
 
+    def resize_surface(self,paper,x,width,design_width):
+        # Restretch a content surface when a sibling rail is animated. Keep vertical
+        # sizes, fonts and the icon column stable instead of scaling the entire page.
+        paper.setGeometry(x,paper.y(),width,paper.height())
+        original=self.sx
+        try:
+            self.sx=width/design_width
+            for widget,rect,px,bold in self.areas:
+                if widget is not paper and paper.isAncestorOf(widget):
+                    self.position(widget,rect,px,bold)
+        finally:
+            self.sx=original
+
     def resized(self):
         pass
 

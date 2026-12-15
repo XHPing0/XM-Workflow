@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from mainapp.script_engine.services.pathfinding import CARD_KIND, PARAM_KIND, is_pathfinding_card
+from .fusion_motion import Button,Tween,reveal
 from .fusion_style import ACCENT, BORDER, INK, MUTED, PAPER, TINT, binding, font, icon, mcp_text, shadow
 
 
@@ -26,7 +27,7 @@ _TOOLS = (
     ("routes", 2, "寻路地图", "编辑路线与目标点", "路线 导航 障碍物 道路 地图 pfz"),
     ("package", 3, "EXE 打包", "构建独立运行程序", "发布 导出 便携版 编译"),
 )
-_SHORTCUTS = (("manager", "运行管理", "monitor-play"), ("history", "本地历史", "history"),
+_SHORTCUTS = (("manager", "运行管理", "monitor-play"), ("history", "历史回放", "history"),
               ("settings", "软件设置", "settings"))
 _RECOGNITION = ("图片", "OCR", "颜色")
 
@@ -98,7 +99,7 @@ def open_recognition(controls, node=None):
         QMessageBox.information(controls.window, "识别测试", str(exc))
 
 
-class _ToolButton(QPushButton):
+class _ToolButton(Button):
     """Keep the visible label, tab focus and keyboard activation of a real button."""
     def __init__(self, tool, parent):
         key, _, title, self.description, _ = tool
@@ -109,7 +110,7 @@ class _ToolButton(QPushButton):
         self.setCursor(Qt.PointingHandCursor)
         self.art = QPixmap(str(Path(__file__).with_name("assets") / f"tool-{key}.png"))
         self.setAttribute(Qt.WA_Hover)
-        shadow(self, 14, 2)
+        shadow(self, 10, 2)
 
     def paintEvent(self, event):
         w, h = self.width(), self.height()
@@ -120,7 +121,8 @@ class _ToolButton(QPushButton):
         pen.setRenderHint(QPainter.SmoothPixmapTransform)
         edge = ACCENT if self.underMouse() or self.hasFocus() else BORDER
         pen.setPen(QPen(QColor(edge), 2 if self.hasFocus() else 1))
-        pen.setBrush(QColor("#f5f6ff" if self.isDown() else "#ffffff"))
+        level=self._wash.value if self._wash else 0
+        pen.setBrush(QColor(255-round(9*level),255-round(7*level),255))
         radius = max(11, round(17 * scale))
         pen.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), radius, radius)
         size = max(19, round(25 * scale))
@@ -136,8 +138,8 @@ class _ToolButton(QPushButton):
         icon("arrow-up-right", INK if edge == BORDER else edge, size).paint(
             pen, w - padding - size, padding, size, size)
         for y, height, text, px, color, bold in (
-            (title_y, title_h, self.text(), max(17, 26 * scale), "#10131b", True),
-            (desc_y, desc_h, self.description, max(14, 21 * scale), "#515b70", False),
+            (title_y, title_h, self.text(), max(15, min(18, 23 * scale)), "#10131b", True),
+            (desc_y, desc_h, self.description, max(13, min(15,19 * scale)), "#515b70", False),
         ):
             pen.setFont(font(px, bold))
             pen.setPen(QColor(color))
@@ -153,7 +155,9 @@ class FusionTools(QWidget):
         self.controls = controls
         self.navigate = navigate
         self.category = 0
-        self._compact = None
+        self.index=getattr(getattr(controls.window,"fusion",None),"index",None)
+        self._compact=bool(self.index and self.index.prefs.get("tool_rail_collapsed"))
+        self.slide=Tween(self,lambda _:self._arrange(),float(not self._compact))
         self._visible = []
         self.setObjectName("fusionTools")
         self.setFocusPolicy(Qt.StrongFocus)
@@ -184,6 +188,7 @@ class FusionTools(QWidget):
         self.heading = QLabel("工具箱", self.side)
         self.fold = self._nav(self.side, "", self._fold)
         self.fold.setObjectName("sideToggle")
+        self.fold.setShortcut("Ctrl+B")
         self.categories = []
         for idx, (name, _) in enumerate(_CATEGORIES):
             btn = self._nav(self.side, name, lambda i=idx: self.set_category(i))
@@ -232,7 +237,8 @@ class FusionTools(QWidget):
         self.empty.setFont(font(17))
         self.foot = QFrame(self)
         self.foot.setObjectName("toolFoot")
-        self.bound = self._nav(self.foot, "未绑定", lambda: self.launch("window"))
+        self.bound = QLabel("未绑定",self.foot)
+        self.bound.setAlignment(Qt.AlignVCenter|Qt.AlignLeft)
         self.target = self._nav(self.foot, "绑定窗口", lambda: self.launch("window"))
         self.agent = self._nav(self.foot, "MCP", lambda: self.launch("mcp"))
         self.foot_rule = QFrame(self.foot)
@@ -244,7 +250,7 @@ class FusionTools(QWidget):
 
     @staticmethod
     def _nav(parent, text, callback):
-        btn = QPushButton(text, parent)
+        btn = Button(text,parent)
         btn.setAutoDefault(False)
         btn.setCursor(Qt.PointingHandCursor)
         btn.setProperty("navItem", True)
@@ -253,17 +259,21 @@ class FusionTools(QWidget):
         return btn
 
     def _fold(self):
-        self._compact = not self._is_compact()
+        self._compact=not self._is_compact()
+        if self.index:
+            self.index.remember("tool_rail_collapsed",self._compact)
+        self.slide.move(float(not self._compact))
         self._arrange()
 
     def _is_compact(self):
-        return self.width() < 650 or (self._compact if self._compact is not None else self.width() < 900)
+        return self.width()<650 or self._compact
 
     def set_category(self, index):
         self.category = index
         self.search.clear()
         self._arrange()
         self.scroll.verticalScrollBar().setValue(0)
+        reveal(self.board)
 
     def _focus_search(self):
         self.search.setFocus()
@@ -309,67 +319,64 @@ class FusionTools(QWidget):
 
     def _arrange(self):
         w, h = self.width(), self.height()
-        self.scale = max(.54, min(max(.68, min(w / 1672, h / 875, 1.15)), h / 640))
-        def u(value):
-            return round(self.scale * value)
-
-        compact = self._is_compact()
-        sidebar = u(78) if compact else max(198, u(297))
-        self.side.setGeometry(u(12), u(16), sidebar, h - u(36))
-        self.heading.setFont(font(u(29), True))
-        self.heading.setGeometry(u(26), u(15), sidebar - u(90), u(52))
-        self.heading.setVisible(not compact)
-        toggle = "展开工具分类" if compact else "收起工具分类"
-        self.fold.setToolTip(toggle)
+        compact=self._is_compact()
+        sidebar=52 if w<650 else round(52+148*self.slide.value)
+        self.side.setGeometry(12,12,sidebar,h-24)
+        self.heading.setFont(font(16,True))
+        self.heading.setGeometry(49,6,max(1,sidebar-54),34)
+        self.heading.setVisible(not compact and sidebar>118)
+        toggle="展开工具分类" if compact else "收起工具分类"
+        self.fold.setToolTip(toggle+" (Ctrl+B)")
         self.fold.setAccessibleName(toggle)
-        self.fold.setIcon(icon("panel-left-open" if compact else "panel-left-close", INK, u(28)))
-        self.fold.setIconSize(QSize(u(28), u(28)))
-        self.fold.setGeometry(sidebar - u(61), u(19), u(44), u(44))
-        self.fold.setEnabled(w >= 650)
-        self.quick_title.setFont(font(u(22)))
-        self.quick_title.setGeometry(u(27), u(368), sidebar - u(38), u(39))
-        self.quick_title.setVisible(not compact)
-        self.rules[0].setGeometry(u(23), u(348), sidebar - u(46), 1)
-        self.rules[1].setGeometry(u(23), self.side.height() - u(69), sidebar - u(46), 1)
-        for i, btn in enumerate(self.categories + self.shortcuts):
-            if i < len(_CATEGORIES):
-                name, glyph = _CATEGORIES[i]
-                btn.setChecked(i == self.category)
-                y = u(88 + i * 60)
+        self.fold.setIcon(icon("chevrons-right" if compact else "chevrons-left",INK,19))
+        self.fold.setIconSize(QSize(19,19))
+        self.fold.setGeometry(8,6,36,34)
+        self.fold.setEnabled(w>=650)
+        self.quick_title.setFont(font(13))
+        self.quick_title.setGeometry(18,221,max(0,sidebar-22),28)
+        self.quick_title.setVisible(sidebar>=130)
+        self.rules[0].setGeometry(10,217,sidebar-20,1)
+        self.rules[1].setGeometry(10,self.side.height()-52,sidebar-20,1)
+        for i,b in enumerate(self.categories+self.shortcuts):
+            if i<len(_CATEGORIES):
+                name,glyph=_CATEGORIES[i]
+                b.setChecked(i==self.category)
+                y=50+i*41
             else:
-                _, name, glyph = _SHORTCUTS[i - len(_CATEGORIES)]
-                y = u(414 + (i-4) * 56) if i < 6 else self.side.height() - u(64)
-            btn.setGeometry(u(14), y, sidebar - u(28), u(55))
-            btn.setFont(font(u(23)))
-            btn.setText("" if compact else "   " + name)
-            btn.setToolTip(name if compact else "")
-            style = "text-align:center;" if compact else f"padding-left:{u(19)}px;"
-            if btn.styleSheet() != style:
-                btn.setStyleSheet(style)
-            btn.setIcon(icon(glyph, "#3547dd" if btn.isChecked() else INK, u(29)))
-            btn.setIconSize(QSize(u(29), u(29)))
+                _,name,glyph=_SHORTCUTS[i-len(_CATEGORIES)]
+                y=252+(i-4)*41 if i<6 else self.side.height()-47
+            b.setGeometry(6,y,sidebar-12,39)
+            b.setFont(font(15))
+            b.setText("" if sidebar<145 else "    "+name)
+            b.setToolTip(name)
+            style="text-align:left;padding-left:9px;"
+            if b.styleSheet()!=style:
+                b.setStyleSheet(style)
+            b.setIcon(icon(glyph,ACCENT if b.isChecked() else INK,20))
+            b.setIconSize(QSize(20,20))
 
-        start = self.side.geometry().right() + 1
-        avail = w - start
-        self.title.setFont(font(u(32), True))
+        start=self.side.geometry().right()+1
+        avail=w-start
+        self.title.setFont(font(19,True))
         self.title.setText(_CATEGORIES[self.category][0])
-        self.title.setGeometry(start + u(39), u(26), avail//2 - u(39), u(62))
-        self.search.setFont(font(u(21)))
-        search_width = min(avail//2, u(398))
-        self.search.setGeometry(w - u(27) - search_width, u(36), search_width, u(47))
-        self.search.setTextMargins(u(55) - 9, 0, 0, 0)
-        self.search_icon.setGeometry(u(17), u(11), u(25), u(25))
-        self.search_icon.setPixmap(icon("search", INK, u(25)).pixmap(u(25), u(25)))
-        self.foot.setGeometry(start, h - u(67), avail, u(67))
-        for btn in (self.bound, self.target, self.agent):
-            btn.setFont(font(u(19)))
-            btn.setIconSize(QSize(u(24), u(24)))
-        self.bound.setGeometry(u(36), u(12), u(114), u(40))
-        self.foot_rule.setGeometry(u(157), u(17), 1, u(24))
-        self.target.setIcon(icon("app-window", INK, u(25)))
-        self.target.setGeometry(u(187), u(12), min(u(300), max(0, avail-u(395))), u(40))
-        self.agent.setGeometry(avail-u(164), u(12), u(160), u(40))
-        self.scroll.setGeometry(start, u(99), avail, max(0, h-u(166)))
+        self.title.setGeometry(start+21,12,avail//2-56,40)
+        self.search.setFont(font(14))
+        search_width=min(avail//2,310)
+        self.search.setGeometry(w-17-search_width,14,search_width,34)
+        self.search.setTextMargins(24,0,0,0)
+        self.search_icon.setGeometry(11,8,18,18)
+        self.search_icon.setPixmap(icon("search",MUTED,18).pixmap(18))
+        self.foot.setGeometry(start,h-47,avail,47)
+        for b in (self.bound,self.target,self.agent):
+            b.setFont(font(14))
+        for b in (self.target,self.agent):
+            b.setIconSize(QSize(18,18))
+        self.bound.setGeometry(19,6,85,35)
+        self.foot_rule.setGeometry(108,13,1,20)
+        self.target.setIcon(icon("app-window",INK,18))
+        self.target.setGeometry(122,6,min(410,max(0,avail-292)),35)
+        self.agent.setGeometry(avail-145,6,138,35)
+        self.scroll.setGeometry(start,54,avail,max(0,h-101))
         self._layout_cards()
         self.refresh()
 
@@ -383,14 +390,13 @@ class FusionTools(QWidget):
             if match:
                 visible.append(self.cards[key])
         self._visible = visible
-        scale = self.scale
-        gap = round(19 * scale)
-        top = round(21 * scale)
-        left = round(31 * scale)
-        width = self.scroll.width() - left - round(26 * scale)
+        gap = 14
+        top = 9
+        left = 16
+        width = self.scroll.width() - left - 16
         self.columns = columns = min(3, max(1, (width+gap) // (205 + gap)))
         rows = max(2, (len(visible) + columns - 1) // columns)
-        height = max(172, (self.scroll.height() - top - gap - round(36 * scale)) // 2)
+        height=max(155,min(342,(self.scroll.height()-top-gap-16)//2))
         full_h = top + (height + gap) * rows
         scroll_bar = self.scroll.verticalScrollBar().sizeHint().width() if full_h > self.scroll.height() else 0
         self.board.resize(max(1, self.scroll.width() - scroll_bar), max(full_h, self.scroll.height()))
@@ -404,7 +410,17 @@ class FusionTools(QWidget):
         self.empty.setVisible(not visible)
 
     def refresh(self):
-        target = binding(self.controls.window)
+        window=self.controls.window
+        settings=getattr(window.scene,"workflow_settings",{}) or {}
+        entry=settings.get("capture_default") or {}
+        if self.index and getattr(window,"active_script",None):
+            target=entry.get("title","") or ("工作流默认窗口" if entry else "")
+            if entry:
+                area=entry.get("xm_capture",{}).get("region",[])
+                if len(area)==4:
+                    target+=f" · {area[2]} × {area[3]}"
+        else:
+            target=binding(window)
         state = mcp_text(self.controls)
         label = target or "绑定窗口"
         self.target.setText(self.target.fontMetrics().elidedText(
@@ -412,9 +428,10 @@ class FusionTools(QWidget):
             max(0, self.target.width() - self.target.iconSize().width() - 8)))
         self.target.setToolTip(target or "绑定窗口")
         self.target.setAccessibleName(label)
-        self.bound.setText(" 已绑定" if target else " 未绑定")
+        self.bound.setText("●  已绑定" if target else "●  未绑定")
+        self.bound.setStyleSheet("color:#188657;" if target else "color:#6b768e;")
         self.agent.setText(" " + state)
-        for btn, active in ((self.bound, bool(target)), (self.agent, state not in ("MCP 已暂停", "MCP 未连接"))):
+        for btn, active in ((self.agent, state not in ("MCP 已暂停", "MCP 未连接")),):
             btn.setAccessibleName(btn.text().strip())
             if btn.property("active") == active:
                 continue
@@ -435,7 +452,7 @@ class FusionTools(QWidget):
             shell = getattr(window, "fusion", None)
             if shell and key == "window":
                 shell.open("window")
-            elif shell and key == "recognition" and not self.controls.canvas.name:
+            elif shell and key == "recognition":
                 shell.open("recognition")
             elif key in ("settings", "mcp"):
                 self.navigate(key)
