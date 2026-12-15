@@ -168,6 +168,31 @@ class Probe:
             result.update(frame.annotate(region, rects, points))
         return result
 
+    def benchmark(self, frames, kind, params, warmup, iterations, labels, cancel):
+        from .performance import statistics
+        if kind not in ("颜色", "OCR", "图片") or not 1 <= len(frames) <= 12:
+            raise ValueError("基准测试只接受 1 到 12 张已授权的颜色、OCR 或模板样本。")
+        if type(warmup) is not int or not 0 <= warmup <= 50 or type(iterations) is not int or not 1 <= iterations <= 1000:
+            raise ValueError("预热应为 0 到 50 次，测试应为 1 到 1000 次。")
+        if labels is not None and (len(labels) != len(frames) or not all(type(x) is bool for x in labels)):
+            raise ValueError("expected 必须为与样本一一对应的布尔标签。")
+        cache, values, hits, correct = {}, [], 0, 0
+        for n in range(-warmup, iterations):
+            if cancel.is_set():
+                raise ValueError("已取消单卡基准。")
+            i = n % len(frames)
+            t = time.perf_counter_ns()
+            result = self.test(frames[i], kind, params, annotate=False, cache=cache)
+            if n >= 0:
+                values.append((time.perf_counter_ns()-t)/1e6)
+                hits += int(result["matched"])
+                if labels is not None:
+                    correct += int(result["matched"] == labels[i])
+        return {"warmup": warmup, "iterations": iterations, "timings": statistics(values), "errors": 0,
+                "external_actions_executed": False, "hit_rate": hits / iterations,
+                "accuracy": correct / iterations if labels is not None else None,
+                "labelled": labels is not None, "unit": "ms", "saved": False}
+
     def tune(self, frames, expected, kind, params, candidates=None):
         if (not 2 <= len(frames) <= 8 or len(expected) != len(frames)
                 or any(type(v) is not bool for v in expected) or set(expected) != {True, False}

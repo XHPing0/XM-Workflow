@@ -18,6 +18,7 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
 from ..cancellation import CancelledError, CancellationToken
+from .. import telemetry
 from ..detection import DetectorState, one_step
 from ..models import NodePlan, NodeType
 from ..services import DefaultRuntimeServices, NodeExecutionError, RuntimeServices
@@ -60,7 +61,7 @@ class DefaultNodeExecutor:
         if node_type == NodeType.START_STOP:
             raise NodeExecutionError(_afd('qNCugfNBdixHUIJauLbXLgRT17wH8ipfvse6h+IFOCJQFZ4Iv77XIRle17ANtipU'))
         if node_type == NodeType.DELAY:
-            return self._delay(request)
+            return telemetry.call("wait_ms", self._delay, request)
         if node_type in _x645a:
             return self._recognize(request)
         if node_type in _x6885:
@@ -265,13 +266,22 @@ class DefaultNodeExecutor:
         token = request.token.child()
         started = time.monotonic()
 
+        parent = telemetry.active.get()
+
         def evaluate(i):
             token.throw_if_cancelled()
+            member_id = f"{request.node.node_id}#{i+1}"
             with one_step(states[i]):
-                return self._services.recognize(
-                    members[i], settings[i], request.env, token, inputs[i],
-                    node_id=f"{request.node.node_id}#{i+1}",
-                )
+                if parent is None:
+                    return self._services.recognize(members[i], settings[i], request.env, token,
+                                                    inputs[i], node_id=member_id)
+                member = replace(request.node, node_id=member_id, node_type=members[i], params=settings[i])
+                with telemetry.invocation(parent.session, member, role="member") as scope:
+                    outcome = self._services.recognize(members[i], settings[i], request.env, token,
+                                                       inputs[i], node_id=member_id)
+                    scope.emit("condition_evaluated", matched=outcome.matched, parent_id=parent.id,
+                               status="error" if outcome.details.get("error") else "ok", **scope.evidence())
+                    return outcome
 
         # One round at a time: never merge a slow member's previous result
         # with a fast member's following result. Polling belongs to the parent.

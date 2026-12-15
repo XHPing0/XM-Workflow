@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+from threading import Event
 from secrets import token_urlsafe
 import time
 
@@ -56,8 +57,7 @@ class Vision:
     def cleanup(self):
         self.frames.trim()
         if self.job and time.monotonic() > self.job["deadline"]:
-            self.job["future"].cancel()
-            self.job = None
+            self._cancel_job()
         if self.demo and time.monotonic() > self.demo.deadline + frames.LIFETIME:
             self._forget_demo()
 
@@ -67,11 +67,15 @@ class Vision:
             self.demo.deleteLater()
             self.demo = None
 
-    def reset(self):
-        self._forget_demo()
+    def _cancel_job(self):
         if self.job:
+            self.job["cancel"].set()
             self.job["future"].cancel()
             self.job = None
+
+    def reset(self):
+        self._forget_demo()
+        self._cancel_job()
         self.targets = targets.Targets()
         self.frames = frames.FrameCache()
         self.probe = Probe(self.root)
@@ -114,8 +118,7 @@ class Vision:
             return self.poll(**args)
         if operation == "cancel":
             if self.job and self.job["id"] == args["job_id"]:
-                self.job["future"].cancel()
-                self.job = None
+                self._cancel_job()
             return {"cancelled": True}
         if operation == "sample":
             return frames.sample(self.frames.get(args["frame_id"]), args["points"])
@@ -127,13 +130,14 @@ class Vision:
             return {"steps": self.demo.steps, "binding": self.targets.binding()}
         if self.job:
             raise ValueError("上一次截图或识别尚未完成，请稍后重试。")
-        task, save = self._prepare(operation, target_id, **args)
+        cancel = Event()
+        task, save = self._prepare(operation, target_id, cancel=cancel, **args)
         key = token_urlsafe(16)
         self.job = {"id": key, "operation": operation, "future": self.pool.submit(task),
-                    "save": save, "deadline": time.monotonic() + 60}
+                    "save": save, "deadline": time.monotonic() + 60, "cancel": cancel}
         return {"job_id": key}
 
-    def _prepare(self, operation, target_id, **args):
+    def _prepare(self, operation, target_id, *, cancel, **args):
         if operation == "capture":
             self.targets.check(target_id)
             return partial(_capture, self.targets.item, self.targets.size, self.targets.dpi, args.get("rect")), False
@@ -145,7 +149,7 @@ class Vision:
                 raise ValueError("请明确预览或保存模板。")
             return partial(frames.crop_template, self.frames.get(args["frame_id"]), args["rect"],
                            args["name"], args["threshold"]), args["apply"]
-        if operation in ("test", "tune"):
+        if operation in ("test", "tune", "benchmark"):
             kind, params = args["card_type"], args["params"]
             if params.get("绑定目标窗口"):
                 selected = params.get("目标窗口", {})
@@ -155,6 +159,9 @@ class Vision:
             if operation == "test":
                 return partial(self.probe.test, self.frames.get(args["frame_id"]), kind, params), False
             samples = [self.frames.get(key) for key in args["frame_ids"]]
+            if operation == "benchmark":
+                return partial(self.probe.benchmark, samples, kind, params, args["warmup"], args["iterations"],
+                               args.get("expected"), cancel), False
             return partial(self.probe.tune, samples, args["expected"], kind, params, args.get("candidates")), False
         raise ValueError("不支持的观察操作。")
 

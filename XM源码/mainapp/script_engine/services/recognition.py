@@ -19,6 +19,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from mainapp.script_engine.cancellation import CancellationToken
+from mainapp.script_engine import telemetry
 from mainapp.script_engine.detection import detector, wait_poll
 from mainapp.script_engine.models import NodeType
 from mainapp.script_engine.values import (
@@ -1213,6 +1214,7 @@ class RecognitionService:
         # 就会被原样抓进来, 然后统一报"未找到匹配图片"。先判遮挡, 被自己挡住时改走目标
         # 窗口自身的抓法 (WGC, 与后台模式同一支); 没绑定窗口就明确报错, 不静默抓错画面。
         _occl_note = ''
+        capture_start = time.perf_counter_ns()
         region_img = None
         if rec_mode != _afd('K0qTxP2BS/FEameP') or int(hwnd or 0) <= 0:
             try:
@@ -1300,6 +1302,7 @@ class RecognitionService:
                 region_img = grab_region_image(qrect) if qrect is not None else None
             except Exception:
                 region_img = None
+        telemetry.duration("capture_ms", capture_start)
         if region_img is None:
             return RecognitionOutcome(False, ParameterPacket.empty(),
                                       {_afd('q6hvTgA='): _afd('rbttVQdDyAaD7rJsoAk=')})
@@ -1320,9 +1323,9 @@ class RecognitionService:
         except Exception:
             pass
         if engine == _afd('l5VRbpSZDLx7BA=='):
-            match_result = _yolo_match_region(params, env, region_img)
+            match_result = telemetry.call("inference_ms", _yolo_match_region, params, env, region_img)
         else:
-            match_result = match_templates(region_img, templates, index=node_index)
+            match_result = telemetry.call("inference_ms", match_templates, region_img, templates, index=node_index)
         if engine == _afd('l5VRbpSZDLx7BA=='):
 
 
@@ -2356,6 +2359,7 @@ class RecognitionService:
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         return (not pt_ok) if reverse else pt_ok
 
+    @telemetry.timed("capture_ms")
     def _capture_region_image(self, rec_mode: str, hwnd: int,
                               x: int, y: int, w: int, h: int,
                               screen_rect: Any) -> Any:
@@ -2418,6 +2422,7 @@ class RecognitionService:
             return ""
         _x10c1(token)
 
+        capture_start = time.perf_counter_ns()
         region_img: Any = None
         if rec_mode == _afd('K0qTxP2BS/FEameP') and int(hwnd) > 0:
 
@@ -2486,7 +2491,8 @@ class RecognitionService:
                 )
             except Exception:
                 region_img = None
-        if region_img is None or getattr(region_img, _afd('p6lTVB5d'), lambda: True)():
+        telemetry.duration("capture_ms", capture_start)
+        if region_img is None or getattr(region_img, "isNull", lambda: True)():
             return ""
 
         try:
@@ -2511,12 +2517,12 @@ class RecognitionService:
         _x10c1(token)
 
         try:
-            res = engine(bgr, use_det=False)
+            res = telemetry.call("inference_ms", engine, bgr, use_det=False)
         except Exception:
             res = None
         if res is None or not getattr(res, _afd('uqJpUg=='), None):
             try:
-                res = engine(bgr)
+                res = telemetry.call("inference_ms", engine, bgr)
             except Exception:
                 res = None
         if res is None:
@@ -2782,6 +2788,7 @@ def _x35f6(cx: int, cy: int, tokens: List[str],
     return ok_any, info
 
 
+@telemetry.timed("capture_ms")
 def _grab_pixel_color(cx: int, cy: int, *, rec_mode: str, hwnd: int,
                       capture: WindowCapture) -> Optional[Tuple[int, int, int]]:
     try:

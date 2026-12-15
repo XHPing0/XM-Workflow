@@ -210,6 +210,17 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(actual["verified"])
                 real = await call("open_workflow", name="实测模板")
                 self.assertTrue(real["graph"]["nodes"][1]["params"]["绑定目标窗口"])
+                bench = dict(**target, name="实测模板", revision=actual["revision"], node_id=2,
+                             sample_refs=[before["frame_id"]])
+                result = await call("node_benchmark", **bench, warmup=5, iterations=50,
+                                    overrides={"识别范围": "15,20,303,120"})
+                self.assertEqual(result["timings"]["samples"], 50)
+                self.assertIsNone(result["accuracy"])
+                self.assertFalse(result["saved"] or result["external_actions_executed"])
+                await call("node_benchmark", **bench, overrides={"正则点击":True}, error="识别字段")
+                await call("node_benchmark", **{**bench, "sample_refs":["gone"]}, error="画面")
+                self.assertEqual((await call("get_canvas"))["canvas_revision"], real["canvas_revision"])
+                self.assertEqual((await call("read_workflow", name="实测模板"))["revision"], actual["revision"])
                 await call("run_workflow", name="实测模板", revision=actual["revision"], error="授权")
                 # Only the isolated test editor. This graph has a single bound, background
                 # image condition. There is no click, activation, input, or system action.

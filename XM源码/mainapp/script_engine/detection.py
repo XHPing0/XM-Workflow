@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 import time
 
+from .telemetry import timed
 from .values import ParameterPacket, PointValue
 
 
@@ -89,6 +90,7 @@ def detector():
     return _member.get() or DetectorState()
 
 
+@timed("wait_ms")
 def wait_poll(token, interval_ms, deadline):
     """Cancellation interrupts a polling interval, including the final partial one."""
     state = _member.get()

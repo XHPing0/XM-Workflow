@@ -56,21 +56,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
     async def test_server_entrypoint(self):
         # Use the registered entry point for discovery. Writes stay in test_mcp's sandbox.
         async with session([str(ROOT / "xm_mcp/server.py")]) as client:
-            self.assertEqual({t.name for t in (await client.list_tools()).tools}, {
-                "xm_catalog", "xm_card", "xm_rule", "xm_scenario", "xm_ask_capability",
-                "xm_validate_workflow", "xm_create_workflow",
-                "xm_list_workflows", "xm_read_workflow", "xm_workflow_history",
-                "xm_update_workflow", "xm_restore_workflow",
-                "xm_editor_status", "xm_get_canvas", "xm_open_workflow", "xm_focus_canvas",
-                "xm_canvas_preview", "xm_edit_canvas", "xm_save_canvas", "xm_undo_canvas",
-                "xm_run_status", "xm_run_workflow", "xm_stop_workflow",
-                "xm_run_logs", "xm_debug_control", "xm_simulate_workflow", "xm_diagnose_workflow",
-                "xm_repair_workflow", "xm_debug_workflow",
-                "xm_list_windows", "xm_bind_window", "xm_release_window", "xm_capture_window",
-                "xm_sample_colors", "xm_crop_template", "xm_list_templates", "xm_test_card",
-                "xm_compare_frames", "xm_tune_card", "xm_run_observed", "xm_record_demo", "xm_demo_to_workflow",
-                "xm_optimize_node",
-            })
+            self.assertEqual({t.name for t in (await client.list_tools()).tools}, TOOL_NAMES)
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
             self.assertIn("启停", catalog.structuredContent["cards"])

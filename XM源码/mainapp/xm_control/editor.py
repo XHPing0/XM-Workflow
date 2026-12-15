@@ -13,6 +13,8 @@ from . import channel, documents
 from .canvas import Canvas
 from .stepping import StepGate
 from .trace import Trace
+from .performance import Performance
+from .performance_panel import PerformancePanel
 from .vision import Vision
 
 
@@ -44,6 +46,8 @@ class Controls(QObject):
         self._lock = threading.Lock()
         self.sessions = {}
         self.trace = Trace()
+        self.performance = Performance()
+        self.perf_panel = None
         self.runs = {}
         self.gate = None
         self.gate_session = ""
@@ -74,10 +78,20 @@ class Controls(QObject):
         self.external.toggled.connect(self._refresh)
         self.button.setMenu(menu)
         window.status.addPermanentWidget(self.button)
+        self.perf_button = QToolButton(window.status)
+        self.perf_button.setText("运行性能")
+        self.perf_button.clicked.connect(self.show_performance)
+        window.status.addPermanentWidget(self.perf_button)
         self.indicator = QTimer(self)
         self.indicator.timeout.connect(self._pause_indicator)
         self.indicator.start(250)
         self._refresh()
+
+    def show_performance(self):
+        if self.perf_panel is None:
+            self.perf_panel = PerformancePanel(self.window, self.performance)
+        self.perf_panel.show()
+        self.perf_panel.raise_()
 
     def _release(self):
         self.vision.reset()
@@ -121,6 +135,7 @@ class Controls(QObject):
             elif event.session_id:
                 self.sessions[event.script_name] = event.session_id
         self.trace.observe(event)
+        self.performance.observe(event)
 
     def status(self):
         return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
@@ -233,12 +248,15 @@ class Controls(QObject):
                       "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,
                       "run": self.run, "stop": self.stop, "run_status": self.run_status,
                       "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control,
+                      "performance_status": self.performance.status, "performance_report": self.performance.report,
                       "vision": self.vision.dispatch}
         if method not in operations:
             raise ValueError("不支持的编辑器操作。")
         return operations[method](**args)
 
     def close(self):
+        if self.perf_panel:
+            self.perf_panel.shutdown()
         self.vision.close()
         self.deadline.stop()
         self.indicator.stop()

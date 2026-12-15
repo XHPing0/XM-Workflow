@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
 from mainapp.script_engine.cancellation import CancelledError, CancellationToken
+from mainapp.script_engine.telemetry import timed
 from mainapp.script_engine.errors import ScriptEngineError
 from mainapp.script_engine.values import ParameterPacket
 
@@ -76,6 +77,7 @@ class DefaultRuntimeServices(RuntimeServices):
         self._recording = recording or RecordingService()
         self._system = system_actions or SystemActionService()
 
+    @timed("recognition_ms")
     def recognize(self, node_type: str, params: Mapping[str, Any],
                   env: RuntimeEnvironment, token: Optional[CancellationToken],
                   input_packet: Optional[ParameterPacket] = None,
@@ -89,6 +91,7 @@ class DefaultRuntimeServices(RuntimeServices):
         except Exception as exc:
             raise NodeExecutionError(f"recognition failed: {exc}") from exc
 
+    @timed("action_ms")
     def execute_action(self, node_type: str, params: Mapping[str, Any],
                        env: RuntimeEnvironment, token: Optional[CancellationToken],
                        input_packet: Optional[ParameterPacket] = None) -> ActionOutcome:
@@ -101,6 +104,7 @@ class DefaultRuntimeServices(RuntimeServices):
         except Exception as exc:
             raise NodeExecutionError(f"action execution failed: {exc}") from exc
 
+    @timed("action_ms")
     def play_recording(self, params: Mapping[str, Any],
                        env: RuntimeEnvironment,
                        token: Optional[CancellationToken]) -> ActionOutcome:
@@ -111,6 +115,7 @@ class DefaultRuntimeServices(RuntimeServices):
         except Exception as exc:
             raise NodeExecutionError(f"recording playback failed: {exc}") from exc
 
+    @timed("action_ms")
     def execute_system(self, params: Mapping[str, Any],
                        env: RuntimeEnvironment,
                        token: Optional[CancellationToken]) -> ActionOutcome:

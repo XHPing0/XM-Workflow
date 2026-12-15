@@ -16,7 +16,7 @@ from xm_mcp import knowledge, whitebox
 from xm_mcp.capability import xm_ask_capability
 from xm_mcp.whitebox import ProgramUse
 from xm_mcp.workflow import Graph, prepare, publish_reviewed
-from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools
+from xm_mcp import debug_tools, library_tools, live_tools, simulation, vision_tools, performance_tools
 from mainapp.xm_control import documents
 
 
@@ -68,7 +68,8 @@ for lookup in (library_tools.xm_list_workflows, library_tools.xm_read_workflow, 
 for change in (library_tools.xm_update_workflow, library_tools.xm_restore_workflow):
     server.tool(annotations=modify)(change)
 for lookup in (live_tools.xm_editor_status, live_tools.xm_get_canvas,
-               live_tools.xm_canvas_preview, live_tools.xm_run_status):
+               live_tools.xm_canvas_preview, live_tools.xm_run_status,
+               performance_tools.xm_performance_status, performance_tools.xm_performance_report):
     server.tool(annotations=read)(lookup)
 for change in (live_tools.xm_open_workflow, live_tools.xm_focus_canvas):
     server.tool(annotations=write)(change)
@@ -85,7 +86,7 @@ server.tool(annotations=modify)(debug_tools.xm_repair_workflow)
 observe = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 for lookup in (vision_tools.xm_list_windows, vision_tools.xm_list_templates, vision_tools.xm_sample_colors,
                background(vision_tools.xm_test_card), background(vision_tools.xm_compare_frames),
-               background(vision_tools.xm_tune_card)):
+               background(vision_tools.xm_tune_card), background(performance_tools.xm_node_benchmark)):
     server.tool(annotations=observe)(lookup)
 for action in (vision_tools.xm_bind_window, vision_tools.xm_release_window, vision_tools.xm_record_demo,
                background(vision_tools.xm_capture_window), background(vision_tools.xm_crop_template),

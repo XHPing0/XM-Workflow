@@ -56,6 +56,9 @@ class EngineEvent:
     message: str = ""
     details: Mapping[str, Any] = field(default_factory=dict)
     timestamp: float = field(default_factory=time.time)
+    seq: Optional[int] = None
+    t_ms: Optional[float] = None
+    invocation_id: Optional[str] = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, _afd('0iTbDDg7vg=='), MappingProxyType(dict(self.details)))

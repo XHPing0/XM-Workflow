@@ -18,6 +18,7 @@ import uuid
 from dataclasses import replace
 from typing import Any, Dict, Optional
 
+from . import telemetry
 from .cancellation import CancelledError, CancellationToken
 from .events import EngineEvent, EventEmitter, SessionState, is_terminal
 from .executors import ExecutionRequest, NodeExecutionResult, NodeExecutor
@@ -75,6 +76,7 @@ class ScriptSession:
         self.env = env
         self.emitter = emitter or EventEmitter()
         self.session_id = uuid.uuid4().hex
+        self.clock = telemetry.RunClock()
         self._workers = max(1, int(workers))
         self._lock = threading.RLock()
         self._state = SessionState.IDLE
@@ -179,7 +181,7 @@ class ScriptSession:
                 token = self._token.child()
                 try:
                     future = self._pool.submit(
-                        self._run_activation, target_node, target_port,
+                        self._measure_activation, time.perf_counter_ns(), target_node, target_port,
                         RuntimeContext.empty(), token, generation,
                         None, start_id,
                     )
@@ -360,7 +362,7 @@ class ScriptSession:
             token = self._token.child()
             try:
                 future = pool.submit(
-                    self._run_activation, node_id, input_port, context, token, generation,
+                    self._measure_activation, time.perf_counter_ns(), node_id, input_port, context, token, generation,
                     via_loop, origin_node,
                 )
             except BaseException:
@@ -387,6 +389,17 @@ class ScriptSession:
                 name=f"script-finalize-{self.plan.script_name}", daemon=True
             ).start()
 
+    def _measure_activation(self, queued, node_id, *args):
+        node = self.plan.node(node_id)
+        with telemetry.invocation(self, node, queued) as scope:
+            try:
+                return self._run_activation(node_id, *args)
+            except CancelledError:
+                raise
+            except Exception:
+                scope.emit("node_failed", **scope.evidence())
+                raise
+
     def _run_activation(
         self,
         node_id: str,
@@ -406,6 +419,9 @@ class ScriptSession:
         try:
             if self.before_node is not None:
                 self.before_node(node, token)
+            scope = telemetry.active.get()
+            if scope is not None:
+                scope.started = time.perf_counter_ns()
             self._emit(
                 _afd('MrWlRfYzBHKCL0Cb'),
                 node=node,
@@ -459,7 +475,9 @@ class ScriptSession:
                 _afd('MrWlRfYmGX2ZKE2aMQ=='),
                 node=node,
                 input_port=input_port,
-                details={_afd('L7GoUNklFA=='): skipped or result.skipped, _afd('Mbu1Q8ElFA=='): result.matched, **dict(result.details)},
+                details={**(scope.evidence() if scope else {}), **dict(result.details),
+                         "skipped": skipped or result.skipped, "matched": result.matched,
+                         "duration_ms": (time.perf_counter() - _node_t0) * 1000},
             )
 
             try:
@@ -857,9 +875,7 @@ class ScriptSession:
             if source.node_type in _xc4e3:
                 token = self._token.child()
                 try:
-                    result = self.executor.evaluate_condition(
-                        self._request(source, context, token)
-                    )
+                    result = self._evaluate_source(source, context, token)
                 finally:
                     token.cancel(_afd('LLuzQcQlBHaCe1aQIFuWPk41YyXae2iKOb4='))
                 if not bool(result.matched):
@@ -888,6 +904,18 @@ class ScriptSession:
             )
         return packet
 
+    def _evaluate_source(self, source, context, token):
+        with telemetry.invocation(self, source, role="condition") as scope:
+            try:
+                result = self.executor.evaluate_condition(self._request(source, context, token))
+            except CancelledError:
+                raise
+            except Exception:
+                scope.emit("node_failed", **scope.evidence())
+                raise
+            scope.emit("condition_evaluated", matched=result.matched, skipped=result.skipped, **scope.evidence())
+            return result
+
     def _evaluate_one_condition(
         self,
         source_ref: Tuple[str, str],
@@ -898,7 +926,7 @@ class ScriptSession:
         source = self.plan.node(source_node_id)
         if source is None:
             raise NodeExecutionError(f"unknown condition source {source_node_id!r}")
-        result = self.executor.evaluate_condition(self._request(source, context, token))
+        result = self._evaluate_source(source, context, token)
         bindings = []
         for output_port, output_packet in result.packets.items():
             exact_packet = replace(output_packet, source_node=source_node_id, source_port=output_port)
@@ -1117,8 +1145,7 @@ class ScriptSession:
                     return
                 token = self._token.child()
                 try:
-                    result = self.executor.evaluate_condition(
-                        self._request(source, RuntimeContext.empty(), token))
+                    result = self._evaluate_source(source, RuntimeContext.empty(), token)
                     matched = bool(result.matched)
                 except Exception:
                     matched = False
@@ -1371,8 +1398,12 @@ class ScriptSession:
             details = {}
         else:
             details = dict(details)
+        seq, t_ms = self.clock.stamp()
+        current = telemetry.active.get()
         self.emitter.emit(
             EngineEvent(
+                seq=seq, t_ms=t_ms,
+                invocation_id=current.id if current and current.session is self else None,
                 kind=kind,
                 script_name=self.plan.script_name,
                 session_id=self.session_id,

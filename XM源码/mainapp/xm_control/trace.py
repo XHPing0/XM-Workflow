@@ -10,7 +10,10 @@ _FIELDS = frozenset("""
     skipped matched input_port elapsed_ms milliseconds actual_wait_ms used_fallback fallback_reason
     cancelled source_node source_port target_node target_port terminated_by loop_key count duration
     skipped_by_group_condition skipped_by_parameter_source skipped_by_loop_deadline warning
-    absorbed_loop simulated action_kind action_count index iteration
+    absorbed_loop simulated action_kind action_count index iteration status
+    role node_type queue_ms duration_ms recognition_ms capture_ms crop_ms inference_ms
+    action_ms wait_ms stream_id frame_id captured_ms frame_age_ms method result stage
+    direction dx dy displacement_px confirmed score threshold
 """.split())
 
 
@@ -46,6 +49,7 @@ class Trace:
         item = {"name": event.script_name, "session_id": event.session_id, "kind": event.kind,
                 "state": event.state, "node_id": event.node_id, "card_id": event.card_id,
                 "time": event.timestamp, "message": str(event.message or "")[:768],
+                "seq": event.seq, "t_ms": event.t_ms, "invocation_id": event.invocation_id,
                 "details": _details(event.details)}
         with self.lock:
             self.cursor += 1

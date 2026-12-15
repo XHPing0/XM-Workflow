@@ -140,6 +140,13 @@ def verify(app, window_class) -> str:
             _require(controls.status()["canvas"]["nodes"] == 2, "MCP 未能读取画布")
             _check_run(app, window)
             _require(controls.run_status(window.active_script)["state"] == "COMPLETED", "MCP 未读到运行结果")
+            controls.show_performance()
+            panel = controls.perf_panel
+            sid = controls.run_status(window.active_script)["session_id"]
+            panel.render(panel.read(sid, 0))
+            _require(panel.table.rowCount() == 1 and panel.save.isEnabled(), "性能面板没有收到延迟样本")
+            panel.pause.setChecked(True)
+            panel.hide()
         finally:
             controls.close()
         # Exercise quick exit with startup callbacks still pending.

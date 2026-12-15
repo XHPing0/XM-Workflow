@@ -1,6 +1,6 @@
 """Versioned public names. Verify the real stdio registration, not just its size."""
 
-VERSION = "2.5.0"
+VERSION = "2.6.0"
 
 BASE_240 = frozenset("""
 xm_ask_capability
@@ -48,4 +48,5 @@ xm_validate_workflow
 xm_workflow_history
 """.split())
 
-TOOL_NAMES = BASE_240
+PERFORMANCE_260 = {"xm_performance_status", "xm_performance_report", "xm_node_benchmark"}
+TOOL_NAMES = BASE_240 | PERFORMANCE_260
