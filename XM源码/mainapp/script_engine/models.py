@@ -331,6 +331,7 @@ class ExecutionPlan:
     revision: str = ""
     children: Mapping[str, Any] = field(default_factory=dict)
     checkpoints: Mapping[str, str] = field(default_factory=dict)
+    monitor_refs: Mapping[str, tuple] = field(default_factory=dict)
     snapshot: Mapping[str, Any] = field(default_factory=dict, repr=False)
     depth: int = 0
     writes: bool = False

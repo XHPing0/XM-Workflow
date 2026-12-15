@@ -60,7 +60,17 @@ class DetectorState:
     candidate: str | None = None
     count: int = 0
     pending: bool = False
-    start: float = field(default_factory=time.monotonic)
+    start: float = field(default_factory=lambda:local_clock())
+
+    def checkpoint(self,token):
+        from .supervision import wait_boundary
+        if token is not None and wait_boundary(token):
+            self.count = 0
+            self.candidate = self.confirmed = None
+            self.direction = Direction()
+            self.pending = False
+            return True
+        return False
 
     def observe_stream(self):
         from .telemetry import active
@@ -105,6 +115,11 @@ def detector():
     return _member.get() or DetectorState()
 
 
+def local_clock():
+    from .supervision import local_time
+    return local_time()
+
+
 @timed("wait_ms")
 def wait_poll(token, interval_ms, deadline):
     """Cancellation interrupts a polling interval, including the final partial one."""
@@ -114,7 +129,7 @@ def wait_poll(token, interval_ms, deadline):
         return False
     delay = interval_ms / 1000
     if deadline is not None:
-        delay = min(delay, deadline - time.monotonic())
+        delay = min(delay, deadline - local_clock())
     if delay > 0:
         if token is None:
             time.sleep(delay)
@@ -125,4 +140,4 @@ def wait_poll(token, interval_ms, deadline):
     scope = active.get()
     if scope is not None:
         scope.round = None
-    return deadline is None or time.monotonic() < deadline
+    return deadline is None or local_clock() < deadline

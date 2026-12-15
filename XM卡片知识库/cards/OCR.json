@@ -36,8 +36,8 @@
     "XM源码/mainapp/ui.py:610",
     "XM源码/mainapp/script_engine/models.py:81",
     "XM源码/mainapp/script_engine/services/recognition.py:1498",
-    "XM源码/mainapp/script_engine/services/recognition.py:3354",
-    "XM源码/mainapp/script_engine/executors/default.py:189",
+    "XM源码/mainapp/script_engine/services/recognition.py:3363",
+    "XM源码/mainapp/script_engine/executors/default.py:190",
     "XM源码/mainapp/script_engine/time_parameters.py:234"
   ],
   "status": "已验证",
@@ -247,7 +247,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3358",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3367",
             "expression": "params.get('匹配文本', params.get('期望文本', ''))"
           }
         ]
@@ -399,7 +399,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:200",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:201",
             "fallback": false
           }
         ]
@@ -425,7 +425,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:213",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:214",
             "fallback": "前台模式"
           }
         ]
@@ -455,7 +455,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:216",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:217",
             "fallback": "普通键鼠"
           }
         ]
@@ -536,7 +536,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ]
       },
       "engineDefault": false,
@@ -596,7 +596,7 @@
     "匹配文本": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:3359",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:3368",
           "expression": "params.get('期望文本', '')"
         }
       ]
@@ -604,7 +604,7 @@
     "期望文本": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:3359",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:3368",
           "fallback": ""
         }
       ]

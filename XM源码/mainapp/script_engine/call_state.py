@@ -68,11 +68,14 @@ class Group:
             if result is not None:
                 fields = contracts.schema(contracts.contract(self.root.plan.settings),"outputs")
                 visible = dict(result=result["result"],outputs=contracts.safe_values(result["outputs"],fields))
-            return dict(workflow_id=self.root.plan.workflow_id,workflow_revision=self.root.plan.revision,
+            state = dict(workflow_id=self.root.plan.workflow_id,workflow_revision=self.root.plan.revision,
                         call_stack=deepcopy(list(self.active.values())),calls=deepcopy(list(self.history)),
                         progress=dict(self.progress),progress_seq=self.serial,checkpoint_id=self.current_checkpoint,
                         last_progress=deepcopy(self.last_progress),current_scene=deepcopy(self.last_scene),
                         timed_out=self.timed_out,remaining_ms=remaining(self.root.deadline),**visible)
+        if self.root.control:
+            state.update(self.root.control.summary())
+        return state
 
 
 def remaining(deadline):

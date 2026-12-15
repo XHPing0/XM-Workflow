@@ -301,7 +301,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ]
       },
       "engineDefault": false,
@@ -373,7 +373,8 @@
     "examples/07-随机延迟与连续操作.json",
     "examples/08-提取倒计时并动态等待.json",
     "examples/11-顺序执行多个动作.json",
-    "examples/12-循环等待与识别终止.json"
+    "examples/12-循环等待与识别终止.json",
+    "examples/19-断线触发器与主页检查点.json"
   ],
   "limitations": [
     "仅验证参数，无等待和计时。"

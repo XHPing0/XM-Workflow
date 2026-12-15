@@ -246,6 +246,13 @@ def difference(before: dict, after: dict) -> dict:
                                  if before.get("settings",{}).get(k)!=after.get("settings",{}).get(k))
     if changes_in_settings:
         delta["settings"] = changes_in_settings
+    if "triggers" in changes_in_settings:
+        def label(g):
+            return {r["trigger_id"]:r for r in g.get("settings",{}).get("triggers",[])}
+        first,second = label(before),label(after)
+        delta["triggers"] = dict(added=sorted(second.keys()-first.keys()),removed=sorted(first.keys()-second.keys()),
+            updated=sorted(i for i in first.keys()&second.keys() if first[i]!=second[i]),
+            enabled=[k for k,r in second.items() if r.get("enabled")],apply="next_session")
     if before.get("settings",{}).get("scenes",[]) != after.get("settings",{}).get("scenes",[]):
         from .workflow import library
         from mainapp.script_engine.project import changes, Project, workflow_id

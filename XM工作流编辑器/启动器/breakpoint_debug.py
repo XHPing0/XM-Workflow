@@ -157,7 +157,9 @@ class DebugGate:
             try:
                 yield
             except BaseException:
-                self.cancel()
+                # Retiring an old activation leaves the root debugger available for the new checkpoint.
+                if not (getattr(self.session,"_restart",None) and getattr(token,"reason","")=="checkpoint_redirect"):
+                    self.cancel()
                 raise
             finally:
                 with self.condition:

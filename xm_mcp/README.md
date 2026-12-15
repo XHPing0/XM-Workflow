@@ -4,7 +4,11 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.12.0**　保存并退出旧编辑器，完整解压 [v2.12.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.12.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.12.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.12.0/XM-Workflow-MCP-v2.12.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v2.13.0**　保存并退出旧编辑器，完整解压 [v2.13.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.13.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.13.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.13.0/XM-Workflow-MCP-v2.13.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+
+**全局触发器**　`xm_scenario("19")` 返回关闭的示例规则与演练用 trigger_events。在模拟副本将 triggers[0].enabled 改为 true，向 `xm_simulate_workflow` 传 graph 和 trigger_events。使用 before_node、visit、t_ms、frame_id、scenes 注入同帧条件，verify 给出新帧编号、时间、触发场景消失和目的场景成立的结果。模拟器不会连到目标窗口。
+
+用 `xm_update_workflow` 或 `xm_edit_canvas` 的 patch.settings.triggers 整表预览。检查 changes.triggers、其他调用图和版本后按需提交。修改用于下次运行。`xm_list_triggers` 可传 name、session_id、enabled_only、cursor、limit。运行前核对处理器用途、输入和权限，传本次 target_id 及 enabled_triggers 中的全部启用编号。使用 `xm_run_status` 查看 pause_reason、last_unverified、input_owner 和 checkpoint_id，时间线以 trigger 轨展示处理和落选原因。
 
 **调用与调试**　先用 `xm_list_subworkflows` 检查可调用性、ID、版本、接口和依赖。`xm_scenario("16")` 包含独立示例，17、18 分别展示返回和进度。工作流设置补丁可显式更新 contract、timeout_ms 或 modules。`xm_run_workflow` 支持 inputs。`xm_simulate_workflow` 可传 `call_stubs={"2":[{"status":"completed","result":"完成","outputs":{"count":3}}]}`，报告标注 stubbed。`xm_run_status`、日志和时间线保留调用路径，单步操作使用当前 session_id 与 invocation_id。
 
@@ -44,16 +48,16 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 py -3.11 .\install_mcp.py
 ```
 
-脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。58 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
+脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。59 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
 
 > [!TIP]
 > **也可以把这段话直接发给 AI 智能体**
 >
-> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 58 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
+> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 59 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
 
 ### 验证与排查
 
-看到“58 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
+看到“59 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
 
 | 遇到的情况 | 处理方法 |
 | --- | --- |
@@ -107,7 +111,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 | 工具 | 用途 |
 | --- | --- |
-| `xm_catalog` | 可按用途、别名和字段检索 18 类卡片、8 份知识库规则、1 份白盒规则和 18 个场景 |
+| `xm_catalog` | 可按用途、别名和字段检索 18 类卡片、8 份知识库规则、1 份白盒规则和 19 个场景 |
 | `xm_ask_capability` | 说明当前缺口、原生替代和局限，先问用户是否为 XM 加入一项原生功能 |
 | `xm_card` | 查指定卡片的内部类型、参数、端口、示例和已知冲突 |
 | `xm_rule` | 查连线、条件、参数、循环、容器、资源、端口或工作流格式 |
@@ -131,6 +135,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_run_status` | 查询状态与会话标识 |
 | `xm_stop_workflow` | 停止指定会话或取消热键等待 |
 | `xm_run_logs` | 按工作流、会话、事件类型、节点或游标查询内存日志 |
+| `xm_list_triggers` | 查询保存的全局触发器或指定运行会话的授权、次数和冷却状态 |
 | `xm_list_subworkflows` | 读取可调用的已保存工作流、输入输出、依赖、版本与不可用原因 |
 | `xm_debug_control` | 暂停、单步进入、跨过、跳出、继续或替换当前会话的断点 |
 | `xm_simulate_workflow` | 对新图运行原生调度和模拟识别，不落盘 |
@@ -189,7 +194,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 2. 用 `xm_open_workflow` 打开文档或用 `xm_get_canvas` 读取当前画布。卡片定位示例为 `{"name":"分段等待","node_ids":[2],"zoom_percent":110}`。清空选区并适配全图传空数组。
 3. 用 `xm_edit_canvas` 传入 `name`、`canvas_revision`、`patch`。预览后设置 `apply=true` 以改动画布。读取新版本，再选择 `xm_undo_canvas` 或将 `canvas_revision` 和磁盘 `revision` 一同传给 `xm_save_canvas`。手动修改、切换文件或磁盘版本变化后不要复用旧版本。
 4. 仅在用户要求执行时，用已保存的 `name` 和 `revision` 调用 `xm_run_workflow`。可选 `wait_ms` 最长 10000，观察超时不会停止。热键模式的 ARMED 表示等待触发。停止时传 `session_id` 可避免误停下一次运行。
-5. 纯延迟测试无需额外设置。外部操作可能改变桌面、发送输入或执行系统动作，需用户在 XM 状态栏开启本次授权。关闭授权不会停止已经启动的工作流。如需停止请用工具或编辑器的停止按钮。
+5. 纯延迟测试无需额外设置。外部操作可能改变桌面、发送输入或执行系统动作，需用户在 XM 状态栏开启本次授权。撤销授权后将拒绝后续输入。已发送动作的外部效果无法撤销，如需停止请用工具或编辑器的停止按钮。
 
 ## 断点、日志与修复
 

@@ -189,6 +189,6 @@ OCR 模型与可用画面。后台识别需有效的窗口绑定。
 - `XM源码/mainapp/ui.py:610`
 - `XM源码/mainapp/script_engine/models.py:81`
 - `XM源码/mainapp/script_engine/services/recognition.py:1498`
-- `XM源码/mainapp/script_engine/services/recognition.py:3354`
-- `XM源码/mainapp/script_engine/executors/default.py:189`
+- `XM源码/mainapp/script_engine/services/recognition.py:3363`
+- `XM源码/mainapp/script_engine/executors/default.py:190`
 - `XM源码/mainapp/script_engine/time_parameters.py:234`

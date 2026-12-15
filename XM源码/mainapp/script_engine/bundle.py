@@ -65,6 +65,23 @@ def _graph(plan,base,files):
             raise ValueError(f"包内资源重名 {ref}")
         files[ref] = path
     selected = {}
+    from .trigger_rules import links
+    for _,handler in links(settings):
+        handler.pop("revision",None)
+    def select(value,where):
+        value = deepcopy(value)
+        directory = Path(where)
+        resources(value,directory)
+        refs = []
+        for rec in value["recognizers"]:
+            refs += _media(rec,directory,add)
+        value["assets"] = list(dict.fromkeys(refs))
+        key = value["scene_id"]
+        if key in selected and selected[key]!=value:
+            raise ValueError(f"两个来源使用不同的场景 {key}，请先复制为独立场景")
+        selected[key] = value
+    for value,where in plan.monitor_refs.values():
+        select(value,where)
     for node in graph["nodes"]:
         p = node.setdefault("params",{})
         kind = node["type"]
@@ -75,18 +92,7 @@ def _graph(plan,base,files):
             for candidate in p["candidates"]:
                 if not candidate.get("enabled",True):
                     continue
-                value,where = defs[candidate["branch_id"]]
-                value = deepcopy(value)
-                directory = Path(where)
-                resources(value,directory)
-                refs = []
-                for rec in value["recognizers"]:
-                    refs += _media(rec,directory,add)
-                value["assets"] = list(dict.fromkeys(refs))
-                key = value["scene_id"]
-                if key in selected and selected[key]!=value:
-                    raise ValueError(f"两个来源使用不同的场景 {key}，请先复制为独立场景")
-                selected[key] = value
+                select(*defs[candidate["branch_id"]])
                 candidate.pop("source_id",None)
         conditions = [(kind,p)]
         if kind in ("组合","顺序"):

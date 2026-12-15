@@ -190,6 +190,11 @@ def apply_relay(packet: ParameterPacket, relay_params: Mapping[str, Any]) -> Par
 class RuntimeContext:
     _packets: Mapping[_x5517, ParameterPacket] = field(default_factory=dict)
     variables: Mapping[str, Any] = field(default_factory=dict)
+    input_epoch: int = 0
+
+    def refreshed(self,epoch):
+        # Keep declared business variables but force recognition of any screen-derived inputs.
+        return self if self.input_epoch==epoch else RuntimeContext(variables=self.variables,input_epoch=epoch)
 
     def assign(self, assignments, cleared=()):
         local = {k:v for k,v in self.variables.items() if k not in cleared}

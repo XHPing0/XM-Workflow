@@ -45,6 +45,10 @@ def _x602f() -> NodeExecutionResult:
     )
 
 
+from ..action_lane import send
+from ..supervision import local_time, wait_boundary
+
+
 class DefaultNodeExecutor:
     def __init__(self, services: Optional[RuntimeServices] = None, *, composite_workers: int = 8,
                  composite_member_idle_ms: int = 5) -> None:
@@ -79,18 +83,14 @@ class DefaultNodeExecutor:
         if node_type in _x6885:
             return self._action(request)
         if node_type == NodeType.RECORDING:
-            outcome = self._services.play_recording(
-                self._with_runtime_fields(request),
-                request.env,
-                request.token,
-            )
-            return NodeExecutionResult((_afd('PiN1FgjC'),), details=outcome.details)
+            p = self._with_runtime_fields(request)
+            outcome = send(request,lambda:self._services.play_recording(p,request.env,request.token),
+                           node_type,p,request.env)
+            return NodeExecutionResult(("出口",), details=outcome.details)
         if node_type == NodeType.SYSTEM:
-            outcome = self._services.execute_system(
-                self._with_runtime_fields(request),
-                request.env,
-                request.token,
-            )
+            p = self._with_runtime_fields(request)
+            outcome = send(request,lambda:self._services.execute_system(p,request.env,request.token),
+                           node_type,p,request.env)
             return NodeExecutionResult((_afd('PiN1FgjC'),), details=outcome.details)
         if node_type == NodeType.COMPOSITE:
             return self._composite(request)
@@ -139,10 +139,11 @@ class DefaultNodeExecutor:
         else:
             milliseconds = self._int(params.get(_afd('PTN5GhLe'), 0), _afd('PTN5GhLe'))
         seconds = max(0, milliseconds) / 1000.0
-        deadline = time.monotonic() + seconds
+        deadline = local_time() + seconds
         while True:
             request.token.throw_if_cancelled()
-            remaining = deadline - time.monotonic()
+            wait_boundary(request.token)
+            remaining = deadline - local_time()
             if remaining <= 0:
                 break
             time.sleep(min(0.02, remaining))
@@ -236,9 +237,8 @@ class DefaultNodeExecutor:
             '移动方式': '闪现',
         })
         click_packet = ParameterPacket(fields={'识别结果中心': center}, metadata=outcome.packet.metadata)
-        self._services.execute_action(
-            NodeType.MOUSE, click_params, env, request.token, click_packet,
-        )
+        send(request,lambda:self._services.execute_action(NodeType.MOUSE,click_params,env,request.token,click_packet),
+             NodeType.MOUSE,click_params,env,click_packet)
 
     def _action(self, request: ExecutionRequest) -> NodeExecutionResult:
         required = bool(request.node.params.get(_afd('PxlwFBPJ/P+D0HTfPlg7pv6X'), False))
@@ -246,19 +246,13 @@ class DefaultNodeExecutor:
 
         if is_negative_parameter_source(packet):
             return _x602f()
+        def action():
+            return send(request,lambda:self._services.execute_action(request.node.node_type,request.node.params,
+                        request.env,request.token,packet),request.node.node_type,request.node.params,request.env,packet)
         if "post_wait" in request.node.params:
             from .stability import wait
-            def action():
-                return self._services.execute_action(request.node.node_type, request.node.params,
-                                                     request.env, request.token, packet)
             return wait(self._services, request, request.node.params["post_wait"], action=action)
-        outcome = self._services.execute_action(
-            request.node.node_type,
-            request.node.params,
-            request.env,
-            request.token,
-            packet,
-        )
+        outcome = action()
         return NodeExecutionResult((_afd('PiN1FgjC'),), details=outcome.details)
 
     def _composite(self, request: ExecutionRequest) -> NodeExecutionResult:
@@ -282,7 +276,7 @@ class DefaultNodeExecutor:
         states = [DetectorState() for _ in members]
         indices = range(len(members))
         token = request.token.child()
-        started = time.monotonic()
+        started = local_time()
 
         parent = telemetry.active.get()
         group = Combination(request.node.params, len(members))
@@ -316,6 +310,9 @@ class DefaultNodeExecutor:
         try:
             while True:
                 token.throw_if_cancelled()
+                if wait_boundary(token):
+                    states = [DetectorState() for _ in members]
+                    group = Combination(request.node.params,len(members))
                 number += 1
                 current = Round()
                 snapshot = tuple(pool.map(evaluate, indices))
@@ -328,7 +325,7 @@ class DefaultNodeExecutor:
                     stamp = tuple(o.details.get("frame_id") for o in snapshot)
                     if not any(stamp):
                         stamp = number
-                    elapsed, more = (time.monotonic() - started) * 1000, True
+                    elapsed, more = (local_time() - started) * 1000, True
                 if number == 1:
                     origin = elapsed if virtual else 0
                 values = [None if o.details.get("error") or o.details.get("status") in ("unavailable", "error")

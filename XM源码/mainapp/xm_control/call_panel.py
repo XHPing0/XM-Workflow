@@ -132,6 +132,12 @@ class CallPanel(QDialog):
         label = "已暂停" if debug.get("paused") else {
             "RUNNING":"运行中","COMPLETED":"已完成","FAILED":"失败","STOPPED":"已停止","STOPPING":"停止中"
         }.get(getattr(s,"state",None),"尚未运行")
+        if active and status.get("needs_user"):
+            label = "待人工接管　"+status["pause_reason"]+"　请核实现场并停止当前会话"
+        elif active and status.get("handler"):
+            label = "触发器处理中　"+status["handler"]
+        if status.get("trigger_count") is not None:
+            label += f"　触发 {status['trigger_count']} 次　输入排队 {status.get('input_queued',0)}"
         self.summary.setText(f"{label}　进度　{progress or '无记录'}　检查点　{status.get('checkpoint_id') or '无'}"
                              f"　断点　{'、'.join(debug.get('breakpoints',[])) or '无'}")
         rows = status.get("call_stack",[])+status.get("calls",[])[::-1]
@@ -224,6 +230,8 @@ def install(controls):
             QMessageBox.warning(window,"变量映射",str(exc))
     menu.addAction("调用栈、进度与导出").triggered.connect(open_panel)
     menu.addAction("卡片变量映射").triggered.connect(bindings)
+    from .trigger_panel import edit_rules
+    menu.addAction("全局触发器…").triggered.connect(lambda:edit_rules(controls))
     window.status.addPermanentWidget(tool)
     controls.task_button = tool
     controls.task_menu = menu

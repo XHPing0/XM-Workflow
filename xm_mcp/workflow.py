@@ -92,7 +92,44 @@ class Module(Input):
     revision: str | None = None
 
 
+class MonitorTarget(Input):
+    title: str | None = Field(None,max_length=512)
+    class_name: str | None = Field(None,max_length=512)
+    process_name: str | None = Field(None,max_length=512)
+    capture_mode: Literal["后台模式","前台模式"] = "后台模式"
+
+
+class Handler(Input):
+    workflow_id: str
+    inputs: dict[str,Any] = Field(default_factory=dict)
+    result: str | None = None
+    revision: str | None = Field(None,pattern=r"^[0-9a-f]{64}$")
+
+
+class Trigger(Input):
+    trigger_id: str = Field(min_length=1,max_length=64)
+    name: str = Field(min_length=1,max_length=80)
+    enabled: bool = False
+    scene_id: str = Field(description="本工作流定义的场景。每轮只读同一帧。")
+    workflow_ids: list[str] = Field(default_factory=list,max_length=32)
+    mode: Literal["observe","handle","pause","stop"] = "observe"
+    priority: int = Field(default=0,ge=-1000000,le=1000000)
+    interval_ms: int = Field(default=250,ge=20,le=60000)
+    confirm_frames: int = Field(default=2,ge=1,le=1000)
+    max_age_ms: int = Field(default=500,ge=10,le=60000)
+    repeat: Literal["once","edge","continuous"] = "once"
+    cooldown_ms: int = Field(default=10000,ge=0,le=86400000)
+    max_runs: int = Field(default=1,ge=1,le=10000)
+    timeout_ms: int = Field(default=15000,ge=1,le=3600000)
+    handler: Handler | None = None
+    resume: Literal["manual","same_scene","checkpoint"] | None = None
+    resume_scene_id: str | None = None
+    checkpoint_id: str | None = None
+
+
 class RuntimeSettings(Input):
+    triggers: list[Trigger] = Field(default_factory=list,max_length=32)
+    monitor_target: MonitorTarget = Field(default_factory=MonitorTarget)
     contract: Contract = Field(default_factory=Contract)
     timeout_ms: int = Field(default=0,ge=0,le=86400000)
     modules: list[Module] = Field(default_factory=list,max_length=128,description="随图保存的独立依赖快照。引用工作流库时省略。")
@@ -254,6 +291,9 @@ def validate_graph(name: str, graph: dict, *, layout=False):
         plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
     except GraphCompileError as exc:
         raise ValueError("\n".join(_diagnostic(i, fixes) for i in exc.issues)) from exc
+    from mainapp.script_engine.trigger_rules import enabled
+    if enabled(plan.settings):
+        warnings.append("运行前核对目标窗口和触发器　"+"、".join(r["name"] for r in enabled(plan.settings)))
     if plan.children:
         from mainapp.script_engine.dependencies import traverse
         for path,sub in traverse(plan):
@@ -277,7 +317,8 @@ def validate_graph(name: str, graph: dict, *, layout=False):
 
 
 def project_needed(graph):
-    return any(n.get("type")=="调用" or n.get("type")=="场景" and any(isinstance(item,dict) and item.get("source_id")
+    return bool(graph.get("settings",{}).get("triggers")) or any(
+               n.get("type")=="调用" or n.get("type")=="场景" and any(isinstance(item,dict) and item.get("source_id")
                for item in n.get("params",{}).get("candidates",[]) or [])
                for n in graph.get("nodes",[]))
 

@@ -52,6 +52,7 @@ class Controls(QObject):
         self.runs = {}
         self.gate = None
         self.gate_session = ""
+        self.scope_rights = (False,False,False)
         self.deadline = QTimer(self)
         self.deadline.setTimerType(Qt.PreciseTimer)
         self.deadline.setSingleShot(True)
@@ -102,6 +103,7 @@ class Controls(QObject):
         self._refresh()
 
     def _refresh(self):
+        self.scope_rights = (self.enabled.isChecked(),self.visual.isChecked(),self.external.isChecked())
         if not self.enabled.isChecked():
             self.external.setChecked(False)
             self.recordings.replay.revoke()
@@ -170,7 +172,19 @@ class Controls(QObject):
         return {**summary,"name":name,"session_id":session_id,"state":self.manager.state(name),
                 "active":active,"debug":debug,"timed_out":bool(run.get("timed_out") or summary.get("timed_out"))}
 
-    def run(self,name,revision,breakpoints=None,run_timeout_ms=0,observe_target="",inputs=None):
+    def list_triggers(self,session_id,name=""):
+        from mainapp.script_engine import trigger_rules
+        session = self.manager.session_by_id(session_id)
+        if not session or name and session.plan.script_name!=name:
+            raise ValueError("SESSION_MISMATCH 会话已变化，请刷新状态")
+        plan = session.plan
+        rows = (session.control.listing() if session.control else
+                trigger_rules.describe(plan.settings,plan.workflow_id,allowed=False))
+        return dict(triggers=[dict(r,source_name=plan.script_name,session_id=session_id,
+                                   revision=plan.revision) for r in rows])
+
+    def run(self,name,revision,breakpoints=None,run_timeout_ms=0,observe_target="",inputs=None,
+            enabled_triggers=None):
         if not self.execution:
             raise ValueError("源码编辑模式不支持运行，请启动便携版。")
         if self.vision.recording:
@@ -189,6 +203,22 @@ class Controls(QObject):
         from mainapp.script_engine.compiler import compile_workflow
         from mainapp.script_engine.dependencies import traverse
         plan = compile_workflow(doc.graph,name,str(doc.path.parent),_revision=doc.revision)
+        from mainapp.script_engine import trigger_rules
+        from mainapp.script_engine.supervision import verify_window
+        listeners = trigger_rules.enabled(plan.settings)
+        target = None
+        if listeners or enabled_triggers:
+            wanted = [r["trigger_id"] for r in listeners]
+            if sorted(enabled_triggers or [])!=sorted(wanted):
+                raise ValueError("启动前请核对 enabled_triggers　"+"、".join(wanted))
+            if not observe_target:
+                raise ValueError("全局触发器需要本次观察授权的 target_id")
+            target = dict(self.vision.targets.item)
+            verify_window(plan.settings.get("monitor_target",{}),target)
+        def authorized(writing):
+            connection,visual,external = self.scope_rights
+            return (connection and (not writing or external) and
+                    (not target or visual and observe_target==self.vision.targets.target_id))
         gate = StepGate(doc.graph,breakpoints or [],plan=plan)
         if not 0 <= run_timeout_ms <= 600000:
             raise ValueError("运行时限应在 0 至 600000 毫秒。")
@@ -215,7 +245,8 @@ class Controls(QObject):
         self.window._engine_lock_canvas(True)
         try:
             session = self.manager.run_script(doc.graph,name,str(doc.path.parent),before_node=gate.before_node,
-                                              prepared=plan,inputs=inputs,hard_ms=run_timeout_ms)
+                                              prepared=plan,inputs=inputs,hard_ms=run_timeout_ms,
+                                              target=target,authorized=authorized)
         except Exception:
             self.window._engine_lock_canvas(False)
             raise
@@ -233,6 +264,7 @@ class Controls(QObject):
         result = self.run_status(name)
         result.update(revision=revision, session_id=session.session_id if session else "",
                       armed=session is None, external_actions=actions,
+                      enabled_triggers=[r["trigger_id"] for r in listeners],
                       warnings=[run_prechecks.format_window_pending(pending, "zh_CN")] if pending else [])
         return result
 
@@ -271,6 +303,7 @@ class Controls(QObject):
                       "focus": self.canvas.focus, "image": self.canvas.image, "edit": self.canvas.edit,
                       "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,
                       "run": self.run, "stop": self.stop, "run_status": self.run_status,
+                      "list_triggers": self.list_triggers,
                       "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control,
                       "performance_status": self.performance.status, "performance_report": self.performance.report,
                       "recording_start": self.recordings.start_mcp, "recording_stop": self.recordings.stop_mcp,

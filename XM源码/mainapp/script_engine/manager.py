@@ -45,6 +45,8 @@ class _xfe63:
 
 
     snapshot: Optional[Mapping[str, Any]] = None
+    target: Optional[Mapping[str, Any]] = None
+    authorized: Optional[Callable] = None
 
 
 class EngineManager:
@@ -93,7 +95,7 @@ class EngineManager:
         progress_callback: Optional[Callable[[int, int], Any]] = None,
         *,
         before_node: Optional[Callable] = None,
-        inputs=None, hard_ms=0, prepared=None,
+        inputs=None, hard_ms=0, prepared=None, target=None, authorized=None,
     ) -> Optional[ScriptSession]:
         plan = prepared or compile_workflow(snapshot,script_name,script_dir)
         from .contracts import contract, schema, resolve
@@ -106,13 +108,15 @@ class EngineManager:
         if control == _afd('qNJc4aH2ViVTiXo/'):
             if inputs or hard_ms:
                 raise ValueError("热键入口无法接受本次输入或会话限时，请改为直接启动")
-            self.arm_script(snapshot,script_name,script_dir,progress_callback,prepared=plan)
+            self.arm_script(snapshot,script_name,script_dir,progress_callback,prepared=plan,
+                            target=target,authorized=authorized)
             return None
         session, record = self._reserve_run_slot(plan)
         try:
             if before_node is not None:
                 session.before_node = before_node
             session.inputs = normalized_inputs
+            self._set_scope(session,target,authorized)
             session.hard_ms = hard_ms
             session.start()
         except Exception:
@@ -120,13 +124,20 @@ class EngineManager:
             raise
         return session
 
+    @staticmethod
+    def _set_scope(session,target,authorized):
+        from dataclasses import replace
+        if target:
+            session.env = replace(session.env,target_window=dict(target))
+        session.authorized = authorized
+
     def arm_script(
         self,
         snapshot: Mapping[str, Any],
         script_name: str,
         script_dir: str = "",
         progress_callback: Optional[Callable[[int, int], Any]] = None,
-        *, prepared=None,
+        *, prepared=None, target=None, authorized=None,
     ) -> None:
         plan = prepared or compile_workflow(snapshot, script_name, script_dir)
         from .contracts import contract,schema,resolve
@@ -149,7 +160,8 @@ class EngineManager:
             existing = self._scripts.get(plan.script_name)
             if existing is not None and self._record_active(existing):
                 raise RuntimeError(f"script {plan.script_name!r} already has an active instance")
-            record = _xfe63(plan=plan, armed=True, hotkey_mode=mode, snapshot=snapshot)
+            record = _xfe63(plan=plan,armed=True,hotkey_mode=mode,snapshot=snapshot,
+                            target=target,authorized=authorized)
             # 「快捷键独占」(软件设置): 命中启停热键时把按键吞掉, 别让前台游戏也吃一遍
             # (脚本在游戏里按 F 键起步, 游戏自己往往也认这个键)。
             #   * 键盘键一律独占;
@@ -383,7 +395,7 @@ class EngineManager:
         emitter = EventEmitter()
         emitter.subscribe(self._on_session_event)
         session = ScriptSession(plan,executor,env,emitter,self._workers)
-        if plan.children or plan.settings.get("contract"):
+        if plan.children or plan.settings.get("contract") or plan.settings.get("triggers"):
             from mainapp.xm_control.stepping import StepGate
             from .dependencies import traverse
             points = [path+n.node_id for path,owner in
@@ -540,6 +552,7 @@ class EngineManager:
         new_session: Optional[ScriptSession] = None
         if plan_to_start is not None:
             new_session = self._create_session(plan_to_start)
+            self._set_scope(new_session,record_snapshot.target,record_snapshot.authorized)
             with record_snapshot.start_lock:
                 with self._lock:
                     if record_snapshot.session is not None and record_snapshot.session.is_active:

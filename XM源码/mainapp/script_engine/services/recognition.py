@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 from mainapp.script_engine.cancellation import CancellationToken
 from mainapp.script_engine import telemetry
 from . import shared
-from mainapp.script_engine.detection import detector, wait_poll
+from mainapp.script_engine.detection import detector, wait_poll, local_clock
 from mainapp.script_engine.models import NodeType
 from mainapp.script_engine.values import (
     CoordinateSpace,
@@ -1697,7 +1697,7 @@ class RecognitionService:
                 timeout_s = max(0, int(float(params.get(_afd('JmyYx+WHSv53aU6w'), 0) or 0)))
             except Exception:
                 timeout_s = 0
-        deadline = (time.monotonic() + timeout_s) if timeout_s > 0 else None
+        deadline = (local_clock() + timeout_s) if timeout_s > 0 else None
 
         hwnd = env.bound_hwnd()
 
@@ -1745,6 +1745,7 @@ class RecognitionService:
         matched = False
         while True:
             _x10c1(token)
+            state.checkpoint(token)
             if detect_type == _afd('J3iByfuD'):
                 cur = self._classify_change_color(base_cond, tgt_cond, rec_mode,
                                                   hwnd, int(cx), int(cy),
@@ -1759,6 +1760,8 @@ class RecognitionService:
                     progress(cur)
                 except Exception:
                     pass
+            if state.checkpoint(token):
+                continue
             state.observe_stream()
             matched = state.transition(cur, vanish, confirm_frames)
             if matched or not wait_poll(token, interval_ms, deadline):
@@ -1853,7 +1856,7 @@ class RecognitionService:
                 timeout_s = max(0, int(float(params.get(_afd('JmyYx+WHSv53aU6w'), 0) or 0)))
             except Exception:
                 timeout_s = 0
-        deadline = (time.monotonic() + timeout_s) if timeout_s > 0 else None
+        deadline = (local_clock() + timeout_s) if timeout_s > 0 else None
 
         hwnd = env.bound_hwnd()
         if rec_mode == _afd('K0qTxP2BS/FEameP') and int(hwnd or 0) <= 0:
@@ -1899,6 +1902,7 @@ class RecognitionService:
         last_hit_center = None
         while True:
             _x10c1(token)
+            state.checkpoint(token)
             if detect_type == _afd('J3iByfuD'):
                 hit = bool(self._color_cond_ok(tgt_cond, rec_mode, hwnd, int(cx), int(cy)))
                 last_hit_center = (int(cx), int(cy)) if hit else None
@@ -1908,6 +1912,8 @@ class RecognitionService:
                                                         *rect_args))
                 last_hit_center = (getattr(self._yolo_evidence, "center", None)
                                    if hit and detect_type == "YOLO" else None)
+            if state.checkpoint(token):
+                continue
             state.observe_stream()
             state.count = state.count + 1 if hit else 0
             matched = state.count >= confirm_frames
@@ -2123,7 +2129,7 @@ class RecognitionService:
                 timeout_s = max(0, int(float(params.get(_afd('JmyYx+WHSv53aU6w'), 0) or 0)))
             except Exception:
                 timeout_s = 0
-        deadline = (time.monotonic() + timeout_s) if timeout_s > 0 else None
+        deadline = (local_clock() + timeout_s) if timeout_s > 0 else None
 
         hwnd = env.bound_hwnd()
 
@@ -2152,8 +2158,11 @@ class RecognitionService:
         track = state.direction
         while True:
             _x10c1(token)
+            state.checkpoint(token)
             center = self._direction_locate_center(detect_type, tgt_cond, env, token, rec_mode,
                                                    hwnd, screen_rect, *rect_args)
+            if state.checkpoint(token):
+                continue
             frame = state.observe_stream()
             track = state.direction
             matched = track.step(center, direction, min_move, confirm_frames,
@@ -2171,7 +2180,7 @@ class RecognitionService:
         if int(hwnd or 0) > 0:
             space, origin = CoordinateSpace.CLIENT, (int(x), int(y))
         packet, details = track.result(params, matched, space, origin,
-                                      round((time.monotonic() - state.start) * 1000, 3))
+                                      round((local_clock() - state.start) * 1000, 3))
         return RecognitionOutcome(matched, packet, details)
 
     def _direction_locate_center(self, detect_type: str, cond: Mapping[str, Any],

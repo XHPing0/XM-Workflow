@@ -2326,7 +2326,9 @@ class PlayerWindow(object):
             from mainapp.script_engine.compiler import compile_workflow
             from mainapp.zujian.interface_editor import ask_inputs
             prepared = compile_workflow(snapshot,self.script_name,self.script_dir)
-            run_values = ask_inputs(self.window,prepared)
+            from mainapp.xm_control.trigger_panel import confirm_monitor
+            monitor_target = confirm_monitor(self.window,prepared)
+            run_values = ask_inputs(self.window,prepared) if monitor_target is not None else None
             if run_values is None:
                 return
         except Exception as exc:
@@ -2395,7 +2397,8 @@ class PlayerWindow(object):
         self._suppress_script_start = _from_btn
         try:
             session = self._manager.run_script(
-                snapshot,self.script_name,self.script_dir,_prog,inputs=run_values,prepared=prepared)
+                snapshot,self.script_name,self.script_dir,_prog,inputs=run_values,prepared=prepared,
+                target=monitor_target)
         except Exception as exc:
             progress.close()
             self._suppress_script_start = False

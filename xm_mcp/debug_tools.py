@@ -9,7 +9,7 @@ from .editing import Patch, apply_patch, difference
 from .library_tools import _commit, save
 from .whitebox import ProgramUse, require_program_uses
 from .repair import Expectation, plan
-from .simulation import Samples, simulate
+from .simulation import Samples, TriggerEvent, simulate
 from mainapp.xm_control import documents
 from mainapp.xm_control.editor import external_actions
 
@@ -50,8 +50,18 @@ def xm_repair_workflow(name: str, revision: str, session_id: str = "",
     return result
 
 
-def _live(doc, timeout_ms, outcome, observe_target=""):
-    result = live_tools.start_run(doc.name, doc.revision, run_timeout_ms=timeout_ms, observe_target=observe_target)
+def _external(graph):
+    from mainapp.script_engine.dependencies import walk
+    if external_actions(graph):
+        return True
+    if workflow.project_needed(graph):
+        return any(external_actions(item.graph) for _,item in walk(graph,workflow.library()))
+    return False
+
+
+def _live(doc, timeout_ms, outcome, observe_target="",enabled_triggers=None):
+    result = live_tools.start_run(doc.name,doc.revision,run_timeout_ms=timeout_ms,observe_target=observe_target,
+                                  enabled_triggers=enabled_triggers)
     sid = result["session_id"]
     outcome.update(executed=True, session_id=sid)
     deadline = time.monotonic() + timeout_ms / 1000 + 3
@@ -106,7 +116,8 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
                       samples: Samples | None = None, expectations: list[Expectation] | None = None,
                       auto_repair: bool = False, timeout_ms: int = 5000, max_attempts: int = 3,
                       retry_patch: Patch | None = None, allow_external_retry: bool = False,
-                      program_uses: list[ProgramUse] | None = None) -> dict[str, Any]:
+                      program_uses: list[ProgramUse] | None = None,trigger_events: list[TriggerEvent] | None = None,
+                      target_id: str = "",enabled_triggers: list[str] | None = None) -> dict[str, Any]:
     """验证已有工作流。默认仅模拟。每轮检查、运行、观察、核对预期，返回报告与修复依据。
 
     auto_repair=true 才允许自动修复、复跑和保存。模拟只在最终通过后落盘。live 会执行真实操作，
@@ -116,7 +127,7 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
     """
     if mode not in ("simulate", "live") or not 1 <= max_attempts <= 3 or not 100 <= timeout_ms <= 30000:
         raise ValueError("请使用 simulate 或 live 模式，1 至 3 轮，每轮 100 至 30000 毫秒。")
-    if mode == "live" and samples:
+    if mode == "live" and (samples or trigger_events):
         raise ValueError("实机调试不接受模拟识别样本。")
     if retry_patch and not auto_repair:
         raise ValueError("使用失败补丁需要显式启用 auto_repair。")
@@ -138,16 +149,16 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
             result["attempts"].append(item)
             if check["analysis"]["valid"]:
                 if mode == "simulate":
-                    report = simulate(name, graph, samples or {}, timeout_ms)
+                    report = simulate(name, graph, samples or {}, timeout_ms,trigger_events=trigger_events)
                     result["simulated"] = True
                 else:
                     if not any(n["type"] == "启停" and n.get("params", {}).get("启停控制") == "直接启动"
                                for n in graph["nodes"]):
                         result["reason"] = "实机自动调试只支持直接启动模式。"
                         break
-                    report = _live(doc, timeout_ms, result)
+                    report = _live(doc,timeout_ms,result,observe_target=target_id,enabled_triggers=enabled_triggers)
                     result["executed"] = True
-                    external_ran = bool(external_actions(graph))
+                    external_ran = _external(graph)
                 candidate, check = plan(name, graph, report, expectations)
                 item.update(check, report=report)
                 if check["passed"]:
@@ -176,7 +187,7 @@ def xm_debug_workflow(name: str, revision: str, mode: Literal["simulate", "live"
                 result["reason"] = "候选版本已尝试，停止重复修改。"
                 break
             if mode == "live":
-                if result["executed"] and (external_ran or external_actions(candidate)) and not allow_external_retry:
+                if result["executed"] and (external_ran or _external(candidate)) and not allow_external_retry:
                     result["reason"] = "需明确授权后才能重复外部操作，已保留原文件。"
                     break
                 doc = _persist(doc, candidate, live=True, program_uses=program_uses)

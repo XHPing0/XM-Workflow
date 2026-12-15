@@ -86,7 +86,16 @@ def check(ui, title, graph, filename):
     if any(e.get('params', {}).get('循环设置', {}).get('终止', {}).get('节点') for e in graph['edges']):
         notes.append('循环终止节点已重映射到新的节点 ID。')
     ensure(not compile_workflow(after, target.active_workflow_name, '').warnings, f'{title} 粘贴后编译告警')
-    if graph["settings"].get("scenes"):
+    if graph["settings"].get("triggers"):
+        restored = ui.GraphScene()
+        restored.active_workflow_name = title
+        restored.deserialize(deepcopy(saved))
+        copy = restored.serialize()
+        ensure(copy["settings"]==graph["settings"],"整图重载后触发器和场景必须完整")
+        ensure("triggers" not in after["settings"],"局部粘贴不能安装全局触发器")
+        ensure(not compile_workflow(copy,title,'').warnings,"重载后触发依赖应可解析")
+        notes.append("整图保留触发器、场景和处理器。仅粘贴卡片不安装原图监听。")
+    if any(n["type"]=="场景" for n in graph["nodes"]):
         ensure(after["settings"]["scenes"]==graph["settings"]["scenes"], "跨图粘贴场景必须完整")
         node = source.nodes[2]
         node.params["candidates"].reverse()

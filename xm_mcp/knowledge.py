@@ -80,6 +80,7 @@ def catalog(query: str = "") -> dict[str, Any]:
     scenarios = [{k: v for k, v in s.items() if k != "file"}
                  for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
     guide = [whitebox.GUIDE, *index["guide"],
+             "全局触发器见工作流格式与示例 19。先查 xm_list_triggers，实机执行前核对目标和已启用规则。",
              "便携版 v2.3.0 可在用户授权后观察指定窗口。先核对 xm_editor_status 的 vision，然后按名称查询和绑定。",
              "以客户区物理像素为准，取样后用 xm_test_card 核对。示范需本机开始。观察、写入、真实执行分别确认。"]
     if terms and not (cards or rules or scenarios):
@@ -147,6 +148,7 @@ def scenario(name: str) -> dict[str, Any]:
                 "id": item["id"], "intent": item["intent"], "title": data["title"],
                 "description": data["description"], "graph": data["graph"],
                 "resources": data["resources"], "status": data["status"],
+                **{k:v for row in data["validation"]["cases"] for k,v in row.items() if k=="trigger_events"},
                 "verificationScope": data["validation"]["scope"],
                 "guide": "这是合成示例。请为新图分配标识并同步引用，按用户环境确认素材、窗口和坐标。",
             }

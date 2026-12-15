@@ -64,7 +64,7 @@
     "XM源码/mainapp/ui.py:616",
     "XM源码/mainapp/script_engine/models.py:87",
     "XM源码/mainapp/script_engine/stability.py:47",
-    "XM源码/mainapp/script_engine/executors/stability.py:104"
+    "XM源码/mainapp/script_engine/executors/stability.py:109"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -487,7 +487,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ]
       },
       "engineDefault": false,

@@ -36,6 +36,7 @@ class Invocation:
         self.queue_ms = (self.started - queued_ns) / 1e6 if queued_ns else None
         self.stages = {}
         self.frame = None
+        self.input_epoch = getattr(getattr(session,"control",None),"epoch",0)
 
     def evidence(self):
         result = {"node_type": self.node.node_type, "role": self.role,

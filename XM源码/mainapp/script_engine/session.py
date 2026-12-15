@@ -93,6 +93,10 @@ class ScriptSession:
         self.deadline = deadline
         self.deadline_expired = False
         self.group = parent.group if parent else Group(self)
+        self.authorized = None
+        self.control = parent.root.control if parent else None
+        self.handler_role = parent.handler_role if parent else ""
+        self._restart = None
         self.scene_cooldowns = {}
         self.current_scene = {}
         self._workers = max(1, int(workers))
@@ -166,6 +170,9 @@ class ScriptSession:
         with self._lock:
             if self._state != SessionState.IDLE:
                 raise RuntimeError(_afd('L7+yU8AvHjOTOkvfOkeZIk4ycGTFemiMKL+lAMYuE3Y='))
+            if not self.parent:
+                from . import supervision
+                self.control = supervision.create(self)
             from . import call_state
             call_state.start(self)
             self._state = SessionState.VALIDATING
@@ -195,6 +202,8 @@ class ScriptSession:
                 self._outstanding += 1
             self._state = SessionState.RUNNING
             self._emit(_afd('L66gVMw='), state=SessionState.RUNNING)
+            if self.control:
+                self.control.enter(self)
             futures: list[concurrent.futures.Future] = []
             submit_errors: list[BaseException] = []
             for target_node, target_port in targets:
@@ -325,6 +334,58 @@ class ScriptSession:
     def wait(self, timeout: Optional[float] = None) -> bool:
         return self._done.wait(timeout)
 
+    def redirect(self, checkpoint):
+        """Retire the old generation. No activation or packet can cross this boundary."""
+        with self._lock:
+            if (self.parent or self._state!=SessionState.RUNNING or self._finalizing or self._token.is_cancelled
+                    or self._restart or not checkpoint or checkpoint[0]!=self.plan.workflow_id):
+                return False
+            _,node_id,context = checkpoint
+            targets = self.plan.control_out.get((node_id,"出口"),())
+            if not targets:
+                return False
+            self._restart = (node_id,targets,RuntimeContext(variables=dict(context.variables)))
+            for handle in tuple(self._loop_term_stop):
+                self._stop_term_watcher(handle)
+            self._outstanding -= len(self._node_pending)
+            self._node_pending.clear()
+            for token in self._token.children():
+                token.cancel("checkpoint_redirect")
+            return True
+
+    def _drained_locked(self):
+        if self._outstanding or self._finalizing:
+            return
+        restart,self._restart = self._restart,None
+        if restart and self._accepting(self._generation):
+            self._generation += 1
+            gen = self._generation
+            for table in (self._loop_counters,self._loop_iter,self._loop_starts,self._loop_done,
+                          self._loop_term_hit,self._node_active,self.scene_cooldowns):
+                table.clear()
+            origin,targets,context = restart
+            # Keep a reservation during submission, even for zero-duration branches.
+            self._outstanding += 1
+            try:
+                for key,port in targets:
+                    self._submit_with_origin(key,port,context,gen,origin_node=origin)
+            finally:
+                self._outstanding -= 1
+        if not self._outstanding and not self._finalizing:
+            self._begin_finalize_locked()
+
+    def reserve_recovery(self):
+        with self._lock:
+            if not self._accepting(self._generation) or self._finalizing or self._outstanding<1:
+                return False
+            self._outstanding += 1
+            return True
+
+    def finish_recovery(self):
+        with self._lock:
+            self._outstanding -= 1
+            self._drained_locked()
+
     def _submit(self, node_id: str, input_port: str, context: RuntimeContext, generation: int) -> bool:
         return self._submit_with_origin(node_id, input_port, context, generation)
 
@@ -359,7 +420,7 @@ class ScriptSession:
         # 会话是否还接受新的激活 (调用方需持有 self._lock)。
         return (generation == self._generation
                 and self._state == SessionState.RUNNING
-                and not self._token.is_cancelled)
+                and self._restart is None and not self._token.is_cancelled)
 
     def _start_activation(
         self,
@@ -402,12 +463,7 @@ class ScriptSession:
         self._node_active.discard(key)
         self._node_pending.pop(key, None)
         self._outstanding = max(0, self._outstanding - 1)
-        if self._outstanding == 0 and not self._finalizing:
-            self._finalizing = True
-            threading.Thread(
-                target=self._finalize,
-                name=f"script-finalize-{self.plan.script_name}", daemon=True
-            ).start()
+        self._drained_locked()
 
     def _measure_activation(self, queued, node_id, *args):
         node = self.plan.node(node_id)
@@ -439,8 +495,13 @@ class ScriptSession:
         if node.node_type in (NodeType.START_STOP, NodeType.RELAY):
             raise NodeExecutionError(f"node {node_id!r} cannot receive flow activation")
         try:
+            if self.control:
+                self.control.boundary(self,node,token,begin=True)
             if self.before_node is not None:
                 self.before_node(node, token)
+            if self.control:
+                self.control.boundary(self,node,token)
+                context = context.refreshed(self.control.epoch)
             scope = telemetry.active.get()
             if scope is not None:
                 scope.started = time.perf_counter_ns()
@@ -487,6 +548,9 @@ class ScriptSession:
             else:
                 self._emit_system_timer_event(node, input_port)
                 result = self._execute_node(node, current, token)
+            if self.control:
+                self.control.boundary(self,node,token,finish=result)
+                current = current.refreshed(self.control.epoch)
             output_context = current.assign(result.assignments,result.cleared) if result.assignments or result.cleared else current
             rewritten = {}
             for port, packet in result.packets.items():
@@ -1182,6 +1246,9 @@ class ScriptSession:
             while not stop_evt.is_set():
                 if self._token.is_cancelled:
                     return
+                if self.control and self.control.blocked(self):
+                    stop_evt.wait(.05)
+                    continue
                 token = self._token.child()
                 try:
                     result = self._evaluate_source(source, RuntimeContext.empty(), token)
@@ -1194,7 +1261,7 @@ class ScriptSession:
                         token.detach()
                     except Exception:
                         pass
-                if matched:
+                if matched and not stop_evt.is_set() and not (self.control and self.control.blocked(self)):
                     with self._lock:
                         self._loop_term_hit[loop_key] = time.monotonic()
                     try:
@@ -1305,7 +1372,6 @@ class ScriptSession:
         except BaseException as exc:
             error = exc
         node = self.plan.node(node_id)
-        finalize_now = False
         with self._lock:
 
 
@@ -1313,6 +1379,8 @@ class ScriptSession:
                 return
             if session_id != self.session_id or generation != self._generation:
                 return
+            if self._restart is not None:
+                error = None
             if error is not None and isinstance(error, CancelledError):
                 if not self._stop_requested and self.returned is None:
                     self._stop_requested = True
@@ -1364,13 +1432,7 @@ class ScriptSession:
             else:
                 port, ctx, via, origin = pending
                 self._start_activation(key, node_id, port, ctx, generation, via, origin)
-            if self._outstanding == 0 and not self._finalizing:
-                self._finalizing = True
-                finalize_now = True
-        if finalize_now:
-            threading.Thread(
-                target=self._finalize, name=f"script-finalize-{self.plan.script_name}", daemon=True
-            ).start()
+            self._drained_locked()
 
     def _begin_finalize_locked(self) -> None:
         if self._finalizing:
@@ -1390,6 +1452,8 @@ class ScriptSession:
     def _finalize(self) -> None:
         for handle in tuple(self._loop_term_stop):
             self._stop_term_watcher(handle)
+        if self.control:
+            self.control.leave(self)
         if self.parent:
             self._token.detach()
         else:
@@ -1413,6 +1477,8 @@ class ScriptSession:
                     rsvc.clear_change_state()
             except Exception:
                 pass
+        from .action_lane import LANE
+        LANE.release(self.session_id)
         with self._lock:
             if self._state == SessionState.FAILED:
                 final_state = SessionState.FAILED

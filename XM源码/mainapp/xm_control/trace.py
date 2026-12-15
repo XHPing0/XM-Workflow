@@ -16,7 +16,7 @@ _FIELDS = frozenset("""
     direction dx dy displacement_px confirmed score threshold age_ms cache_hit inference_hit
     source generation width height dpi coord_space dip_to_px operator hits progress reason
     effective negated output_port held_ms ocr_length first_frame_id change_ratio changed mode
-    scene_id branch_id revision priority retry_count
+    scene_id branch_id revision priority retry_count trigger_id phase observed_ms next_allowed_ms streak
     call_id parent_session_id child_session_id workflow_id workflow_revision workflow_name node_path
     started_ms remaining_ms attempt stubbed child_state verified key value previous advanced checkpoint_id progress_seq
 """.split())

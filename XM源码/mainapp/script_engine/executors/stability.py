@@ -1,5 +1,5 @@
 """Native polling and optional post-action wait. A missing baseline prevents the action."""
-from time import perf_counter
+from ..supervision import local_time as perf_counter, wait_boundary
 
 from .. import telemetry
 from ..cancellation import CancelledError
@@ -66,6 +66,8 @@ def live(services, request, params, emit, action):
         paused = False
         while True:
             token.throw_if_cancelled()
+            if wait_boundary(token):
+                state.reset()
             elapsed = (perf_counter()-start)*1000
             if elapsed >= state.timeout:
                 return state.report(state.expire(), elapsed)
@@ -81,6 +83,9 @@ def live(services, request, params, emit, action):
                     token.wait(.03)
                     continue
             value = sample(services, request, params, start)
+            if wait_boundary(token):
+                state.reset()
+                continue
             reason = state.tick(value)
             token.throw_if_cancelled()
             elapsed = (perf_counter()-start)*1000

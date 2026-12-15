@@ -10,7 +10,7 @@ from xm_mcp import debug_tools, knowledge, workflow
 from xm_mcp.debug_tools import xm_debug_workflow, xm_diagnose_workflow, xm_repair_workflow
 from xm_mcp.editing import Patch
 from xm_mcp.repair import Expectation
-from xm_mcp.simulation import Observation, xm_simulate_workflow
+from xm_mcp.simulation import Observation,TriggerEvent,xm_simulate_workflow
 from xm_mcp.test_editing import delay_graph
 from mainapp.script_engine import CancellationToken, CancelledError, EngineEvent
 from mainapp.xm_control import documents
@@ -186,12 +186,21 @@ class DebugTests(unittest.TestCase):
                         else:
                             values = [Observation(text=t) for t in (v if isinstance(v, list) else [v])]
                         samples[key] = values
-                    result = xm_simulate_workflow("模拟", workflow.Graph.model_validate(graph), samples)
+                    trial = deepcopy(graph)
+                    events = [TriggerEvent.model_validate(e) for e in case.get("trigger_events",[])]
+                    if events:
+                        trial["settings"]["triggers"][0]["enabled"] = True
+                    result = xm_simulate_workflow("模拟",workflow.Graph.model_validate(trial),samples,trigger_events=events)
                     self.assertTrue(result["passed"], result)
                     report = result["report"]
+                    for field in ("progress","outputs","trigger_count"):
+                        if field in case:
+                            self.assertEqual(report[field],case[field])
                     self.assertEqual(report["action_count"], len(case["expected_actions"]))
                     self.assertFalse(report["external_actions_executed"])
                     if "fallback" in case:
                         self.assertEqual(report["nodes"]["4"]["last"]["used_fallback"], case["fallback"])
                     count += 1
-        self.assertEqual(count, 31)
+        totals = json.loads((cases.parent/"reports/scenarios.json").read_text("utf-8"))
+        self.assertEqual(count,totals["simulations"])
+        self.assertGreaterEqual(count,33)

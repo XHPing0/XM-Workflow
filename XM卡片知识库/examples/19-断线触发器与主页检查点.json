@@ -1,0 +1,263 @@
+{
+  "title": "断线触发器与主页检查点",
+  "description": "启用示例触发器后，连续两帧确认断线，调用只含延迟的示例处理器。新帧确认回到主页，从签到之后继续。真实使用前请替换场景和处理流程。",
+  "graph": {
+    "nodes": [
+      {
+        "id": 1,
+        "type": "启停",
+        "card_id": "C001",
+        "workflow": "断线触发器与主页检查点",
+        "params": {
+          "启停控制": "直接启动"
+        },
+        "x": 0,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 2,
+        "type": "进度",
+        "card_id": "C002",
+        "workflow": "断线触发器与主页检查点",
+        "params": {
+          "key": "签到",
+          "checkpoint_id": "home"
+        },
+        "x": 380,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 3,
+        "type": "延迟",
+        "card_id": "C003",
+        "workflow": "断线触发器与主页检查点",
+        "params": {
+          "延迟模式": "固定延迟",
+          "时长": 30
+        },
+        "x": 760,
+        "y": 0,
+        "annotation": ""
+      },
+      {
+        "id": 4,
+        "type": "进度",
+        "card_id": "C004",
+        "workflow": "断线触发器与主页检查点",
+        "params": {
+          "key": "邮件"
+        },
+        "x": 1140,
+        "y": 0,
+        "annotation": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": 1,
+          "port": "启动"
+        },
+        "to": {
+          "node": 2,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 2,
+          "port": "出口"
+        },
+        "to": {
+          "node": 3,
+          "port": "入口"
+        },
+        "params": {}
+      },
+      {
+        "from": {
+          "node": 3,
+          "port": "出口"
+        },
+        "to": {
+          "node": 4,
+          "port": "入口"
+        },
+        "params": {}
+      }
+    ],
+    "groups": [],
+    "settings": {
+      "modules": [
+        {
+          "name": "重连示例",
+          "graph": {
+            "nodes": [
+              {
+                "id": 1,
+                "type": "启停",
+                "card_id": "C001",
+                "workflow": "重连示例",
+                "params": {
+                  "启停控制": "直接启动"
+                },
+                "x": 0,
+                "y": 0,
+                "annotation": ""
+              },
+              {
+                "id": 2,
+                "type": "延迟",
+                "card_id": "C002",
+                "workflow": "重连示例",
+                "params": {
+                  "延迟模式": "固定延迟",
+                  "时长": 30
+                },
+                "x": 380,
+                "y": 0,
+                "annotation": ""
+              }
+            ],
+            "edges": [
+              {
+                "from": {
+                  "node": 1,
+                  "port": "启动"
+                },
+                "to": {
+                  "node": 2,
+                  "port": "入口"
+                },
+                "params": {}
+              }
+            ],
+            "groups": [],
+            "settings": {
+              "workflow_id": "reconnect"
+            }
+          }
+        }
+      ],
+      "scenes": [
+        {
+          "scene_id": "network",
+          "name": "断线",
+          "revision": 1,
+          "assets": [],
+          "target_profile": {},
+          "recognizers": [
+            {
+              "type": "颜色",
+              "params": {
+                "坐标": "125,100",
+                "颜色": "#E99836"
+              }
+            }
+          ]
+        },
+        {
+          "scene_id": "home",
+          "name": "主页",
+          "revision": 1,
+          "assets": [],
+          "target_profile": {},
+          "recognizers": [
+            {
+              "type": "颜色",
+              "params": {
+                "坐标": "125,100",
+                "颜色": "#12AB34"
+              }
+            }
+          ]
+        }
+      ],
+      "triggers": [
+        {
+          "trigger_id": "net",
+          "name": "断线恢复",
+          "enabled": false,
+          "scene_id": "network",
+          "mode": "handle",
+          "priority": 100,
+          "interval_ms": 250,
+          "confirm_frames": 2,
+          "repeat": "once",
+          "max_runs": 1,
+          "handler": {
+            "workflow_id": "reconnect"
+          },
+          "resume": "checkpoint",
+          "resume_scene_id": "home",
+          "checkpoint_id": "home"
+        }
+      ]
+    }
+  },
+  "resources": [],
+  "sources": [
+    "XM源码/mainapp/script_engine/trigger_rules.py:1",
+    "XM源码/mainapp/script_engine/supervision.py:1"
+  ],
+  "status": "已验证",
+  "validation": {
+    "compiled": true,
+    "warnings": [],
+    "scope": "验证限于原编译器和模拟会话。识别输入为合成数据，键鼠只记录请求，未采集屏幕、校验实物资源或向目标程序发送输入。",
+    "cases": [
+      {
+        "case": "默认关闭",
+        "inputs": {},
+        "expected_actions": [],
+        "progress": {
+          "签到": 1,
+          "邮件": 1
+        },
+        "status": "已验证",
+        "actual_actions": []
+      },
+      {
+        "case": "模拟中启用",
+        "inputs": {},
+        "expected_actions": [],
+        "progress": {
+          "签到": 1,
+          "邮件": 1
+        },
+        "trigger_count": 1,
+        "trigger_events": [
+          {
+            "before_node": "3",
+            "frame_id": 11,
+            "t_ms": 200,
+            "scenes": {
+              "network": true
+            }
+          },
+          {
+            "before_node": "3",
+            "frame_id": 12,
+            "t_ms": 450,
+            "scenes": {
+              "network": true
+            },
+            "verify": {
+              "frame_id": 13,
+              "t_ms": 600,
+              "scenes": {
+                "network": false,
+                "home": true
+              }
+            }
+          }
+        ],
+        "status": "已验证",
+        "actual_actions": []
+      }
+    ]
+  }
+}

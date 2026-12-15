@@ -39,6 +39,8 @@ def links(graph):
     for node in graph.get("nodes",[]):
         if isinstance(node,dict) and node.get("type")=="调用":
             yield str(node["id"]),node.get("params",{})
+    from . import trigger_rules
+    yield from trigger_rules.links(graph.get("settings",{}))
 
 
 def walk(graph,root,*,prefix="",project=None,seen=(),directory=""):
@@ -125,7 +127,7 @@ def _load(item,project,chain):
     return plan
 
 
-def resolve(snapshot,nodes,edges,settings,project,chain):
+def resolve(snapshot,nodes,edges,settings,project,chain,directory=''):
     signature = spec.contract(settings)
     locals_ = {k:v["type"] for k,v in spec.schema(signature,"inputs").items()}
     checkpoints,children,outputs = {},{},{}
@@ -171,6 +173,41 @@ def resolve(snapshot,nodes,edges,settings,project,chain):
 
     if (signature.get("outputs") or signature.get("results")) and not returns:
         raise ValueError("入口声明了输出或业务结果，请在结束位置添加返回卡")
+    from . import trigger_rules
+    definitions = trigger_rules.validate(settings,checkpoints)
+    monitor_refs = {k:(deepcopy(v),str(directory or "")) for k,v in definitions.items()}
+    if monitor_refs:
+        from mainapp.xm_control.scene_probe import resources
+        for scene,where in monitor_refs.values():
+            resources(scene,Path(where))
+    # Only the root schedules listeners. Resolve all handler edges for cycle, asset and authorization checks.
+    ids = {chain[-1][0]}
+    for child in children.values():
+        ids.add(child.workflow_id)
+        ids.update(p.workflow_id for key,p in traverse(child) if not any(s.startswith("tg_") for s in key.split("/")))
+    for row in settings.get("triggers",[]):
+        missing = set(row.get("workflow_ids",()))-ids
+        if missing:
+            raise ValueError(f"触发器 {row['trigger_id']} 的作用范围不在当前调用树内 {sorted(missing)}")
+    for key,p in trigger_rules.links(settings):
+        try:
+            target_id = p["workflow_id"]
+            if any(target_id==v for v,_ in chain):
+                dest = next(n for v,n in chain if target_id==v)
+                raise ValueError("循环调用　"+" → ".join([n for _,n in chain]+[dest]))
+            item = project.resolve(target_id)
+            if p.get("revision",item.revision)!=item.revision:
+                raise ValueError(f"REVISION_CONFLICT「{item.name}」版本已变化")
+            handler = _load(item,project,chain)
+            target = spec.contract(handler.settings)
+            spec.resolve(p.get("inputs",{}),spec.schema(target,"inputs"),"inputs")
+            if p.get("result","") not in (target.get("results") or [""]):
+                raise ValueError("请指定处理器约定的成功业务结果")
+            if key in children:
+                raise ValueError("处理器编号重复")
+            children[key] = handler
+        except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+            raise ValueError(f"处理器 {key} {exc}") from exc
     incoming = defaultdict(list)
     if children or returns or any(n.params.get("bindings") for n in nodes.values()):
         for edge in edges:
@@ -200,6 +237,7 @@ def resolve(snapshot,nodes,edges,settings,project,chain):
             except ValueError as exc:
                 raise ValueError(f"节点 {key}（{kind}）{exc}") from exc
     return dict(children=MappingProxyType(children),checkpoints=MappingProxyType(checkpoints),
+                monitor_refs=MappingProxyType(monitor_refs),
                 depth=max((1+c.depth for c in children.values()),default=0),
                 writes=write_effect(snapshot) or any(c.writes for c in children.values()))
 

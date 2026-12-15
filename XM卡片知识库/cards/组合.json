@@ -82,8 +82,8 @@
   "sources": [
     "XM源码/mainapp/ui.py:623",
     "XM源码/mainapp/script_engine/models.py:94",
-    "XM源码/mainapp/script_engine/executors/default.py:264",
-    "XM源码/mainapp/script_engine/executors/default.py:152",
+    "XM源码/mainapp/script_engine/executors/default.py:258",
+    "XM源码/mainapp/script_engine/executors/default.py:153",
     "XM源码/mainapp/script_engine/compiler.py:408"
   ],
   "status": "已验证",
@@ -152,7 +152,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:463",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:460",
             "fallback": []
           }
         ]
@@ -180,7 +180,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:462",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:459",
             "fallback": []
           }
         ]
@@ -457,7 +457,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ]
       },
       "engineDefault": false,

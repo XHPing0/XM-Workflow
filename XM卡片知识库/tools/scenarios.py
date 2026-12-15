@@ -192,6 +192,25 @@ def catalog():
         [('进度',dict(key='次数',amount=1,checkpoint_id='首次完成')),
          ('进度',dict(key='次数',amount=1,require_scene='结算'))],[edge(2,'出口',3)],
         [case('无结算不增加',{},[],progress={'次数':1})],['call_state.py:1'])
+    module = graph('重连示例',[delay],[])
+    module['settings']['workflow_id'] = 'reconnect'
+    frames = [dict(before_node='3',frame_id=11,t_ms=200,scenes={'network':True}),
+              dict(before_node='3',frame_id=12,t_ms=450,scenes={'network':True},
+                   verify=dict(frame_id=13,t_ms=600,scenes={'network':False,'home':True}))]
+    add('断线触发器与主页检查点','启用示例触发器后，连续两帧确认断线，调用只含延迟的示例处理器。新帧确认回到主页，从签到之后继续。真实使用前请替换场景和处理流程。',
+        [('进度',dict(key='签到',checkpoint_id='home')),delay,('进度',dict(key='邮件'))],
+        [edge(2,'出口',3),edge(3,'出口',4)],
+        [case('默认关闭',{},[],progress={'签到':1,'邮件':1}),
+         case('模拟中启用',{},[],progress={'签到':1,'邮件':1},trigger_count=1,trigger_events=frames)],
+        ['trigger_rules.py:1','supervision.py:1'])
+    examples[-1][0]['graph']['settings'] = dict(modules=[dict(name='重连示例',graph=module)],
+        scenes=[dict(scene_id=k,name=label,revision=1,assets=[],target_profile={},
+                     recognizers=[dict(type='颜色',params=dict(坐标='125,100',颜色=color))])
+                for k,label,color in [('network','断线','#E99836'),('home','主页','#12AB34')]],
+        triggers=[dict(trigger_id='net',name='断线恢复',enabled=False,scene_id='network',mode='handle',
+                       priority=100,interval_ms=250,confirm_frames=2,repeat='once',max_runs=1,
+                       handler=dict(workflow_id='reconnect'),resume='checkpoint',
+                       resume_scene_id='home',checkpoint_id='home')])
     return examples
 
 
@@ -202,6 +221,10 @@ def require(value, context):
 
 class SimulatedServices:
     """Only pure parsers are shared with the real recognition module."""
+    simulation_only = True
+    def events_at(self,path):
+        return self.events.pop(path,[])
+
     def __init__(self, inputs):
         self.inputs = inputs
         self.calls = Counter()
@@ -293,6 +316,15 @@ def simulate(plan, spec, scratch):
     from mainapp.script_engine.session import ScriptSession
 
     service = SimulatedServices(spec['inputs'])
+    service.events = {}
+    if spec.get('trigger_events'):
+        from copy import deepcopy
+        from mainapp.script_engine.compiler import compile_workflow
+        edited = deepcopy(dict(plan.snapshot))
+        edited['settings']['triggers'][0]['enabled'] = True
+        plan = compile_workflow(edited,plan.script_name,'')
+        for row in spec['trigger_events']:
+            service.events.setdefault(row['before_node'],[]).append(row)
     events, emitter = [], EventEmitter()
     emitter.subscribe(events.append)
     env = RuntimeEnvironment(plan.script_name, scratch, random=random.Random(158))
@@ -304,7 +336,7 @@ def simulate(plan, spec, scratch):
     details = [e.details for e in events if e.kind == 'node_finished']
     ctx = (plan.script_name, spec, service.actions, details)
     require(session.state == 'COMPLETED', (ctx, events[-6:]))
-    for field in ('outputs','progress'):
+    for field in ('outputs','progress','trigger_count'):
         if field in spec:
             require(session.group.summary().get(field)==spec[field],ctx)
     require(service.actions == spec['expected_actions'], ctx)

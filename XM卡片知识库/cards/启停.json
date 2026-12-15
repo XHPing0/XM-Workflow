@@ -77,11 +77,11 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:104",
+            "source": "XM源码/mainapp/script_engine/manager.py:106",
             "fallback": "直接启动"
           },
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:137",
+            "source": "XM源码/mainapp/script_engine/manager.py:148",
             "fallback": "直接启动"
           }
         ]
@@ -110,7 +110,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:145",
+            "source": "XM源码/mainapp/script_engine/manager.py:156",
             "fallback": "点击"
           }
         ]
@@ -197,11 +197,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:391"
+            "source": "XM源码/mainapp/script_engine/manager.py:403"
           }
         ]
       },
@@ -332,7 +332,8 @@
     "examples/15-网络提示优先.json",
     "examples/16-同步调用背包模块.json",
     "examples/17-返回任务结果.json",
-    "examples/18-检查点与计数.json"
+    "examples/18-检查点与计数.json",
+    "examples/19-断线触发器与主页检查点.json"
   ],
   "limitations": [
     "仅保存热键类别，未注册或监听实际热键。"

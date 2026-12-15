@@ -25,6 +25,7 @@ def child_session(session,plan,services,token,inputs,key,call_id,deadline):
     service = getattr(services,"original",services)
     child = ScriptSession(plan,DefaultNodeExecutor(service),env,session.emitter,
                            parent=session,parent_token=token,inputs=inputs,call_id=call_id,call_node=key,deadline=deadline)
+    child.handler_role = getattr(token,"handler_role","") or session.handler_role
     child.before_node = session.before_node
     return child
 

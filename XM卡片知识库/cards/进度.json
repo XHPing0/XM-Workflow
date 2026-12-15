@@ -172,7 +172,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ]
       },
       "engineDefault": false,
@@ -233,7 +233,8 @@
   "modeChanges": [],
   "scenarios": [
     "examples/16-同步调用背包模块.json",
-    "examples/18-检查点与计数.json"
+    "examples/18-检查点与计数.json",
+    "examples/19-断线触发器与主页检查点.json"
   ],
   "limitations": [
     "检查计数模式和检查点写回，不执行外部动作。"

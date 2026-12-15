@@ -14858,7 +14858,9 @@ class MainWindow(QMainWindow):
             for _,child in traverse(prepared):
                 if child.script_name in self.script_dirty and self._script_needs_save(child.script_name):
                     raise ValueError(f"子工作流 {child.script_name} 尚未保存，请先核对并保存修改。")
-            run_values = ask_inputs(self,prepared)
+            from mainapp.xm_control.trigger_panel import confirm_monitor
+            monitor_target = confirm_monitor(self,prepared)
+            run_values = ask_inputs(self,prepared) if monitor_target is not None else None
             if run_values is None:
                 self._engine_lock_canvas(False)
                 return
@@ -14908,7 +14910,7 @@ class MainWindow(QMainWindow):
             QApplication.processEvents()
         try:
             session = manager.run_script(snapshot,active_str,script_dir,_preload_progress,
-                                         inputs=run_values,prepared=prepared)
+                                         inputs=run_values,prepared=prepared,target=monitor_target)
             preload_dialog.close()
             if session is None:
 

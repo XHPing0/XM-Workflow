@@ -174,9 +174,10 @@ def xm_optimize_node(name: str, revision: str, node_id: int, target_id: str, sam
 
 
 def xm_run_observed(name: str, revision: str, target_id: str, rect: list[int] | None = None,
-                    timeout_ms: int = 10000, settle_ms: int = 250, tolerance: int = 12) -> CallToolResult:
+                    timeout_ms: int = 10000,settle_ms: int = 250,tolerance: int = 12,
+                    enabled_triggers: list[str] | None = None) -> CallToolResult:
     """仅在明确要求实机观察运行时使用。对指定窗口截图，按原有绑定真实运行一次已保存的直接启动流程，
-    再截图并对比。不会把工作流动作重定向到观察窗口。核对工作流、版本、所有外部影响与目标后调用。
+    再截图并对比。启用触发器时需明确传入 enabled_triggers 并共用该目标。普通流程按原有绑定执行。
     超时 100 至 30000 毫秒，结束后等待 0 至 5000 毫秒。不自动重试，失败时先查询会话状态。
     """
     if not (100 <= timeout_ms <= 30000 and 0 <= settle_ms <= 5000 and 0 <= tolerance <= 255):
@@ -189,7 +190,7 @@ def xm_run_observed(name: str, revision: str, target_id: str, rect: list[int] | 
     pictures = [before.pop("png")]
     result = {"name": name, "revision": revision, "before": before, "executed": None, "compared": False}
     try:
-        report = debug_tools._live(doc, timeout_ms, result, observe_target=target_id)
+        report = debug_tools._live(doc,timeout_ms,result,observe_target=target_id,enabled_triggers=enabled_triggers)
         result["report"] = report
         time.sleep(settle_ms / 1000)
         after = _job("capture", target_id, rect=rect)

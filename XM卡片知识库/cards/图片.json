@@ -50,7 +50,7 @@
     "XM源码/mainapp/script_engine/services/recognition.py:170",
     "XM源码/mainapp/script_engine/services/recognition.py:1089",
     "XM源码/mainapp/zujian/image_recognition.py:4095",
-    "XM源码/mainapp/script_engine/executors/default.py:189"
+    "XM源码/mainapp/script_engine/executors/default.py:190"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -366,7 +366,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:200",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:201",
             "fallback": false
           }
         ]
@@ -392,7 +392,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:213",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:214",
             "fallback": "前台模式"
           }
         ]
@@ -422,7 +422,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/executors/default.py:216",
+            "source": "XM源码/mainapp/script_engine/executors/default.py:217",
             "fallback": "普通键鼠"
           }
         ]
@@ -455,7 +455,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3149",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3158",
             "fallback": []
           }
         ]
@@ -502,7 +502,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3158",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:3167",
             "fallback": ""
           }
         ]
@@ -880,7 +880,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM工作流编辑器/启动器/breakpoint_debug.py:366"
+          "XM工作流编辑器/启动器/breakpoint_debug.py:368"
         ]
       },
       "engineDefault": false,

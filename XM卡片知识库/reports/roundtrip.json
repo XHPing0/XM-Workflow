@@ -207,5 +207,18 @@
     "memory_clipboard": true,
     "recompiled": true,
     "notes": []
+  },
+  {
+    "file": "examples/19-断线触发器与主页检查点.json",
+    "title": "断线触发器与主页检查点",
+    "ok": true,
+    "nodes": 4,
+    "edges": 3,
+    "scene_reload": true,
+    "memory_clipboard": true,
+    "recompiled": true,
+    "notes": [
+      "整图保留触发器、场景和处理器。仅粘贴卡片不安装原图监听。"
+    ]
   }
 ]

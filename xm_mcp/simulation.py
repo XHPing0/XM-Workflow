@@ -45,10 +45,37 @@ class Observation(Input):
 Samples = dict[str, list[Observation]]
 
 
+class VerifiedFrame(Input):
+    frame_id: int = Field(ge=0)
+    stream_id: str | None = None
+    t_ms: int = Field(ge=0)
+    scenes: dict[str,bool | None]
+
+
+class TriggerEvent(VerifiedFrame):
+    before_node: str = Field(min_length=1,max_length=600,description="完整路径，如 2 或 2/3。")
+    visit: int = Field(default=1,ge=1)
+    paused: bool = False
+    age_ms: int = Field(default=0,ge=0)
+    verify: VerifiedFrame | None = None
+
+
 class SimulatedServices:
     """Every external service terminates here. No hardware, screen or OS fallback."""
 
-    def __init__(self, samples: Samples, stubs=None):
+    simulation_only = True
+
+    def __init__(self, samples: Samples, stubs=None, trigger_events=None):
+        self.triggers = {}
+        self.visits = Counter()
+        for obj in trigger_events or ():
+            item = obj.model_dump(exclude_none=True)
+            path = item.pop("before_node")
+            visit = item.pop("visit",1)
+            group = self.triggers.setdefault((path,visit),[])
+            if group and item["t_ms"]<group[-1]["t_ms"]:
+                raise ValueError("trigger_events 须按时间排序")
+            group.append(item)
         self.stubs = stubs or {}
         self.stub_indices = Counter()
         self.stubbed = []
@@ -63,6 +90,11 @@ class SimulatedServices:
         self.stability_results = deque(maxlen=200)
         self.scene_results = deque(maxlen=200)
         self.scene_now,self.scene_until = {},{}
+
+    def events_at(self,path):
+        with self.lock:
+            self.visits[path] += 1
+            return tuple(self.triggers.pop((path,self.visits[path]),()))
 
     def stub_call(self,path):
         if path not in self.stubs:
@@ -277,12 +309,14 @@ class CallStub(Input):
     result: str = ""
 
 
-def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, inputs=None, stubs=None) -> dict:
+def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, inputs=None, stubs=None,trigger_events=None) -> dict:
     if not 100 <= timeout_ms <= 30000:
         raise ValueError("模拟时限应在 100 到 30000 毫秒之间。")
     from .workflow import project_needed, library
     plan = compile_workflow(graph, name, str(library()/name) if project_needed(graph) else "")
-    service = SimulatedServices(samples,stubs)
+    if trigger_events and len(trigger_events)>5000:
+        raise ValueError("触发器模拟最多 5000 帧")
+    service = SimulatedServices(samples,stubs,trigger_events)
     emitter, trace, finished = EventEmitter(), Trace(), Event()
     emitter.subscribe(trace.observe)
 
@@ -302,6 +336,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, input
             raise TimeoutError("模拟未能在时限内退出，请检查循环与条件依赖。")
         report = trace.report(name, session.session_id)
     report.update(session.group.summary())
+    if session.control:
+        report.update(triggers=session.control.listing(),unused_events=sum(len(x) for x in service.triggers.values()))
     report.update(mode="simulate",timed_out=timed_out or session.group.timed_out,external_actions_executed=False,
                   stubbed_calls=service.stubbed,
                   observations=dict(service.calls), missing_samples=sorted(service.missing),
@@ -313,7 +349,8 @@ def simulate(name: str, graph: dict, samples: Samples, timeout_ms: int, *, input
 
 def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None,
                          timeout_ms: int = 5000,inputs: dict[str,Any] | None = None,
-                         call_stubs: dict[str,list[CallStub]] | None = None) -> dict[str, Any]:
+                         call_stubs: dict[str,list[CallStub]] | None = None,
+                         trigger_events: list[TriggerEvent] | None = None) -> dict[str, Any]:
     """在内存中用 XM 引擎试跑一张新图，不保存、不操作真实设备。延迟和循环用实际时间。
 
     samples 按节点编号设置，如 {"2":[{"text":"等待"},{"text":"就绪"}],"4#1":[{"matched":true}]}。
@@ -322,10 +359,11 @@ def xm_simulate_workflow(name: str, graph: Graph, samples: Samples | None = None
     稳定及后置等待按节点提供 frame_id、t_ms、change_ratio、target_visible，首帧为基线。查看 report.stability。
     多场景请给同帧结果，例如 {"2":[{"t_ms":0,"scenes":{"b_net":true,"b_reward":true}}]}。看 report.scenes。
     inputs 提供入口输入。子图样本按 2/3 等完整路径指定。call_stubs 如 {"2":[{"status":"completed","outputs":{"count":3}}]}。
+    trigger_events 在指定节点执行前按虚拟时间注入同帧场景，verify 提供处理完成后的新帧。场景键用 scene_id。
     图片、颜色、变化仍可传最终 matched，模拟结果不能证明实机识别成功。
     """
     data, warnings = prepare(name, graph)
-    report = simulate(name,data,samples or {},timeout_ms,inputs=inputs,stubs=call_stubs)
+    report = simulate(name,data,samples or {},timeout_ms,inputs=inputs,stubs=call_stubs,trigger_events=trigger_events)
     passed = (report["state"] == "COMPLETED" and not report["timed_out"] and not report["missing_samples"]
-              and not report["truncated"])
+              and not report["truncated"] and not report.get("unused_events"))
     return {"passed": passed, "warnings": warnings, "report": report, "whitebox": inspect_graph(data)}

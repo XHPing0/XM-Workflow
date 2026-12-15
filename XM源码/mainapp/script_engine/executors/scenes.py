@@ -1,5 +1,5 @@
 """Single-frame scene arbitration for the native engine and virtual test harness."""
-from time import perf_counter
+from ..supervision import local_time as perf_counter, wait_boundary
 
 from .. import telemetry
 from ..cancellation import CancelledError
@@ -45,6 +45,8 @@ def live(request,definitions,selector,scope,emit):
     try:
         while True:
             token.throw_if_cancelled()
+            if wait_boundary(token):
+                selector.reset()
             elapsed = (perf_counter()-start)*1000
             if elapsed>=selector.timeout:
                 return selector.finish("timeout",elapsed,"deadline")
@@ -55,6 +57,9 @@ def live(request,definitions,selector,scope,emit):
                 token.wait(.03)
                 continue
             frame,data = visualize(request,node.params,definitions,probe)
+            if wait_boundary(token):
+                selector.reset()
+                continue
             now = perf_counter()
             elapsed = (now-start)*1000
             if paused() and not stepping:

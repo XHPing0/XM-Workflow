@@ -98,21 +98,26 @@ def xm_run_status(name: str) -> dict[str, Any]:
 
 
 def xm_run_workflow(name: str, revision: str, wait_ms: int = 0, breakpoints: list[int | str] | None = None,
-                    run_timeout_ms: int = 0,inputs: dict[str,Any] | None = None) -> dict[str, Any]:
+                    run_timeout_ms: int = 0,inputs: dict[str,Any] | None = None,
+                    target_id: str = "",enabled_triggers: list[str] | None = None) -> dict[str, Any]:
     """仅在用户要求实际执行时启动已保存的指定版本。遵守热键模式和本机授权。
 
     wait_ms 仅观察（0 到 10000）。直接启动可设 breakpoints 节点列表和 run_timeout_ms 硬时限
     （0 不限，最长 600000）。inputs 按入口声明填写，子流程断点如 2/3。在 debug.entries 查看执行编号。
+    有启用的全局触发器时需先核对 xm_list_triggers，传实际授权的 target_id 和本版本启用的触发器 ID 列表 enabled_triggers。
     """
-    return start_run(name,revision,wait_ms,breakpoints,run_timeout_ms,inputs=inputs)
+    return start_run(name,revision,wait_ms,breakpoints,run_timeout_ms,observe_target=target_id,
+                     inputs=inputs,enabled_triggers=enabled_triggers)
 
 
-def start_run(name,revision,wait_ms=0,breakpoints=None,run_timeout_ms=0,observe_target="",inputs=None):
+def start_run(name,revision,wait_ms=0,breakpoints=None,run_timeout_ms=0,observe_target="",inputs=None,enabled_triggers=None):
     if not 0 <= wait_ms <= 10000:
         raise ValueError("wait_ms 应在 0 到 10000 之间。")
     doc = documents.read(workflow.library(), name, revision)
     warnings = check_existing(name, doc.graph)
     options = {}
+    if enabled_triggers is not None:
+        options["enabled_triggers"] = enabled_triggers
     if inputs is not None:
         options["inputs"] = inputs
     if observe_target:
