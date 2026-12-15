@@ -63,7 +63,11 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(set(schemas), TOOL_NAMES)
             # Validate documentation as data only. Never issue a request from an example.
             docs = ROOT / "docs"
+            table = (ROOT / "xm_mcp/README.md").read_text(encoding="utf-8")
+            listed = re.findall(r"^\| `(xm_[a-z0-9_]+)` \|", table, re.M)
+            self.assertCountEqual(listed, schemas.keys())
             saved = json.loads((docs / "mcp-inputs-v2.14.json").read_text(encoding="utf-8"))
+            saved.update(json.loads((docs / "mcp-inputs-v3.0.json").read_text(encoding="utf-8")))
             self.assertEqual(set(saved), TOOL_NAMES - BASE_240)
             for name, schema in saved.items():
                 with self.subTest(tool=name):
@@ -71,7 +75,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(set(schema["properties"]), set(schemas[name]["properties"]))
                     self.assertEqual(set(schema.get("required", ())), set(schemas[name].get("required", ())))
             covered = set()
-            for file in ("mcp-v2.md", "monitoring.md"):
+            for file in ("mcp-v2.md", "monitoring.md", "mcp-v3.md"):
                 contents = (docs / file).read_text(encoding="utf-8")
                 for block in re.findall(r"```jsonl\n(.*?)\n```", contents, flags=re.S):
                     for row in block.splitlines():
@@ -86,7 +90,9 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(covered, set(saved))
             catalog = await client.call_tool("xm_catalog", {})
             self.assertFalse(catalog.isError, catalog.content)
-            self.assertIn("启停", catalog.structuredContent["cards"])
+            self.assertIn("白盒优先", catalog.structuredContent["guide"][0])
+            center = await client.call_tool("xm_catalog", {"query":"运行中心"})
+            self.assertIn("workflow-format", {r["name"] for r in center.structuredContent["rules"]})
             self.assertIn("白盒优先", catalog.structuredContent["guide"][0])
 
     async def test_capability_form_has_no_implicit_yes(self):

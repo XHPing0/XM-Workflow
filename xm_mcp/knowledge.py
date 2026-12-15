@@ -74,15 +74,19 @@ def catalog(query: str = "") -> dict[str, Any]:
                 continue
         cards[kind] = {k: v for k, v in meta.items() if k not in ("file", "manual", "ports")}
     rules = [{"name": r["name"], "label": r["label"], "title": r["title"]}
-             for r in _rules(index) if matches(r["name"], r["label"], r["title"])]
+             for r in _rules(index) if matches(r["name"], r["label"], r["title"],
+                                              *(("运行中心", "监护", "触发器", "会话", "回放")
+                                                if r["name"] == "workflow-format" else ()))]
     if matches(*whitebox.RULE.values(), "原生", "黑盒", "灰盒", "反向推动", "外部能力", "能力缺口"):
         rules.append(whitebox.RULE.copy())
     scenarios = [{k: v for k, v in s.items() if k != "file"}
                  for s in _scenarios(index) if matches(s["id"], s["name"], s["intent"], s["summary"])]
     guide = [whitebox.GUIDE, *index["guide"],
              "全局触发器见工作流格式与示例 19。先查 xm_list_triggers，实机执行前核对目标和已启用规则。",
+             "运行中心用 xm_run_overview 先核对会话、版本、节点、进度与瓶颈，继续查询时固定 session_id。"
+             "只根据真实保留的事件和证据判断，不能用邻近帧替代识别输入。",
              "运行监护见工作流格式与示例 20。xm_watchdog_status 查询运行预算，xm_list_incidents 列出可供诊断的事故。",
-             "便携版 v2.3.0 可在用户授权后观察指定窗口。先核对 xm_editor_status 的 vision，然后按名称查询和绑定。",
+             "便携版可在用户授权后观察指定窗口。先核对 xm_editor_status 的 vision，然后按名称查询和绑定。"
              "以客户区物理像素为准，取样后用 xm_test_card 核对。示范需本机开始。观察、写入、真实执行分别确认。"]
     if terms and not (cards or rules or scenarios):
         guide.append("关键词未命中不代表缺少能力。先空查询、换用别名并核对组合，缺环境信息时向用户确认。")

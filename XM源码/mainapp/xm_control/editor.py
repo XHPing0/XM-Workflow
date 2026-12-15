@@ -49,6 +49,9 @@ class Controls(QObject):
         self.trace = Trace()
         from .incidents import Journal
         self.incidents = Journal(self.root)
+        from .run_overview import RunIndex
+        self.overview = RunIndex()
+        self.center = None
         self.performance = Performance()
         self.perf_panel = None
         self.runs = {}
@@ -72,6 +75,7 @@ class Controls(QObject):
         self.visual.setCheckable(True)
         self.vision = Vision(self)
         self.recordings = Recordings(self, menu)
+        self.manager.interactive_debug = True
         self.manager.subscribe(self.observe)
         self.release_target = menu.addAction("释放目标窗口并清空临时画面")
         self.release_target.triggered.connect(self._release)
@@ -83,10 +87,11 @@ class Controls(QObject):
         self.external.toggled.connect(self._refresh)
         self.button.setMenu(menu)
         window.status.addPermanentWidget(self.button)
-        self.perf_button = QToolButton(window.status)
-        self.perf_button.setText("运行性能")
-        self.perf_button.clicked.connect(self.show_performance)
-        window.status.addPermanentWidget(self.perf_button)
+        self.center_button = QToolButton(window.status)
+        self.center_button.setText("运行中心")
+        self.center_button.setToolTip("查看会话、调试卡片、排查耗时与异常、打开历史回放")
+        self.center_button.clicked.connect(self.show_center)
+        window.status.addPermanentWidget(self.center_button)
         from .call_panel import install
         install(self)
         self.indicator = QTimer(self)
@@ -94,9 +99,18 @@ class Controls(QObject):
         self.indicator.start(250)
         self._refresh()
 
-    def show_performance(self):
+    def show_center(self):
+        from .center import RunCenter
+        if self.center is None:
+            self.center = RunCenter(self)
+        self.center.show()
+        self.center.raise_()
+
+    def show_performance(self, session_id="", window_ms=None):
         if self.perf_panel is None:
             self.perf_panel = PerformancePanel(self.window, self.performance)
+        if session_id:
+            self.perf_panel.select_run(session_id, window_ms)
         self.perf_panel.show()
         self.perf_panel.raise_()
 
@@ -154,10 +168,11 @@ class Controls(QObject):
                 self.sessions[event.script_name] = event.session_id
         item = self.recordings.active
         rid = item.key if item and item.session.session_id == event.session_id and not item.stopped.is_set() else None
-        self.trace.observe(event, rid)
+        row = self.trace.observe(event, rid)
         self.performance.observe(event)
         self.recordings.observe(event)
         self.incidents.observe(event,item)
+        self.overview.observe(row, self.manager)
 
     def status(self):
         return {"connected": True, "protocol": channel.PROTOCOL, "pid": os.getpid(), "version": APP_VERSION,
@@ -297,13 +312,18 @@ class Controls(QObject):
         name, session_id = self.timed_run
         current = self.run_status(name)
         if current["session_id"] == session_id and current["active"]:
-            self.runs[session_id]["timed_out"] = self.manager.stop_script(name)
+            try:
+                self.runs[session_id]["timed_out"] = self.manager.stop_script(name, expected_session_id=session_id)
+            except ValueError:
+                return  # The old timer has no authority over a subsequent run.
 
     def debug_control(self,name,session_id,action,node_ids,invocation_id=None):
         current = self.run_status(name)
         if (not session_id or not current["active"] or not self.gate or current["session_id"] != session_id
                 or session_id != self.gate_session):
             raise ValueError("该会话没有可调试的 MCP 直接启动任务。")
+        if current.get("needs_user"):
+            raise ValueError("监护正在等待人工接管，请先核对现场并停止本次任务。")
         return {"name":name,"session_id":session_id,"debug":self.gate.control(action,node_ids,invocation_id)}
 
     def report(self, name, session_id=""):
@@ -318,7 +338,7 @@ class Controls(QObject):
         current = self.run_status(name)
         if session_id and current["session_id"] != session_id:
             raise ValueError("运行会话已变化，未停止其他会话。")
-        requested = self.manager.stop_script(name)
+        requested = self.manager.stop_script(name, expected_session_id=session_id or None)
         return {**self.run_status(name), "stop_requested": requested}
 
     def dispatch(self, method, **args):
@@ -328,6 +348,7 @@ class Controls(QObject):
                       "focus": self.canvas.focus, "image": self.canvas.image, "edit": self.canvas.edit,
                       "undo": self.canvas.undo, "save": self.canvas.save, "commit": self.canvas.commit,
                       "run": self.run, "stop": self.stop, "run_status": self.run_status,
+                      "run_overview": lambda **kw: self.overview.read(self, **kw),
                       "list_triggers": self.list_triggers,
                       "logs": self.trace.page, "report": self.report, "debug_control": self.debug_control,
                       "watchdog_status": self.watchdog_status, "list_incidents": self.list_incidents,
@@ -345,6 +366,8 @@ class Controls(QObject):
         return operations[method](**args)
 
     def close(self):
+        if self.center:
+            self.center.shutdown()
         if self.perf_panel:
             self.perf_panel.shutdown()
         self.recordings.close()
@@ -354,6 +377,7 @@ class Controls(QObject):
         self.deadline.stop()
         self.indicator.stop()
         self.manager.unsubscribe(self.observe)
+        self.manager.interactive_debug = False
         self.listener.close()
 
 

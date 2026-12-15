@@ -5,6 +5,19 @@ from . import live_tools
 from .results import response,failure
 
 
+def xm_run_overview(session_id: str = "", name: str = "", window_ms: int = 10000,
+                    limit: int = 24) -> CallToolResult:
+    """只读运行中心。默认查看最近的活动会话，否则查看最近一次运行。可同时指定名称和会话编号。
+    汇总当前卡片、断点、进度、慢卡、触发器、监护、录制与近期事件。统计窗口 0 表示本次运行，
+    limit 为 1 至 100 条事件。不会获取画面、触发操作或打开录制。首次查到编号后请按编号追踪。
+    """
+    try:
+        return response(live_tools.call("run_overview", session_id=session_id, name=name,
+                                        window_ms=window_ms, limit=limit))
+    except (OSError, ValueError, RuntimeError, TimeoutError) as exc:
+        return failure(exc)
+
+
 def xm_watchdog_status(session_id: str) -> CallToolResult:
     """查看本轮生效的监护规则、预算、有效时间、最后进度、计数、当前异常和等待状态。不会恢复或发送输入。"""
     try:

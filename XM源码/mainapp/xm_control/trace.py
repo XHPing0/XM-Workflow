@@ -71,6 +71,7 @@ class Trace:
         with self.lock:
             self.cursor += 1
             self.events.append({"cursor": self.cursor, **item})
+        return item
 
     def select(self, name, session_id="", after=0):
         with self.lock:

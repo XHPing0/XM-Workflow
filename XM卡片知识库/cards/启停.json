@@ -77,11 +77,11 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:108",
+            "source": "XM源码/mainapp/script_engine/manager.py:109",
             "fallback": "直接启动"
           },
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:150",
+            "source": "XM源码/mainapp/script_engine/manager.py:151",
             "fallback": "直接启动"
           }
         ]
@@ -110,7 +110,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:158",
+            "source": "XM源码/mainapp/script_engine/manager.py:159",
             "fallback": "点击"
           }
         ]
@@ -201,7 +201,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/manager.py:406"
+            "source": "XM源码/mainapp/script_engine/manager.py:414"
           }
         ]
       },

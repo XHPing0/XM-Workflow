@@ -4,7 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v2.14.0**　保存并退出旧编辑器，完整解压 [v2.14.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v2.14.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v2.14.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v2.14.0/XM-Workflow-MCP-v2.14.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v3.0.0**　保存并退出旧编辑器，完整解压 [v3.0.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.0.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.0.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.0.0/XM-Workflow-MCP-v3.0.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
@@ -18,16 +18,16 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 py -3.11 .\install_mcp.py
 ```
 
-脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。61 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
+脚本在仓库内创建独立的 `.xm-mcp-venv`，安装依赖并启动服务自检。62 个工具都通过后才会添加或更新当前用户的 Codex 配置项 `xm-workflow`。自检在临时目录启动离屏画布、模拟各类卡片并实际执行纯延迟。不会操作个人工作流、发送键鼠输入或执行工作流指定的程序。
 
 > [!TIP]
 > **也可以把这段话直接发给 AI 智能体**
 >
-> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 61 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
+> 请帮我安装 https://github.com/XHPing0/XM-Workflow 的本地 MCP 服务。检查 Windows x64、Python 3.11、Codex CLI 和仓库访问权限。已有完整源码就复用，否则用 gh 把 main 分支克隆到用户主目录下的 XM-Workflow。不要把源码放在便携编辑器目录内。在源码根目录执行 `py -3.11 .\install_mcp.py`，确认 62 个工具自检通过，再用 `codex mcp get xm-workflow` 核对路径。仅使用临时测试工作流，保留个人工作流。
 
 ### 验证与排查
 
-看到“61 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
+看到“62 个工具自检通过”后，新开 Codex 对话，发送「请调用 `xm_catalog` 列出 XM 的卡片类型，查询 `xm_rule` 的白盒规则」。应得到 18 类卡片和白盒规则。如果当前客户端尚未加载工具，请重启 Codex。
 
 | 遇到的情况 | 处理方法 |
 | --- | --- |
@@ -41,7 +41,11 @@ py -3.11 .\install_mcp.py
 
 ## 工作流工具使用示例
 
-[新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [联调和版本验收](../docs/v2-acceptance.md) · [工具列表](#能力和边界)
+[v3.0 运行中心与查询示例](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.0 联调验收](../docs/v3-acceptance.md) · [工具列表](#能力和边界)
+
+### 运行中心
+
+通过 `xm_run_overview` 从同一次运行读取状态、进度、断点、性能、触发器、异常与录制摘要。建议先空参查看 `sessions`，确定编号后在后续查询中明确传 `session_id`。历史摘要只供查阅。待人工接管时先核对异常，禁止擅自补发操作。
 
 ### 运行监护与触发器
 
@@ -153,7 +157,13 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_run_status` | 查询状态与会话标识 |
 | `xm_stop_workflow` | 停止指定会话或取消热键等待 |
 | `xm_run_logs` | 按工作流、会话、事件类型、节点或游标查询内存日志 |
+| `xm_performance_status` | 查看采样时间、帧率、复用次数与进程占用 |
+| `xm_performance_report` | 按卡片或组合成员查看计时分布、命中率和错误 |
+| `xm_node_benchmark` | 在已授权的目标样本上测量指定节点的识别耗时 |
+| `xm_list_scenes` | 查询已保存的场景、所属工作流和可引用的标识 |
+| `xm_test_scene` | 在同一张已授权的目标帧上验证场景或草稿 |
 | `xm_list_triggers` | 查询保存的全局触发器或指定运行会话的授权、次数和冷却状态 |
+| `xm_run_overview` | 只读查看运行中心，按会话核对卡片、断点、进度、性能、触发器与异常 |
 | `xm_watchdog_status` | 按根会话查询监护策略、有效时长、当前进度、超时预算和事故 ID |
 | `xm_list_incidents` | 按会话、录制、规则、日期或状态查询本地事故、证据及恢复结果 |
 | `xm_list_subworkflows` | 读取可调用的已保存工作流、输入输出、依赖、版本与不可用原因 |
@@ -174,6 +184,15 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 | `xm_tune_card` | 通过正负样本评估相似度、颜色容差或 OCR 范围 |
 | `xm_optimize_node` | 对已有识别卡调参、独立复验、预览差异或按版本备份写回 |
 | `xm_run_observed` | 真实执行一次并返回前后画面、差异图和会话报告 |
+| `xm_recording_start` | 经单独授权后在本次会话录制已绑定的窗口客户区 |
+| `xm_recording_stop` | 停止指定会话的录制，异步封存，工作流继续运行 |
+| `xm_list_recordings` | 按会话、状态和异常筛选本地记录摘要，查询条数和占用 |
+| `xm_get_timeline` | 按时间、轨道、节点路径和执行编号查询已封存的事件 |
+| `xm_get_recording_frame` | 授权后按事件、帧号或时间读取回放画面或识别证据 |
+| `xm_export_clip` | 取得单条导出授权后，在本地生成限定区间的只读片段 |
+| `xm_get_transcript` | 授权后读取已保存的讲解字幕与时间范围 |
+| `xm_get_action_context` | 授权后查看一次动作前后的画面引用、识别和交叠字幕 |
+| `xm_extract_key_frames` | 授权后列出识别、操作、重点标记和异常的关键事件索引 |
 | `xm_record_demo` | 请求录制示范、查询、结束或丢弃 |
 | `xm_demo_to_workflow` | 将示范转换为可编辑流程，预览或新建 |
 
@@ -181,7 +200,7 @@ XM 会自动刷新左侧工作流列表。选择新名称就能查看、编辑�
 
 自然语言由连接 MCP 的智能体理解。服务与智能体通过本地标准输入输出通信，不需要单独的模型密钥，也不开放网络端口。智能体仍按其自身的模型与数据设置处理对话和工具结果。
 
-新建工具接受 `name` 和 `graph`。每个节点有唯一正整数 `id`、内部 `type` 和 `params`。所有节点均省略 `x`、`y` 时自动排版。卡片与容器成员标识会重新生成。支持组合、顺序、识别分支、参数线、条件线和有限循环。循环次数指额外回跳次数。画布编组 `groups` 和全局 `settings` 当前留空。新建操作不会覆盖已有工作流。
+新建工具接受 `name` 和 `graph`。每个节点有唯一正整数 `id`、内部 `type` 和 `params`。所有节点均省略 `x`、`y` 时自动排版。卡片与容器成员标识会重新生成。支持组合、顺序、识别分支、参数线、条件线和有限循环。循环次数指额外回跳次数。新建时画布编组 `groups` 留空。`settings` 可按需声明场景、接口、子流程、触发器与监护，未配置时使用默认值。新建操作不会覆盖已有工作流。
 
 卡片字段和编译检查无法证明真实识别成功。在便携版 v2.3.0 或更高版本中授权观察后，可以从目标窗口获取绑定、客户区尺寸、坐标、颜色和图片模板。模型、音频及其他外部素材仍需按实际环境核对。编排和模拟不会采集桌面、复制素材或安装驱动。实机运行可以按工作流配置执行识别、输入和系统动作。绝对本地路径会尽可能检查文件是否存在。相对路径、网络位置、注册名等可能只给出提醒。示例占位素材会被拦截。
 

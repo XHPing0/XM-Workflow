@@ -55,8 +55,31 @@ class PerformancePanel(QDialog):
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self.refresh)
+        self.pinned = ""
+        self.run.activated.connect(lambda *_: setattr(self, "pinned", self.run.currentData() or ""))
         self.run.currentIndexChanged.connect(self.reset_view)
         self.range.currentIndexChanged.connect(self.reset_view)
+
+    def select_run(self, session_id, window_ms=None):
+        runs = self.service.available()
+        if session_id not in (row[0] for row in runs):
+            raise ValueError("本次运行没有统计数据，或已从统计中淘汰。")
+        self.pinned = session_id
+        self.pause.setChecked(False)
+        if window_ms is not None and self.range.findData(window_ms) >= 0:
+            self.range.blockSignals(True)
+            self.range.setCurrentIndex(self.range.findData(window_ms))
+            self.range.blockSignals(False)
+        self.populate(runs, session_id)
+        self.reset_view()
+
+    def populate(self, runs, sid):
+        self.run.blockSignals(True)
+        self.run.clear()
+        for key, name, _ in runs:
+            self.run.addItem(f"{name} · {key[:8]}", key)
+        self.run.setCurrentIndex(self.run.findData(sid) if sid else 0)
+        self.run.blockSignals(False)
 
     def toggle(self, enabled):
         self.service.enabled = enabled
@@ -93,15 +116,17 @@ class PerformancePanel(QDialog):
         if not runs:
             self.summary.setText("尚无运行数据。请先运行一个工作流。")
             return
-        selected = self.run.currentData()
         if [self.run.itemData(i) for i in range(self.run.count())] != [r[0] for r in runs]:
-            self.run.blockSignals(True)
-            follow = not selected or self.run.currentIndex() == 0
-            self.run.clear()
-            for sid, name, state in runs:
-                self.run.addItem(f"{name} · {sid[:8]}", sid)
-            self.run.setCurrentIndex(0 if follow else max(0, self.run.findData(selected)))
-            self.run.blockSignals(False)
+            previous = self.run.currentData()
+            self.populate(runs, self.pinned)
+            if previous != self.run.currentData():
+                self.table.setRowCount(0)
+                self.save.setEnabled(False)
+                self.payload = None
+                self.summary.setText("正在读取…")
+        if not self.run.currentData():
+            self.summary.setText("所选会话已淘汰，请选择其他会话。")
+            return
         key = (self.run.currentData(), self.range.currentData())
         if self.pending is not None:
             if not self.pending.done():

@@ -32,7 +32,12 @@
     "XM工作流编辑器/启动器/test_workflow_clipboard.py:100",
     "XM工作流编辑器/启动器/test_workflow_clipboard.py:132",
     "XM工作流编辑器/启动器/test_workflow_clipboard.py:146",
-    "XM工作流编辑器/启动器/test_workflow_clipboard.py:160"
+    "XM工作流编辑器/启动器/test_workflow_clipboard.py:160",
+    "XM源码/mainapp/xm_control/run_overview.py:70",
+    "XM源码/mainapp/xm_control/run_overview.py:113",
+    "XM源码/mainapp/xm_control/center.py:96",
+    "XM源码/mainapp/xm_control/center.py:503",
+    "xm_mcp/watchdog_tools.py:8"
   ],
   "status": "仅源码确认",
   "sections": [
@@ -71,6 +76,14 @@
         "repeated_action、repeated_node、scene_cycle、recognition_failed、window_invalid 按次数或往返轮数。recognition_failed 需指定必需节点。scene_stay、no_progress、capture_unavailable、node_timeout、call_timeout、workflow_timeout 和 performance 的阈值为毫秒。performance 另有 window、min_samples、consecutive。",
         "响应为 log、pause、stop 或 recover。监看窗口需 watch_window 和本次运行观察授权。恢复需 recovery.handler.workflow_id、scene_id、resume_scene_id、resume 和可选 checkpoint_id。attempts、max_runs、timeout_ms 与 cooldown_ms 限制尝试。仅在新帧验证后恢复。结果未确认或目标失效时保留事故，交由用户处理。",
         "通过 xm_watchdog_status 查询计数和预算，xm_list_incidents 查询事故，xm_diagnose_workflow 按 incident_id 只读诊断。xm_scenario(20) 返回默认关闭的示例，模拟副本可启用并传入 watchdog_events。"
+      ]
+    },
+    {
+      "title": "运行中心",
+      "items": [
+        "使用 xm_run_overview 查询会话列表、当前卡片、进度、统计、触发状态和异常摘要。先核对 name、session_id 和 revision，再按同一个运行编号查询。运行中心保留最近 12 个会话，重启后请查本地异常和录制。",
+        "执行中的 nodes 和停在断点前的 debug.entries 分开记录。调试并发卡片要核对 invocation_id。旧记录无权停止同名新任务，needs_user 时须人工接管。",
+        "节点路径 8/12 在根画布定位调用卡 8。版本不符时查看旧录制。仅有相邻画面不能确认识别命中，读取画面、字幕、详细上下文和导出仍需相应授权。"
       ]
     },
     {

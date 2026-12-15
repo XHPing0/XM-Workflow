@@ -242,7 +242,7 @@
     "XM源码/mainapp/script_engine/executors/scenes.py": "3a0e3086c41969673710f3523635c77b2183c0edda7c43b79dc10c152c919cee",
     "XM源码/mainapp/script_engine/executors/stability.py": "d7a30312cddc87b391e7c9872a3444aea0bf29e05a9f6eda707f7b08ab878cfa",
     "XM源码/mainapp/script_engine/hotkeys.py": "9359c3188b79db8e923534445d69ca8cd0216c249f4707924f5261cedffc9751",
-    "XM源码/mainapp/script_engine/manager.py": "10443d15c9bb668ff308688c9296a001d7fced78bbe4c74af3475eeecf4a0fdb",
+    "XM源码/mainapp/script_engine/manager.py": "6f1aec3ddae9de38d6a8038817639c22396c00aa32e048e490609cc3b1feaa77",
     "XM源码/mainapp/script_engine/models.py": "93cae39a014071d869476b1fc3ea862a7d3aec5546715059c736ae5d67490407",
     "XM源码/mainapp/script_engine/number_parameters.py": "2b5ab5b9d11ec7712869941e8d075a261b4e2aaff3a39002f74e718a888bde99",
     "XM源码/mainapp/script_engine/parameters.py": "8f463de51e571b3cfd257419cf03e431ceca5e7ac302bfc6bb164cf360f87000",
@@ -252,7 +252,7 @@
     "XM源码/mainapp/script_engine/services/recognition.py": "d904cae8355643da0317567ffbfc4f139bbe012f700cc0df8ccc7129b37a13c3",
     "XM源码/mainapp/script_engine/services/recording.py": "364cb1ed982a3096eb3a477af53957e31542aadfa2846b4140c8e225be948d6c",
     "XM源码/mainapp/script_engine/services/system.py": "5afd16f24b873f139891a25787605098ecf53cdb324012c7fedc6fad185b0b72",
-    "XM源码/mainapp/script_engine/session.py": "cc4f28399c93eaf825d0e1c67e3571e084c1da1d0581e89daa5c2d01b8cb24a5",
+    "XM源码/mainapp/script_engine/session.py": "5ff122f186eeb970f51e10f23c95a31ea856b15f568968dbcd5d3297946fb16c",
     "XM源码/mainapp/script_engine/stability.py": "fe3caeb96a0d9b097886cdb2301fe3ee145259463cffd57714584a9c6154013a",
     "XM源码/mainapp/script_engine/supervision.py": "a837b3db7abb755ace13f48f47bbe8b01fcde1f0bf3938e76a6659e73bedd614",
     "XM源码/mainapp/script_engine/time_parameters.py": "ba7e37ce9a4f01a770199620e600ff8790cfa01c3442b898ed075c596f416805",
@@ -261,6 +261,8 @@
     "XM源码/mainapp/script_engine/watchdog.py": "0c810a6f6863af185fda0e70b7e10b3f59dcebd42500dde8f0375a7243fab116",
     "XM源码/mainapp/script_engine/watchdog_rules.py": "351e0d969e93f68bcf23c54c3447b74a878f32a80c61e4cfd9911a2f48fce2c0",
     "XM源码/mainapp/ui.py": "aabde54edc89156d7613a17a535a83fc9561b11b79a103b23ac6cc42b211b1c2",
+    "XM源码/mainapp/xm_control/center.py": "c6c385a87b29f91f422f4f768a46036ecffba68cbd90f625bd565c77a60f017a",
+    "XM源码/mainapp/xm_control/run_overview.py": "2a91ff0e788f665487fa4f30dd0889dc6d4509122ac0d9237dd2b89b3d89cb6b",
     "XM源码/mainapp/zujian/breakpoint_debug.py": "9e802f24d411bc0a83f4e6ca13717b3595e34c31cae63c82014b6af718f282c8",
     "XM源码/mainapp/zujian/calls.py": "3a15f6a6e6c3e962e787af989dbcb989889f6788f3c556a55c0ba270a2c94ade",
     "XM源码/mainapp/zujian/change_recognition.py": "cdc6a83ebed52926c93a319daf3506534bbae2dfcf806903a02d502198449d56",
@@ -288,6 +290,7 @@
     "XM源码/mainapp/zujian/system_actions.py": "4f4fa7e37a5905312189c758e6a0bf7b0336495204f4cb0e806f91e8e5e3291f",
     "XM源码/mainapp/zujian/window_target_selector.py": "d3bdc7fa68165cf4cc63c1c45f722b00835ff29dab5483bd7c9edf95b7d6ac75",
     "XM源码/mainapp/zujian/window_target_store.py": "56061183405a264f89635a47decfa76105507ada0af3b496dba051a4ce489b2e",
-    "XM源码/mainapp/zujian/workflow_clipboard.py": "4f81e34a1c839a2a074cc70d5e056e0ccc5b9a20655b6286dc3321cd73ebee86"
+    "XM源码/mainapp/zujian/workflow_clipboard.py": "4f81e34a1c839a2a074cc70d5e056e0ccc5b9a20655b6286dc3321cd73ebee86",
+    "xm_mcp/watchdog_tools.py": "8d90be09d6d31518bcbd940b89ca7aaa2ad64859c8cf2e1d3ccb89dfeee4ded3"
   }
 }

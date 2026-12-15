@@ -1,0 +1,20 @@
+{
+  "elapsed_s": 60.015,
+  "fps": 10,
+  "resolution": [
+    430,
+    240
+  ],
+  "dpi": 120,
+  "methods": {
+    "PrintWindow": 600
+  },
+  "frames": 600,
+  "planned": 600,
+  "dropped": 0,
+  "loss_rate": 0,
+  "first_sample_ms": 34.712,
+  "first_ms": 15.693,
+  "p95_ms": 2.435,
+  "gaps": []
+}

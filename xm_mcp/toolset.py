@@ -1,6 +1,6 @@
 """Versioned public names. Verify the real stdio registration, not just its size."""
 
-VERSION = "2.14.0"
+VERSION = "3.0.0"
 
 BASE_240 = frozenset("""
 xm_ask_capability
@@ -56,4 +56,6 @@ SCENES_2110 = {"xm_list_scenes","xm_test_scene"}
 CALLS_2120 = {"xm_list_subworkflows"}
 TRIGGERS_2130 = {"xm_list_triggers"}
 WATCHDOG_2140 = {"xm_watchdog_status","xm_list_incidents"}
-TOOL_NAMES = WATCHDOG_2140 | TRIGGERS_2130 | CALLS_2120 | SCENES_2110 | BASE_240 | PERFORMANCE_260 | RECORDING_280 | TIMELINE_290 | NARRATION_2100
+INTEGRATION_300 = {"xm_run_overview"}
+TOOL_NAMES = (INTEGRATION_300 | WATCHDOG_2140 | TRIGGERS_2130 | CALLS_2120 | SCENES_2110 |
+              BASE_240 | PERFORMANCE_260 | RECORDING_280 | TIMELINE_290 | NARRATION_2100)

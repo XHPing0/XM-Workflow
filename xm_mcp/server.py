@@ -67,6 +67,7 @@ server = FastMCP(
         "先在样本上 xm_test_card 和 xm_tune_card，明确要求保存后才能写入素材或工作流。"
         "xm_run_observed 会真实执行一次，不得自动重试。示范由用户在本机开始。完成后释放目标。"
         "运行启用触发器的流程前用 xm_list_triggers 核对范围、动作、优先级和已授权窗口。"
+        "先用 xm_run_overview 核对运行编号和版本，后续按同一 session_id 查询或调试，旧记录仅供参考。"
         "运行监护只在根图生效。核对 settings.watchdog 和本轮权限。需要人工接管或上次动作结果待确认时，"
         "不要自动重试或绕过暂停。用 xm_watchdog_status、xm_list_incidents 和 xm_diagnose_workflow 查证，"
         "明确区分回放帧与识别证据。录制、图像读取和片段导出须分别遵守本机授权。"
@@ -83,7 +84,8 @@ for lookup in (library_tools.xm_list_workflows, library_tools.xm_read_workflow, 
     server.tool(annotations=read)(lookup)
 for change in (library_tools.xm_update_workflow, library_tools.xm_restore_workflow):
     server.tool(annotations=modify)(change)
-for query in (watchdog_tools.xm_watchdog_status,watchdog_tools.xm_list_incidents,trigger_tools.xm_list_triggers,
+for query in (watchdog_tools.xm_run_overview, watchdog_tools.xm_watchdog_status,
+              watchdog_tools.xm_list_incidents, trigger_tools.xm_list_triggers,
               subworkflows.xm_list_subworkflows,scene_tools.xm_list_scenes,scene_tools.xm_test_scene):
     server.tool(annotations=read)(background(query))
 server.tool(annotations=read)(recording_tools.xm_list_recordings)

@@ -437,17 +437,20 @@ class Incidents(QDialog):
         if not row or not self.play.isEnabled():
             return
         try:
-            self.controls.recordings.library.path(row["recording_id"])
-            self.controls.recordings.show()
-            history = self.controls.recordings.panel.history
-            history.play_recording(row["recording_id"]).seek_incident(row)
+            self.controls.recordings.open_event(row["session_id"], row)
         except (ValueError,OSError,RuntimeError) as exc:
             self.reload()
             self.info.setText("回放不可用　"+str(exc)[:140])
 
 
-def open_incidents(controls):
+def open_incidents(controls, session_id=None):
     if not hasattr(controls,"incident_panel"):
         controls.incident_panel = Incidents(controls)
-    controls.incident_panel.show()
-    controls.incident_panel.raise_()
+    panel = controls.incident_panel
+    if session_id is not None:
+        for field in (panel.kind, panel.state, panel.when):
+            field.setCurrentIndex(0)
+        panel.search.setText(session_id)
+        panel.reload()
+    panel.show()
+    panel.raise_()

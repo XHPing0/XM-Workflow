@@ -4,10 +4,12 @@ from copy import deepcopy
 import json
 from io import BytesIO
 from pathlib import Path
+import os
 import subprocess
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +18,7 @@ from xm_mcp.test_stdio import session,example
 from xm_mcp.toolset import VERSION,TOOL_NAMES
 
 BASELINE = "b472bfdf4126296b2ac4175a2b4aa947ba28d289"
+PRE_INTEGRATION = "ed6aa45a2ce40d01c87d462553b9513341abc1ed"
 
 
 def connect(tree,library):
@@ -51,16 +54,73 @@ def verify_fields(old,new):
     return count
 
 
-async def verify(folder):
-    snapshot = folder/"旧版源码"
-    library = folder/"临时工作流"
-    library.mkdir()
-    data = subprocess.check_output(["git","archive","--format=zip",BASELINE,"xm_mcp","XM源码","XM卡片知识库"],cwd=ROOT)
+def unpack(snapshot, revision):
+    data = subprocess.check_output(["git","archive","--format=zip",revision,"xm_mcp","XM源码","XM卡片知识库"],cwd=ROOT)
     with ZipFile(BytesIO(data)) as archive:
         for member in archive.infolist():
             if not (snapshot/member.filename).resolve().is_relative_to(snapshot):
                 raise ValueError("Unexpected archive path")
         archive.extractall(snapshot)
+
+
+async def check_live_versions(recent, runtime, expected):
+    """Old client runs a harmless delay. The new client observes the very same session."""
+    from xm_mcp.test_live import window
+
+    if not Path(runtime).is_file():
+        raise FileNotFoundError(runtime)
+    with patch.dict(os.environ, {"XM_TEST_RUNTIME": runtime, "XM_TEST_SOURCE":"0"}), window() as (folder, root):
+        async with connect(recent, root) as previous, connect(ROOT, root) as current:
+            for client in (previous, current):
+                status = await call(client, "xm_editor_status")
+                assert status["version"] == expected and not status["active"], status["version"]
+                assert not status["external_actions"] and not status["vision"]["enabled"]
+            request = example()
+            name = request["name"]
+            created = await call(previous, "xm_create_workflow", **request)
+            source = Path(created["file"])
+            assert source.resolve().is_relative_to(root)
+            original = source.read_bytes()
+            await call(previous, "xm_open_workflow", name=name)
+            result = await call(previous, "xm_run_workflow", name=name, revision=created["revision"],
+                                breakpoints=[2], wait_ms=1000)
+            sid = result["session_id"]
+            assert sid and result["debug"]["waiting"] == ["2"]
+            active = await call(current, "xm_run_status", name=name)
+            assert active["session_id"] == sid and active["active"]
+            if expected == VERSION:
+                view = await call(current, "xm_run_overview", session_id=sid)
+                assert view["revision"] == created["revision"] and view["debug"]["waiting"] == ["2"]
+            else:
+                denied = await current.call_tool("xm_run_overview", {"session_id":sid})
+                assert denied.isError and denied.structuredContent["code"] == "UNSUPPORTED_VERSION"
+                assert not denied.structuredContent["retryable"] and "便携版" in denied.structuredContent["next_action"]
+            # A query from a different client cannot release the breakpoint.
+            frozen = await call(previous, "xm_run_status", name=name)
+            assert frozen["debug"]["waiting"] == ["2"]
+            stopped = await call(previous, "xm_stop_workflow", name=name, session_id=sid)
+            assert stopped["stop_requested"]
+            for _ in range(80):
+                state = await call(current, "xm_run_status", name=name)
+                if not state["active"]:
+                    break
+                await asyncio.sleep(.025)
+            assert state["state"] == "STOPPED" and state["session_id"] == sid
+            assert source.read_bytes() == original and not (folder/"unexpected_input").exists()
+            print("editor", expected, "MCP v2.14 and v3.0 create/open/pause/read/stop OK",
+                  "overview" if expected == VERSION else "version mismatch reported", flush=True)
+
+
+async def verify(folder):
+    snapshot = folder/"旧版源码"
+    library = folder/"临时工作流"
+    library.mkdir()
+    unpack(snapshot, BASELINE)
+    recent = folder/"整合前"
+    unpack(recent, PRE_INTEGRATION)
+    async with connect(recent, library) as last:
+        pre_integration = await schemas(last)
+        assert len(pre_integration) == 61
     request = example()
     name = request["name"]
     async with connect(snapshot,library) as old:
@@ -128,7 +188,10 @@ for name,graph in json.load(sys.stdin).items():
         updated = await schemas(current)
         assert len(previous)==43 and set(updated)==TOOL_NAMES
         schemas_checked = verify_fields(previous,updated)
-        print("current",VERSION,len(updated),"schemas compared",schemas_checked,flush=True)
+        old_count = verify_fields(pre_integration, updated)
+        assert all(updated[name] == schema for name, schema in pre_integration.items())
+        print("current", VERSION, len(updated), "schemas compared", schemas_checked,
+              "v2.14 unchanged", len(pre_integration), "definitions", old_count, flush=True)
         loaded = await call(current,"xm_read_workflow",name=name)
         assert loaded["graph"]==before["graph"] and loaded["revision"]==before["revision"]
         assert (await call(current,"xm_debug_workflow",name=name,revision=loaded["revision"]))["passed"]
@@ -193,6 +256,9 @@ for name,graph in json.load(sys.stdin).items():
             assert old_bytes==src.read_bytes()
         assert all(path.read_bytes()==data for path,data in originals.items())
         print(len(variants)+1,"old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.")
+    for variable, expected in (("XM_TEST_RUNTIME", VERSION), ("XM_PREVIOUS_RUNTIME", "2.14.0")):
+        if os.environ.get(variable):
+            await check_live_versions(recent, os.environ[variable], expected)
 
 
 if __name__=="__main__":

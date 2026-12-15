@@ -347,22 +347,34 @@ class Player(QDialog):
         self.setEnabled(True)
         self.filter_events()
         if self.initial_incident is not None:
-            self.seek_incident(self.initial_incident)
+            self.seek_event(self.initial_incident)
         else:
             self.seek(self.first)
 
     def seek_incident(self,record):
+        self.seek_event(record)
+
+    def seek_event(self, record):
         if not self.info:
             self.initial_incident = record
             return
         self.initial_incident = None
+        self.pause()
+        if record.get("session_id") and self.info.get("session_id") != record["session_id"]:
+            self.details.setPlainText("会话编号与录制不符，已取消定位。")
+            return
         self.evidence.setChecked(False)
-        entry = self.alerts.get(record["incident_id"])
-        if entry and entry.get("seq")==record.get("event_seq"):
+        seq = record.get("event_seq", record.get("seq"))
+        if record.get("incident_id"):
+            entry = self.alerts.get(record["incident_id"])
+        else:
+            entry = next((row for row in self.rows if row.get("seq") == seq), None)
+        if entry and seq is not None and entry.get("seq") == seq:
             self.reveal(entry)
         else:
             self.seek(record["t_ms"])
-            self.details.setPlainText("原异常事件未保留，已定位到相邻时间。")
+            self.details_tabs.setCurrentIndex(0)
+            self.details.setPlainText("原事件未保留，已定位到相邻时间。附近画面不能证明当时的判断。")
 
     def by_node(self, index, column):
         node = self.filtered[index + self.offset].get("node_id")

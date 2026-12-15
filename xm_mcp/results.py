@@ -19,6 +19,8 @@ def failure(exc):
     code,tip = "INVALID_ARGUMENT","核对工具参数和工作流校验结果"
     if isinstance(exc,TimeoutError):
         code,tip = "TIMEOUT","检查编辑器和任务状态后再试"
+    elif "不支持的编辑器操作" in message:
+        code,tip = "UNSUPPORTED_VERSION","请保存工作，退出旧编辑器，启动与 MCP 同版本的便携版后重新连接"
     elif isinstance(exc,PermissionError) or any(x in message for x in ("允许观察","授权","暂停 MCP","权限")):
         code,tip = "PERMISSION_DENIED","请在编辑器核对本次授权"
     elif "REVISION_CONFLICT" in message or "版本已变化" in message:
@@ -27,10 +29,10 @@ def failure(exc):
         code,tip = "FRAME_UNAVAILABLE","检查绑定窗口并获取新的授权帧"
     elif "取消" in message:
         code,tip = "CANCELLED","操作已取消"
-    elif isinstance(exc,(FileNotFoundError,ConnectionError)) or "不存在" in message:
-        code,tip = "NOT_FOUND","检查编辑器连接、对象及工作流目录"
     elif "SESSION_MISMATCH" in message:
         code,tip = "SESSION_MISMATCH","请核对本次运行会话"
+    elif isinstance(exc,(FileNotFoundError,ConnectionError)) or "不存在" in message:
+        code,tip = "NOT_FOUND","检查编辑器连接、对象及工作流目录"
     return response(dict(code=code,message=message[:1000],retryable=code=="TIMEOUT",next_action=tip),error=True)
 
 

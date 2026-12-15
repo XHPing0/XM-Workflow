@@ -143,6 +143,9 @@ class RecordingPanel(QDialog):
         path.setWordWrap(True)
         path.setTextInteractionFlags(Qt.TextSelectableByMouse)
         top.addWidget(path)
+        self.usage = QLabel()
+        self.usage.setTextFormat(Qt.PlainText)
+        top.addWidget(self.usage)
         self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(["开始时间", "工作流", "模式", "状态", "帧 / 缺口", "标记", "MiB", "保护"])
         self.table.verticalHeader().hide()
@@ -163,8 +166,7 @@ class RecordingPanel(QDialog):
         button("下一页", lambda: self.page(1), self.manage)
         button("保护 / 取消保护", lambda: self.change(False), self.manage)
         button("删除所选", lambda: self.change(True), self.manage)
-        self.tabs.currentChanged.connect(lambda index: self.reload_history() if index == 1 else None)
-        self.reload()
+        self.tabs.currentChanged.connect(lambda index: self.reload_history() if index == 1 else self.reload())
         self.refresh()
 
     def directory(self, reset):
@@ -250,7 +252,8 @@ class RecordingPanel(QDialog):
             reason = data.get("reason", "")
             elapsed = max(0, int(((item.now() if busy else data["end_ms"])-item.start_ms)/1000))
             voice = "麦克风已开启　" if data["microphone"] else "讲解录制不可用　" if data.get("audio_error") else ""
-            self.status.setText(f"{STATES[data['status']]}　{voice}{elapsed//60:02d}:{elapsed%60:02d}　采样 {item.samples}　缺帧 {data['dropped_frames']}　"
+            first = ("等待首帧" if busy else "未收到画面") if data["first_frame_ms"] is None else f"首帧 {data['first_frame_ms']:.0f} ms"
+            self.status.setText(f"{STATES[data['status']]}　{voice}{elapsed//60:02d}:{elapsed%60:02d}　{first}　采样 {data['samples']}　缺帧 {data['dropped_frames']}　"
                                 f"标记 {data['incidents']}　{REASONS.get(reason, reason)}")
         else:
             self.status.setText("尚未录制　　历史仅保存在本机。通过 MCP 录制需要单独授权。")
@@ -261,6 +264,8 @@ class RecordingPanel(QDialog):
 
     def reload_history(self):
         data = self.service.library.catalog(cursor=self.offset, **self.history.filters())
+        self.usage.setText(f"筛选结果　{data['total']} 条　占用 {data['total_bytes']/1024**2:.2f} MiB"
+                           f"　其中已保护 {data['protected_count']} 条　删除前请核对所选记录")
         self.table.blockSignals(True)
         self.table.clearSelection()
         self.table.setCurrentCell(-1, -1)

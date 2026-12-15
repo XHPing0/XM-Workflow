@@ -1,0 +1,94 @@
+[
+  {
+    "version": "3.0.0",
+    "scale": 1,
+    "sizes": [
+      [
+        1010,
+        670,
+        1010,
+        670
+      ],
+      [
+        785,
+        550,
+        785,
+        550
+      ]
+    ],
+    "max_pump_gap_ms": 16,
+    "retained_samples": 8192,
+    "retained_events": 80,
+    "eviction": "no implicit switch",
+    "passed": true
+  },
+  {
+    "version": "3.0.0",
+    "scale": 1.25,
+    "sizes": [
+      [
+        1010,
+        670,
+        1263,
+        838
+      ],
+      [
+        785,
+        550,
+        981,
+        688
+      ]
+    ],
+    "max_pump_gap_ms": 16,
+    "retained_samples": 8192,
+    "retained_events": 80,
+    "eviction": "no implicit switch",
+    "passed": true
+  },
+  {
+    "version": "3.0.0",
+    "scale": 1.5,
+    "sizes": [
+      [
+        1010,
+        670,
+        1515,
+        1005
+      ],
+      [
+        785,
+        550,
+        1178,
+        825
+      ]
+    ],
+    "max_pump_gap_ms": 16,
+    "retained_samples": 8192,
+    "retained_events": 80,
+    "eviction": "no implicit switch",
+    "passed": true
+  },
+  {
+    "version": "3.0.0",
+    "scale": 2,
+    "sizes": [
+      [
+        1010,
+        670,
+        2020,
+        1340
+      ],
+      [
+        785,
+        550,
+        1570,
+        1100
+      ]
+    ],
+    "max_pump_gap_ms": 16,
+    "retained_samples": 8192,
+    "retained_events": 80,
+    "eviction": "no implicit switch",
+    "passed": true
+  }
+]

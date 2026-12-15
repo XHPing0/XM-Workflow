@@ -532,6 +532,10 @@ class ScriptSession:
                     self._maybe_arm_term_watcher(via_loop, spec)
                     if via_loop in self._loop_term_hit or \
                             not self._loop_continue(via_loop, spec):
+                        # The loop guard consumed this activation without executing the card.
+                        self._emit("node_finished", node=node, input_port=input_port,
+                                   details={"node_type": node.node_type, "skipped": True,
+                                            "matched": False, "reason": "loop_exit"})
                         self._dispatch_loop_exits(node, spec, via_loop, context, generation)
                         return
             _node_t0 = time.perf_counter()
@@ -1512,6 +1516,8 @@ class ScriptSession:
             details = {}
         else:
             details = dict(details)
+        if kind == "node_started" and node is not None:
+            details.setdefault("node_type", node.node_type)
         seq, t_ms = self.clock.stamp()
         if kind=="watchdog.incident":
             details.update(event_seq=seq,t_ms=t_ms)

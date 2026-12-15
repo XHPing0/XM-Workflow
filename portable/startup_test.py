@@ -140,6 +140,13 @@ def verify(app, window_class) -> str:
             _require(controls.status()["canvas"]["nodes"] == 2, "MCP 未能读取画布")
             _check_run(app, window)
             _require(controls.run_status(window.active_script)["state"] == "COMPLETED", "MCP 未读到运行结果")
+            controls.show_center()
+            center = controls.center
+            center.render(controls.overview.read(controls))
+            _require(center.data.get("state") == "COMPLETED" and center.table.rowCount() > 0,
+                     "运行中心未收到结束事件")
+            _require(not center.commands["stop"].isEnabled(), "已完成的运行仍可停止")
+            center.hide()
             controls.show_performance()
             panel = controls.perf_panel
             sid = controls.run_status(window.active_script)["session_id"]

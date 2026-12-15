@@ -129,6 +129,29 @@ class SharedTests(unittest.TestCase):
             image.fill(0xff000000)
             self.assertFalse(_nonblack(image.constBits()))
 
+    def test_off_monitor_hint_requires_live_window_and_allows_fallback(self):
+        from mainapp.xm_control import targets
+        user = targets.ct.windll.user32
+        item = dict(hwnd=101, pid=20, class_name="test", title="test")
+        geom = dict(client_rect=[-3000, -2000, 12, 10], dpi=96)
+        with patch.object(targets, "_same_window", return_value=geom), \
+                patch.object(user, "IsHungAppWindow", return_value=0), \
+                patch.object(user, "IsWindow", return_value=1) as valid, \
+                patch.object(user, "MonitorFromWindow", return_value=0) as monitor, \
+                patch.object(targets, "_wgc", return_value=self.image) as wgc, \
+                patch.object(targets, "_print_client", side_effect=[self.image, None]) as paint:
+            self.assertEqual(targets.grab(item, [12,10], 96)[1], "PrintWindow")
+            self.assertFalse(wgc.called)
+            self.assertEqual(targets.grab(item, [12,10], 96)[1], "WGC")
+            self.assertEqual(paint.call_count, 2)
+            self.assertEqual(targets.grab(item, [12,10], 96, preferred="WGC")[1], "WGC")
+            monitor.return_value = 42
+            self.assertEqual(targets.grab(item, [12,10], 96)[1], "WGC")
+            valid.return_value = 0
+            monitor.reset_mock()
+            self.assertFalse(targets._off_monitor(item["hwnd"]))
+            monitor.assert_not_called()
+
     def test_prefer_successful_backend_reprobe_on_failure_and_generation_change(self):
         from mainapp.script_engine.services import shared
         from mainapp.xm_control import targets

@@ -166,6 +166,8 @@ class Library:
             items.append({**row, "bytes": size})
         items.sort(key=lambda i: (i.get("created_at", 0), i["recording_id"]), reverse=True)
         return dict(recordings=items[cursor:cursor+limit],
+                    total_bytes=sum(r["bytes"] for r in items),
+                    protected_count=sum(1 for r in items if r.get("protected")),
                     next_cursor=cursor+limit if cursor+limit < len(items) else None, total=len(items))
 
     def sizes(self):

@@ -1,0 +1,28 @@
+{
+  "xm_run_overview": {
+    "properties": {
+      "limit": {
+        "default": 24,
+        "title": "Limit",
+        "type": "integer"
+      },
+      "name": {
+        "default": "",
+        "title": "Name",
+        "type": "string"
+      },
+      "session_id": {
+        "default": "",
+        "title": "Session Id",
+        "type": "string"
+      },
+      "window_ms": {
+        "default": 10000,
+        "title": "Window Ms",
+        "type": "integer"
+      }
+    },
+    "title": "xm_run_overviewArguments",
+    "type": "object"
+  }
+}

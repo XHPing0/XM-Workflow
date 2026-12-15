@@ -63,9 +63,11 @@ async def measure():
                 output = dict(elapsed_s=round(elapsed, 3), fps=10, resolution=target["window"]["client_rect"][2:],
                               dpi=target["window"]["dpi"], methods=dict(Counter(f["source"] for f in frames)),
                               frames=len(frames), planned=expected, dropped=missing, loss_rate=round(missing/expected, 6),
+                              first_sample_ms=rec["first_frame_ms"],
                               first_ms=frames[0]["age_ms"], p95_ms=ages[math.ceil(len(ages)*.95)-1],
                               gaps=[dict(t_ms=g["t_ms"], count=g["count"], reason=g["kind"]) for g in gaps])
                 print(json.dumps(output), flush=True)
+                assert rec["samples"] == len(frames) and rec["first_frame_ms"] is not None
                 assert missing/expected <= .01, output
 
 

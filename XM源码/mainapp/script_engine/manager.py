@@ -71,6 +71,7 @@ class EngineManager:
         self._monitor = hotkey_monitor or GlobalInputMonitor()
         self._workers = max(1, int(workers))
         self._editor_breakpoints = editor_breakpoints
+        self.interactive_debug = False
         self._scripts: dict[str, _xfe63] = {}
         self._closed = False
 
@@ -193,7 +194,7 @@ class EngineManager:
                         seen.add(child.workflow_id)
             preload(plan, progress_callback=progress_callback)
 
-    def stop_script(self, script_name: str) -> bool:
+    def stop_script(self, script_name: str, *, expected_session_id: Optional[str] = None) -> bool:
         name = str(script_name)
         session_to_stop: Optional[ScriptSession] = None
         session_was_running = False
@@ -204,6 +205,11 @@ class EngineManager:
             record = self._scripts.get(name)
             if record is None:
                 return False
+            # Check ownership under the same lock as disarming and choosing the stop target.
+            if expected_session_id is not None and (
+                    not expected_session_id or record.session is None
+                    or record.session.session_id != expected_session_id):
+                raise ValueError("SESSION_MISMATCH 运行会话已变化，未停止其他任务。")
             changed = False
             record_was_armed = bool(record.armed)
             if record.armed:
@@ -397,13 +403,15 @@ class EngineManager:
         emitter = EventEmitter()
         emitter.subscribe(self._on_session_event)
         session = ScriptSession(plan,executor,env,emitter,self._workers)
-        if self._editor_breakpoints and (plan.children or any(
-                plan.settings.get(k) for k in ("contract","triggers","watchdog"))):
+        uses_plan_gate = plan.children or any(
+            plan.settings.get(k) for k in ("contract", "triggers", "watchdog"))
+        if self._editor_breakpoints and (self.interactive_debug or uses_plan_gate):
             from mainapp.xm_control.stepping import StepGate
             from .dependencies import traverse
             points = [path+n.node_id for path,owner in
                       [("",plan),*((key+"/",p) for key,p in traverse(plan))]
-                      for n in owner.nodes.values() if n.node_type not in ("启停","中转") and n.params.get("调试断点")]
+                      for n in owner.nodes.values() if uses_plan_gate and n.node_type not in ("启停","中转")
+                      and n.params.get("调试断点")]
             session.before_node = StepGate(plan.snapshot,points,plan=plan).before_node
         return session
 

@@ -24,9 +24,13 @@ class HistoryActions:
         self.version.setPlaceholderText("版本摘要前缀")
         self.period = QComboBox()
         self.period.addItems(["全部时间","今天","最近 7 天","最近 30 天"])
+        self.session = QCheckBox()
+        self.session.hide()
+        self.session_id = ""
+        self.session.toggled.connect(self.search)
         self.incidents = QCheckBox("只看异常")
         row = QHBoxLayout()
-        for item in (self.query, self.version, self.period, self.incidents):
+        for item in (self.session, self.query, self.version, self.period, self.incidents):
             row.addWidget(item)
         layout.insertLayout(1, row)
         push(row, "筛选", self.search)
@@ -51,13 +55,28 @@ class HistoryActions:
         self.timer.timeout.connect(self.check_job)
         self.timer.setInterval(150)
 
+    def filter_session(self, session_id):
+        self.panel.offset = 0
+        self.session_id = session_id
+        self.session.blockSignals(True)
+        self.session.setText("会话 " + session_id[:8])
+        self.session.setToolTip(session_id)
+        self.session.setChecked(bool(session_id))
+        self.session.setVisible(bool(session_id))
+        self.session.blockSignals(False)
+        self.query.clear()
+        self.version.clear()
+        self.period.setCurrentIndex(0)
+        self.incidents.setChecked(False)
+
     def filters(self):
         days = (None, 0, 7, 30)[self.period.currentIndex()]
         since = None
         if days is not None:
             now = datetime.now()
             since = (datetime(now.year,now.month,now.day) if days == 0 else now - timedelta(days=days)).timestamp()
-        return dict(query=self.query.text().strip(), source_revision=self.version.text().strip(),
+        return dict(session_id=self.session_id if self.session.isChecked() else None,
+                    query=self.query.text().strip(), source_revision=self.version.text().strip(),
                     created_from=since, has_incident=True if self.incidents.isChecked() else None)
 
     def search(self):

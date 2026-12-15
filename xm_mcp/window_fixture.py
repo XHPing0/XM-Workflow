@@ -33,6 +33,10 @@ class Window(MainWindow):
 
 def main(folder):
     app = QApplication([])
+    if os.environ.get("XM_TEST_UI_EVIDENCE") == "1":
+        from PySide6.QtGui import QFont, QFontDatabase
+        font = QFontDatabase.addApplicationFont("C:/Windows/Fonts/msyh.ttc")
+        app.setFont(QFont(QFontDatabase.applicationFontFamilies(font)[0], 10))
     app.setApplicationName("XM 临时测试")
     storage = folder / "isolated"
     storage.mkdir(exist_ok=True)
@@ -91,6 +95,159 @@ def main(folder):
             assert other.read()["target"]=="整理按钮"
             assert bridge.window.scene.serialize()==graph
             dialog.deleteLater()
+
+        def center():
+            bridge.center_button.click()
+            panel = bridge.center
+            assert panel.isVisible()
+            if panel.pending:
+                panel.pending.result(timeout=2)
+            panel.refresh()
+            return panel
+
+        def evidence(panel, name):
+            if os.environ.get("XM_TEST_UI_EVIDENCE") == "1":
+                path = BASE/"dist"/("center-"+name+".png")
+                assert panel.grab().save(str(path))
+
+        def center_fault():
+            panel = center()
+            panel.render(bridge.overview.read(bridge))
+            assert panel.data["active"] and panel.data["needs_user"]
+            assert not panel.commands["resume"].isEnabled() and panel.commands["stop"].isEnabled()
+            assert panel.values[0][0].text() == "待人工接管"
+            panel.tabs.setCurrentIndex(2)
+            assert panel.table.rowCount() >= 3
+            evidence(panel, "watch")
+            panel.tabs.setCurrentIndex(3)
+            panel.table.selectRow(0)
+            assert panel.row()["rule_id"] == "repeated_action"
+            assert not panel.play.isEnabled() and panel.locate.isEnabled()
+            assert "封存" in panel.play.toolTip()
+            assert not panel.isModal()
+            evidence(panel, "manual")
+
+        def center_history():
+            from unittest.mock import patch
+            from mainapp.xm_control.targets import Targets
+            panel = center()
+            panel.render(bridge.overview.read(bridge, window_ms=0, limit=100))
+            assert panel.data["state"] == "COMPLETED" and not panel.commands["stop"].isEnabled()
+            panel.tabs.setCurrentIndex(1)
+            assert panel.table.rowCount() >= 3
+            panel.table.selectRow(0)
+            panel.perf.click()
+            assert bridge.perf_panel.run.currentData() == panel.data["session_id"]
+            assert bridge.perf_panel.range.currentData() == panel.period.currentData()
+            bridge.perf_panel.hide()
+            evidence(panel, "performance")
+            panel.tabs.setCurrentIndex(0)
+            index = next(i for i, (_, row, _) in enumerate(panel.rows)
+                         if row.get("recording_id") and row["kind"] == "node_finished" and "/" in str(row["node_id"]))
+            panel.table.selectRow(index)
+            panel.locate.click()
+            assert bridge.canvas.selection() == [int(panel.row()["node_id"].partition("/")[0])], panel.note.text()
+            evidence(panel, "events")
+            panel.resize(785, 550)
+            evidence(panel, "compact")
+            panel.resize(1010, 670)
+            with patch.object(Targets,"list_windows",side_effect=AssertionError("历史不应枚举窗口")):
+                panel.history.click()
+                history = bridge.recordings.panel
+                assert history.tabs.currentIndex() == 1
+                assert history.rows and all(r["session_id"] == panel.data["session_id"] for r in history.rows)
+                assert "已保护" in history.usage.text()
+                history.hide()
+                panel.play.click()
+                bridge._expected = dict(panel.row())
+            panel.hide()
+
+        def check_history():
+            expected = bridge._expected
+            player = bridge.recordings.panel.history.players[expected["recording_id"]]
+            assert player.selection["seq"] == expected["seq"]
+            assert player.selection["node_id"] == expected["node_id"]
+            player.seek_event(dict(expected,seq=-1))
+            assert "未保留" in player.details.toPlainText()
+            player.close()
+
+        def center_blank():
+            panel = center()
+            assert panel.empty.isVisible() and not panel.commands["stop"].isEnabled()
+            assert panel.follow.isChecked() and not panel.rows
+            panel.hide()
+
+        def center_step():
+            panel = center()
+            panel.render(bridge.overview.read(bridge))
+            assert panel.data["debug"]["waiting"] == ["2"]
+            assert not panel.commands["step_out"].isEnabled()
+            panel.locate.click()
+            assert bridge.canvas.selection() == [2], panel.note.text()
+            panel.calls.click()
+            assert bridge.calls_panel.picker.currentData() == panel.data["session_id"]
+            bridge.calls_panel.hide()
+            panel.commands["step_into"].click()
+            panel.hide()
+
+        def center_resume():
+            panel = center()
+            panel.render(bridge.overview.read(bridge))
+            assert panel.data["debug"]["waiting"] == ["3"]
+            panel.commands["resume"].click()
+            panel.hide()
+
+        def center_pin():
+            panel = center()
+            panel.render(bridge.overview.read(bridge))
+            panel.follow.setChecked(False)
+            bridge._pinned_sid = panel.picker.currentData()
+            assert bridge._pinned_sid
+            panel.perf.click()
+
+        def center_prior():
+            from mainapp.xm_control.run_overview import control_run
+            panel = bridge.center
+            sid = bridge._pinned_sid
+            assert panel.data["session_id"] == sid and panel.picker.currentData() == sid
+            assert not panel.data["active"] and not panel.commands["stop"].isEnabled()
+            assert not panel.calls.isEnabled()
+            panel.tabs.setCurrentIndex(1)
+            panel.table.selectRow(0)
+            panel.locate.click()
+            assert "版本不一致" in panel.note.text(), panel.note.text()
+            panel.perf.click()
+            assert bridge.perf_panel.run.currentData() == sid
+            assert not bridge.perf_panel.payload or bridge.perf_panel.payload["status"]["session_id"] == sid
+            bridge.perf_panel.hide()
+            for action in (lambda: bridge.manager.stop_script(panel.data["name"], expected_session_id=sid),
+                           lambda: control_run(bridge.manager, sid, "stop")):
+                try:
+                    action()
+                except ValueError as exc:
+                    assert "SESSION_MISMATCH" in str(exc)
+                else:
+                    raise AssertionError("stale session control was accepted")
+            panel.follow.setChecked(True)
+            panel.hide()
+
+        def center_local():
+            from mainapp.xm_control import documents
+            doc = documents.read(bridge.root, "运行中心测试")
+            session = bridge.manager.run_script(doc.graph,doc.name,str(doc.path.parent))
+            assert session.is_active
+            bridge.show_center()
+            panel = bridge.center
+            panel.render(bridge.overview.read(bridge, session.session_id))
+            assert panel.commands["pause"].isEnabled()
+            panel.commands["pause"].click()
+
+        def center_stop():
+            panel = center()
+            panel.render(bridge.overview.read(bridge))
+            assert panel.commands["stop"].isEnabled()
+            panel.commands["stop"].click()
+            panel.hide()
 
         def incidents():
             from mainapp.xm_control.watchdog_panel import open_incidents
@@ -201,6 +358,16 @@ def main(folder):
                                  ("inert_actions",recording_only),
                                  ("daily_local",run_local_daily),
                                  ("verify_policy",verify_policy),
+                                 ("center_blank",center_blank),
+                                 ("center_step",center_step),
+                                 ("center_resume",center_resume),
+                                 ("center_pin",center_pin),
+                                 ("center_prior",center_prior),
+                                 ("center_local",center_local),
+                                 ("center_stop",center_stop),
+                                 ("center_fault",center_fault),
+                                 ("center_history",center_history),
+                                 ("center_checked",check_history),
                                  ("incident_browser",incidents),
                                  ("incident_check",check_incident),
                                  ("pause_metrics",pause_metrics),

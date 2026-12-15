@@ -124,9 +124,10 @@ class CallPanel(QDialog):
             for item in entries:
                 self.instances.addItem(f"{item['name']}　{item['node_id']}　执行 {item['invocation_id']}",item["invocation_id"])
         self.instances.setPlaceholderText("无等待中的卡片")
-        self.set_points.setEnabled(bool(debug))
+        debug_allowed = bool(debug and not status.get("needs_user"))
+        self.set_points.setEnabled(debug_allowed)
         for key,btn in self.buttons.items():
-            btn.setEnabled(active if key=="stop" else bool(debug) and
+            btn.setEnabled(active if key=="stop" else debug_allowed and
                            (bool(entries) if key.startswith("step") else bool(debug.get("paused"))==(key=="resume")))
         progress = "　".join(f"{k} {v}" for k,v in status.get("progress",{}).items())
         label = "已暂停" if debug.get("paused") else {
@@ -167,6 +168,14 @@ class CallPanel(QDialog):
                  "输入  "+json.dumps(row.get("inputs",{}),ensure_ascii=False),
                  "输出  "+json.dumps(row.get("outputs",{}),ensure_ascii=False)]
         self.data.setPlainText("\n".join(lines))
+
+    def select_run(self, session_id):
+        self.reload()
+        index = self.picker.findData(session_id)
+        if index < 0 or not self.controls.manager.session_by_id(session_id):
+            raise ValueError("该会话已归档，无法再操作它的调用栈。")
+        self.picker.setCurrentIndex(index)
+        self.refresh()
 
     def control(self,action):
         session = self.session()
@@ -210,6 +219,15 @@ class CallPanel(QDialog):
             self.note.setText("无法导出　"+str(exc)[:200])
 
 
+def open_calls(controls, session_id=""):
+    if not hasattr(controls, "calls_panel"):
+        controls.calls_panel = CallPanel(controls)
+    if session_id:
+        controls.calls_panel.select_run(session_id)
+    controls.calls_panel.show()
+    controls.calls_panel.raise_()
+
+
 def install(controls):
     window = controls.window
     tool = QToolButton(window.status)
@@ -217,18 +235,15 @@ def install(controls):
     tool.setPopupMode(QToolButton.InstantPopup)
     menu = QMenu(tool)
     tool.setMenu(menu)
-    def open_panel():
-        if not hasattr(controls,"calls_panel"):
-            controls.calls_panel = CallPanel(controls)
-        controls.calls_panel.show()
-        controls.calls_panel.raise_()
     def bindings():
         try:
             controls.canvas.require_idle()
             edit_bindings(window)
         except ValueError as exc:
             QMessageBox.warning(window,"变量映射",str(exc))
-    menu.addAction("调用栈、进度与导出").triggered.connect(open_panel)
+    menu.addAction("运行中心…").triggered.connect(controls.show_center)
+    menu.addAction("运行性能…").triggered.connect(lambda: controls.show_performance())
+    menu.addAction("调用栈、进度与导出").triggered.connect(lambda: open_calls(controls))
     menu.addAction("卡片变量映射").triggered.connect(bindings)
     from .trigger_panel import edit_rules
     menu.addAction("全局触发器…").triggered.connect(lambda:edit_rules(controls))

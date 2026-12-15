@@ -1,0 +1,186 @@
+XM Workflow 3.0.0
+Windows x64 | MCP stdio + temporary editor and synthetic target
+Portable SHA-256  c4e0cf035976081b142cbbcc94483900a449c9495b7cb1da3cc505a4ff764a6d
+Python unittest discover -s xm_mcp -t . -v
+Summarized from test runner output. Local paths and unrelated console diagnostics omitted.
+
+ok  xm_mcp.test_checks.ParamTests.test_all_card_snippets
+ok  xm_mcp.test_checks.ParamTests.test_containers
+ok  xm_mcp.test_checks.ParamTests.test_fields_and_defaults
+ok  xm_mcp.test_checks.ParamTests.test_knowledge_scenarios_and_no_mutation
+ok  xm_mcp.test_checks.ParamTests.test_loop_parameters
+ok  xm_mcp.test_checks.ParamTests.test_reject_malformed_fields
+ok  xm_mcp.test_checks.ParamTests.test_resource_checks
+ok  xm_mcp.test_daily.DailyTests.test_daily_control_and_fault_then_offline_player
+ok  xm_mcp.test_debug.DebugTests.test_builtin_static_fixes_and_history
+ok  xm_mcp.test_debug.DebugTests.test_correct_retry_count_from_actual_negative_branch
+ok  xm_mcp.test_debug.DebugTests.test_custom_repair_and_missing_evidence
+ok  xm_mcp.test_debug.DebugTests.test_no_external_retry_without_permission
+ok  xm_mcp.test_debug.DebugTests.test_no_unverified_writes
+ok  xm_mcp.test_debug.DebugTests.test_preview_failing_expectation_then_auto_repair
+ok  xm_mcp.test_debug.DebugTests.test_simulation_engine_all_reference_cases
+ok  xm_mcp.test_debug.DebugTests.test_stale_live_evidence_is_not_applied
+ok  xm_mcp.test_debug.DebugTests.test_timeout_stops_and_preserves
+ok  xm_mcp.test_debug.TraceTests.test_bounded_redacted_filtered_pages
+ok  xm_mcp.test_debug.TraceTests.test_pause_timeout_cancels_instead_of_resuming
+ok  xm_mcp.test_detection.DetectionTests.test_appear_aliases_and_missing_image
+ok  xm_mcp.test_detection.DetectionTests.test_direction_gap_duplicate_and_stationary
+ok  xm_mcp.test_detection.DetectionTests.test_native_service_per_invocation_and_member
+ok  xm_mcp.test_detection.DetectionTests.test_no_fallback_mouse_on_negative_or_missing_position
+ok  xm_mcp.test_detection.DetectionTests.test_reorder_preserves_member_ports_and_rejects_dangling
+ok  xm_mcp.test_detection.StdioDetectionTests.test_preview_reorder_save_and_read_member_output
+ok  xm_mcp.test_detection.StdioDetectionTests.test_real_stdio_composite_direction
+ok  xm_mcp.test_editing.EditingTests.test_external_edit_during_save
+ok  xm_mcp.test_editing.EditingTests.test_file_scope_and_legacy
+ok  xm_mcp.test_editing.EditingTests.test_invalid_source_is_readable_and_repairable
+ok  xm_mcp.test_editing.EditingTests.test_lock_conflict_and_io_failure
+ok  xm_mcp.test_editing.EditingTests.test_noop_preview_and_invalid
+ok  xm_mcp.test_editing.EditingTests.test_preserves_metadata_and_member_ids
+ok  xm_mcp.test_editing.EditingTests.test_topology_and_relayout
+ok  xm_mcp.test_editing.EditingTests.test_undo_redo_and_tampering
+ok  xm_mcp.test_frames.LogicTests.test_duplicates_time_and_reset
+ok  xm_mcp.test_frames.LogicTests.test_reject_invalid
+ok  xm_mcp.test_frames.LogicTests.test_truth_table_and_unavailable
+ok  xm_mcp.test_frames.SharedTests.test_late_capture_does_not_cross_barrier
+ok  xm_mcp.test_frames.SharedTests.test_off_monitor_hint_requires_live_window_and_allows_fallback
+ok  xm_mcp.test_frames.SharedTests.test_prefer_successful_backend_reprobe_on_failure_and_generation_change
+ok  xm_mcp.test_frames.SharedTests.test_rebind_and_independent_sources
+ok  xm_mcp.test_frames.SharedTests.test_rgb32_empty_alpha_only_and_sparse_color
+ok  xm_mcp.test_frames.SharedTests.test_round_inference_and_snapshot_immutable
+ok  xm_mcp.test_frames.SharedTests.test_runtime_shares_color_frame
+ok  xm_mcp.test_frames.SharedTests.test_screen_to_client_offset_and_resize
+ok  xm_mcp.test_frames.SharedTests.test_ten_readers_100_frames_and_bounded_loss
+ok  xm_mcp.test_frames.StdioCombinationTests.test_new_fields_and_clock
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_all_cards
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_all_scenario_graphs_are_preserved
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_caller_cannot_contaminate_another_lookup
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_catalog_lookup
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_port_and_field_constraints
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_reject_invalid_names_instead_of_reading_paths
+ok  xm_mcp.test_knowledge.KnowledgeTests.test_rules
+ok  xm_mcp.test_live.LiveTests.test_control_boundaries
+ok  xm_mcp.test_live.LiveTests.test_external_program_in_canvas_sequence
+ok  xm_mcp.test_live.LiveTests.test_live
+ok  xm_mcp.test_live.LiveTests.test_live_debug_and_recovery
+ok  xm_mcp.test_live.LiveTests.test_native_scenes
+ok  xm_mcp.test_live.LiveTests.test_offline
+ok  xm_mcp.test_narration.VoiceTests.test_capture_synthetic_and_cut
+ok  xm_mcp.test_narration.VoiceTests.test_manual_correction_and_conflicts
+ok  xm_mcp.test_narration.VoiceTests.test_speech_helper_in_memory
+ok  xm_mcp.test_parameters.ParametersTest.test_examples
+ok  xm_mcp.test_parameters.ParametersTest.test_member_source
+ok  xm_mcp.test_parameters.ParametersTest.test_member_time_input
+ok  xm_mcp.test_parameters.ParametersTest.test_missing_relay_input_and_fallback
+ok  xm_mcp.test_parameters.ParametersTest.test_ocr_replaces_incoming_fields
+ok  xm_mcp.test_parameters.ParametersTest.test_rectangle_count_and_mixed_resize
+ok  xm_mcp.test_performance.MetricsTest.test_cancel_and_labels
+ok  xm_mcp.test_performance.MetricsTest.test_concurrent_invocations_separate_queue_and_recognition
+ok  xm_mcp.test_performance.MetricsTest.test_percentiles_and_denominators
+ok  xm_mcp.test_performance.MetricsTest.test_redaction_and_ids
+ok  xm_mcp.test_performance.MetricsTest.test_truncation_roles_and_sessions
+ok  xm_mcp.test_recording.RecordingStdioTests.test_closed_target_cannot_start_recording
+ok  xm_mcp.test_recording.RecordingStdioTests.test_live_frame_evidence
+ok  xm_mcp.test_recording.RecordingStdioTests.test_recording_lifecycle
+ok  xm_mcp.test_recording.RecordingTests.test_early_revoke_overlapping_markers
+ok  xm_mcp.test_recording.RecordingTests.test_exact_evidence_between_video_samples_and_redactions
+ok  xm_mcp.test_recording.RecordingTests.test_four_modes_and_marker_windows
+ok  xm_mcp.test_recording.RecordingTests.test_limits_recovery_and_corruption
+ok  xm_mcp.test_recording.RecordingTests.test_slow_disk_and_failure
+ok  xm_mcp.test_run_center.CenterTests.test_bounded_rows_concurrency_and_private_values
+ok  xm_mcp.test_run_center.CenterTests.test_cross_card_loop_exit_does_not_leave_an_active_node
+ok  xm_mcp.test_run_center.CenterTests.test_stdio_center_and_native_controls
+ok  xm_mcp.test_scenes.SceneTests.test_copy_and_invalid_assets
+ok  xm_mcp.test_scenes.SceneTests.test_loading_and_virtual_deadline
+ok  xm_mcp.test_scenes.SceneTests.test_one_winner_tie_no_rewire
+ok  xm_mcp.test_scenes.SceneTests.test_priority_hold_and_generation
+ok  xm_mcp.test_scenes.StdioScenes.test_authorized_frame_and_live_competition
+ok  xm_mcp.test_scenes.StdioScenes.test_project_versions_and_stale_submission
+ok  xm_mcp.test_stability.StabilityStdioTests.test_real_capture_no_input_and_cancel
+ok  xm_mcp.test_stability.StabilityStdioTests.test_virtual_branch_and_schema
+ok  xm_mcp.test_stability.StableTests.test_delayed_animation_and_postwait
+ok  xm_mcp.test_stability.StableTests.test_mask_union_thresholds_and_missing_reference
+ok  xm_mcp.test_stability.StableTests.test_no_movement_visibility_and_minimum_time
+ok  xm_mcp.test_stability.StableTests.test_repeat_invalid_pause_rebind
+ok  xm_mcp.test_stdio.StdioTests.test_capability_form_has_no_implicit_yes
+ok  xm_mcp.test_stdio.StdioTests.test_mcp
+ok  xm_mcp.test_stdio.StdioTests.test_server_entrypoint
+ok  xm_mcp.test_stdio.StdioTests.test_whitebox_stdio
+ok  xm_mcp.test_subworkflows.CallTests.test_50_stops_with_nested_wait_and_no_residual
+ok  xm_mcp.test_subworkflows.CallTests.test_diagnostics_before_running
+ok  xm_mcp.test_subworkflows.CallTests.test_distinct_receipts_and_failed_stub
+ok  xm_mcp.test_subworkflows.CallTests.test_nested_whitebox_and_permissions
+ok  xm_mcp.test_subworkflows.CallTests.test_no_stale_scene_after_action
+ok  xm_mcp.test_subworkflows.CallTests.test_portable_closure_renaming_and_assets
+ok  xm_mcp.test_subworkflows.CallTests.test_progress_requires_verified_scene
+ok  xm_mcp.test_subworkflows.CallTests.test_pure_retries_total_timeout_and_no_write_replay
+ok  xm_mcp.test_subworkflows.CallTests.test_scoped_modules_do_not_override_sibling
+ok  xm_mcp.test_subworkflows.CallTests.test_signature_results_defaults_and_sensitive_reference
+ok  xm_mcp.test_subworkflows.LiveCalls.test_step_in_out_over_and_authorization
+ok  xm_mcp.test_timeline.StdioHistoryTests.test_history_only_no_target
+ok  xm_mcp.test_timeline.TimelineTests.test_clip_bounds_cancel_integrity
+ok  xm_mcp.test_timeline.TimelineTests.test_context_frame_is_not_node_evidence
+ok  xm_mcp.test_timeline.TimelineTests.test_corrupted_media_no_fallback
+ok  xm_mcp.test_timeline.TimelineTests.test_paging_node_filters_old_graph_and_coordinates
+ok  xm_mcp.test_timeline.TimelineTests.test_random_seek_and_unique_evidence
+ok  xm_mcp.test_timeline.TimelineTests.test_watchdog_pin_after_index_limit_retains_exact_event
+ok  xm_mcp.test_triggers.LiveTriggers.test_interrupt_recapture_then_restart_after_checkpoint
+ok  xm_mcp.test_triggers.LiveTriggers.test_list_preview_apply_reload_and_simulation
+ok  xm_mcp.test_triggers.LiveTriggers.test_readonly_listener_stale_session_and_revocation
+ok  xm_mcp.test_triggers.TriggerTests.test_cooldown_edges_and_limit
+ok  xm_mcp.test_triggers.TriggerTests.test_exclusive_with_readers_and_revocation
+ok  xm_mcp.test_triggers.TriggerTests.test_fail_closed_and_preflight
+ok  xm_mcp.test_triggers.TriggerTests.test_fifty_interrupt_stops
+ok  xm_mcp.test_triggers.TriggerTests.test_high_confirmation_blocks_lower_and_no_repeated_pending_action
+ok  xm_mcp.test_triggers.TriggerTests.test_priority_child_and_checkpoint
+ok  xm_mcp.test_triggers.TriggerTests.test_queued_click_does_not_survive_redirect
+ok  xm_mcp.test_triggers.TriggerTests.test_same_scene_freezes_wait_and_manual_pause_wins
+ok  xm_mcp.test_triggers.TriggerTests.test_self_suppression_manual_and_emergency
+ok  xm_mcp.test_vision.GuardTests.test_frame_coordinates_and_expiry
+ok  xm_mcp.test_vision.GuardTests.test_gesture_and_graph
+ok  xm_mcp.test_vision.GuardTests.test_observation_failure_does_not_retry
+ok  xm_mcp.test_vision.GuardTests.test_reject_unknown_and_expired_windows
+ok  xm_mcp.test_vision.GuardTests.test_template_scope
+ok  xm_mcp.test_vision.WindowTests.test_observe_recognize_tune_and_build
+ok  xm_mcp.test_watchdog.LiveWatchdog.test_policy_draft_reject_stale_and_debug
+ok  xm_mcp.test_watchdog.LiveWatchdog.test_real_stdio_marker_lookup_and_read_authorization
+ok  xm_mcp.test_watchdog.LiveWatchdog.test_watch_target_change_and_permission_revocation
+ok  xm_mcp.test_watchdog.SafetyTests.test_abab_and_independent_progress
+ok  xm_mcp.test_watchdog.SafetyTests.test_action_scope_survives_concurrent_reads_and_distinguishes_buttons
+ok  xm_mcp.test_watchdog.SafetyTests.test_capture_unavailable_is_not_a_required_miss
+ok  xm_mcp.test_watchdog.SafetyTests.test_clock_limits_and_sliding_p95
+ok  xm_mcp.test_watchdog.SafetyTests.test_hard_deadline_during_wait_pause_or_recovery_has_priority
+ok  xm_mcp.test_watchdog.SafetyTests.test_journal_quota_fault_and_offline_reopen
+ok  xm_mcp.test_watchdog.SafetyTests.test_merge_lost_window_and_diagnostics
+ok  xm_mcp.test_watchdog.SafetyTests.test_missing_and_recursive_recovery_and_program_preflight
+ok  xm_mcp.test_watchdog.SafetyTests.test_monitor_recovers_after_transient_capture_and_bounds_a_long_gap
+ok  xm_mcp.test_watchdog.SafetyTests.test_new_frame_recovery_failure_timeout_and_stop
+ok  xm_mcp.test_watchdog.SafetyTests.test_pause_excludes_three_minutes_and_missing_receipt
+ok  xm_mcp.test_watchdog.SafetyTests.test_repeated_target_denies_ninth_and_legacy_unchanged
+ok  xm_mcp.test_watchdog.SafetyTests.test_resolved_waits_do_not_consume_progress_budget_or_extend_node_limit
+ok  xm_mcp.test_watchdog.SafetyTests.test_status_distinguishes_actual_and_configured_call_budget
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_all_native_examples_and_system_timer
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_automatic_rollback_preserves_legacy_original
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_canvas_guard_precedes_any_mutation
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_confirmations_are_per_position_and_path
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_debug_retry_does_not_import_an_unconfirmed_launcher
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_file_preview_change_removal_and_restore
+ok  xm_mcp.test_whitebox.WhiteboxTests.test_launch_only_is_not_an_atomic_exception
+ok  xm_mcp.test_workflow.WorkflowTests.test_all_examples
+ok  xm_mcp.test_workflow.WorkflowTests.test_auto_layout
+ok  xm_mcp.test_workflow.WorkflowTests.test_names
+ok  xm_mcp.test_workflow.WorkflowTests.test_native_publication
+ok  xm_mcp.test_workflow.WorkflowTests.test_reject_missing_loop_target
+ok  xm_mcp.test_workflow.WorkflowTests.test_structural_rejections
+
+daily COMPLETED {'签到': 1, '结算': 2, '整理': 1, '全程': 1} 37 10.08 748.4912
+daily STOPPED {'签到': 1, '结算': 2} 44 12.01 754.476
+daily COMPLETED {'签到': 1, '结算': 2, '整理': 1, '全程': 1} 37 10.67 752.7525
+daily STOPPED {'签到': 1, '结算': 2} 44 11.68 752.3908
+capture PrintWindow [430, 240] 120
+probe [180, 100] 0.9999995827674866 READY [0.99186]
+comparison [110, 70, 140, 60] tune {'R容差': 5, 'G容差': 5, 'B容差': 5}
+50 nested pauses to full stop P95 ms 32.0
+50 trigger stops P95 ms 16.0
+
+Ran 167 tests in 113.416s
+OK

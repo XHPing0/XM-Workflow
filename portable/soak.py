@@ -14,7 +14,8 @@ from pathlib import Path
 import platform
 import sys
 from tempfile import TemporaryDirectory
-from threading import active_count
+from threading import Event,active_count
+from types import SimpleNamespace
 from time import monotonic,process_time,sleep
 from unittest.mock import patch
 
@@ -33,6 +34,9 @@ from mainapp.xm_control.history import Library,options
 from mainapp.xm_control.incidents import Journal
 from mainapp.xm_control.recorder import Recorder
 from mainapp.xm_control.timeline import recording_frame
+from mainapp.xm_control.run_overview import RunIndex
+from mainapp.xm_control.trace import Trace
+from mainapp.xm_control.performance import Performance
 
 
 SIZE = 480,270
@@ -137,6 +141,19 @@ def exercise(root,seconds,interval,report):
     capture = Recorder(library,session,probe.source,config)
     session.emitter.subscribe(capture.observe)
     session.emitter.subscribe(lambda e:journal.observe(e,capture))
+    trace, stats, index = Trace(), Performance(), RunIndex()
+    manager = SimpleNamespace(session_by_id=lambda sid: session if sid == session.session_id else None)
+    controls = SimpleNamespace(manager=manager, incidents=journal, recordings=SimpleNamespace(active=capture),
+                               performance=stats)
+    session.emitter.subscribe(stats.observe)
+    indexed = Event()
+
+    def update(event):
+        index.observe(trace.observe(event,capture.key), manager)
+        if event.kind == "state" and event.state == "STOPPED":
+            indexed.set()
+
+    session.emitter.subscribe(update)
     started = monotonic()
     report("start",version=APP_VERSION,utc=stamp(),seconds=seconds,interval=interval,settings=config,
            source=TEST_SOURCE,capture="QImage RGB32, 96dpi, 480x270",model="CPU single pixel",
@@ -158,6 +175,9 @@ def exercise(root,seconds,interval,report):
                 if elapsed>=seconds:
                     break
                 summary = session.group.summary()
+                overview = index.read(controls, session.session_id, limit=12)
+                require(overview["active"] and overview["session_id"] == session.session_id, overview["state"])
+                require(len(overview["events"]) <= 12 and len(overview["nodes"]) <= 12, "unbounded run index")
                 require(not session.done,(session.state,session._failure,summary["calls"][-1:]))
                 require(not summary["needs_user"] and not probe.invalid,summary["pause_reason"])
                 require(not capture.done.is_set(),capture.summary())
@@ -174,6 +194,7 @@ def exercise(root,seconds,interval,report):
                     report("progress",utc=stamp(),elapsed_s=round(elapsed,2),requests=probe.count,
                            triggers=summary["trigger_count"],injections=probe.injected,incidents=len(journal.items),
                            samples=capture.samples,dropped=capture.dropped,hub=session.framehub.status(),
+                           center_events=overview["event_count"],running_nodes=len(overview["nodes"]),
                            high=high,**usage())
                     last_report = elapsed
                 sleep(min(1,max(0,seconds-elapsed)))
@@ -182,12 +203,17 @@ def exercise(root,seconds,interval,report):
             session.stop()
             require(session.wait(10),"session did not stop")
             stop_ms = round(1000*(monotonic()-shutdown),2)
+            require(indexed.wait(2), "missing final run index event")
             capture.stop()
             require(capture.done.wait(10),"encoder did not close")
             capture.reader.join(3)
             journal.sealed(capture)
             journal.close()
     final = session.group.summary()
+    finish = index.read(controls, session.session_id, limit=12)
+    require(not finish["active"] and finish["state"] == "STOPPED" and not finish["nodes"], "stale run")
+    require(finish["incident_count"] == probe.injected and finish["progress"] == final["progress"],
+            "overview counters diverged")
     hub = session.framehub.status()
     require(session.state=="STOPPED",session.state)
     require(not (final["input_owner"] or final["input_queued"] or final["listener_active"] or
@@ -218,6 +244,7 @@ def exercise(root,seconds,interval,report):
            requests=probe.count,verified=final["progress"]["test"],external_actions=0,invalid_target=probe.invalid,
            injections=probe.injected,triggers=final["trigger_count"],incident_playbacks=cases["total"],
            samples=capture.samples,dropped=capture.dropped,retained=capture.info["frames"],events_lost=capture.lost_events,
+           center_events=finish["event_count"],first_frame_ms=capture.first_frame_ms,
            high=high,hub=hub,archive_bytes=sum(library.sizes().values()),**usage())
 
 

@@ -108,6 +108,7 @@ class Recorder:
         self.stopped, self.done, self.ready = Event(), Event(), Event()
         self.queue = deque()
         self.pending_bytes = self.dropped = self.lost_events = self.samples = 0
+        self.first_frame_ms = None
         self.save_tail = settings["mode"] != "incident"
         self.reason, self.end_ms = "", self.start_ms
         self.audio_active, self.audio_thread = False, None
@@ -121,6 +122,7 @@ class Recorder:
         with self.lock:
             return {**public(self.info), "dropped_frames": self.dropped, "lost_events": self.lost_events,
                     "queue_bytes": self.pending_bytes, "active": not self.done.is_set(),
+                    "samples": self.samples, "first_frame_ms": self.first_frame_ms,
                     "microphone": self.audio_active, "audio_error": self.info.get("audio_error")}
 
     def start(self, *, capture=True):
@@ -231,8 +233,14 @@ class Recorder:
     def sample(self, frame):
         roi = self.settings["region"]
         row = dict(t_ms=frame.captured_ms, kind="sample", track="video", roi=roi, **frame.info())
-        self.samples += 1
-        return self.enqueue(row, frame.crop(roi))
+        image = frame.crop(roi)
+        with self.lock:
+            accepted = self.enqueue(row, image)
+            if accepted:
+                self.samples += 1
+                if self.first_frame_ms is None:
+                    self.first_frame_ms = max(0, round(self.now()-self.start_ms, 3))
+            return accepted
 
     def _read(self):
         self.ready.wait()

@@ -186,6 +186,15 @@ def _print_client(hwnd, width, height):
         gdi.DeleteDC(dc)
 
 
+def _off_monitor(hwnd):
+    # DWM can stop delivering WGC frames for windows entirely outside the desktop.
+    try:
+        user, handle = ct.windll.user32, wt.HWND(hwnd)
+        return bool(user.IsWindow(handle)) and not user.MonitorFromWindow(handle, 0)
+    except (AttributeError, OSError):
+        return False
+
+
 def grab(item, size, dpi, *, preferred=""):
     current = _same_window(item)
     w, h = size
@@ -197,7 +206,7 @@ def grab(item, size, dpi, *, preferred=""):
         raise ValueError("目标窗口无响应。")
     failures = []
     methods = (("WGC", _wgc), ("PrintWindow", _print_client))
-    if preferred == "PrintWindow":
+    if preferred == "PrintWindow" or (not preferred and _off_monitor(item["hwnd"])):
         methods = methods[::-1]
     for name, fn in methods:
         try:

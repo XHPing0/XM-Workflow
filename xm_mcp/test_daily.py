@@ -135,6 +135,15 @@ class DailyTests(unittest.IsolatedAsyncioTestCase):
         if fault:
             pending = await self.until(status,lambda r:r.get("needs_user"))
             self.assertTrue(pending["active"])
+            overview = await self.call("run_overview", name=name, session_id=sid, window_ms=0)
+            self.assertTrue(overview["active"] and overview["needs_user"])
+            self.assertEqual(overview["watchdog"]["state"], "waiting")
+            self.assertEqual(overview["incident_count"], 1)
+            self.assertEqual(overview["progress"]["结算"], 2)
+            self.assertTrue(overview["triggers"])
+            self.assertEqual(overview["incidents"][0]["rule_id"], "repeated_action")
+            self.assertGreater(overview["recording"]["samples"], 0)
+            self.assertIsNotNone(overview["recording"]["first_frame_ms"])
             rows = (await self.call("list_incidents",session_id=sid))["incidents"]
             self.assertEqual(len(rows),1,rows)
             self.assertEqual(rows[0]["attempts"],1,rows)
@@ -143,6 +152,11 @@ class DailyTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("返回「失败」，预期「完成」",rows[0]["verification"])
             self.assertEqual(rows[0]["last_progress"]["value"],2)
             self.assertEqual(rows[0]["rule_id"],"repeated_action")
+            await flag(folder, "center_fault")
+            if pending.get("debug"):
+                denied = await self.client.call_tool("xm_debug_control", dict(name=name,session_id=sid,action="resume"))
+                self.assertTrue(denied.isError)
+                self.assertIn("人工接管", denied.content[0].text)
             await self.call("stop_workflow",name=name,session_id=sid)
         state = await self.until(status,lambda r:not r["active"])
         self.assertEqual(state["progress"].get("结算"),2,state)
@@ -165,6 +179,13 @@ class DailyTests(unittest.IsolatedAsyncioTestCase):
         timing = await self.call("performance_status",session_id=sid,window_ms=0)
         perf = await self.call("performance_report",session_id=sid,node_id="7/3")
         self.assertGreater(timing["fps"],0)
+        overview = await self.call("run_overview", session_id=sid, window_ms=0, limit=80)
+        self.assertFalse(overview["active"] or overview["nodes"])
+        self.assertEqual(overview["state"], state["state"])
+        self.assertEqual(overview["progress"], state["progress"])
+        self.assertEqual(overview["incident_count"], int(fault))
+        self.assertEqual(overview["metrics"]["fps"], timing["fps"])
+        self.assertTrue(any(r["node_id"] == "7/3" for r in overview["slow_nodes"]))
         self.assertGreater(perf["items"][0]["p95_ms"],500)
         self.assertEqual(perf["items"][0]["path"],"7")
         rec = (await self.until(lambda:self.call("editor_status"),
@@ -209,6 +230,10 @@ class DailyTests(unittest.IsolatedAsyncioTestCase):
                                                 mode="ring",fps=10,ring_seconds=30,keep_evidence=True)
                                 await self.call("debug_control",name=name,session_id=sid,action="resume")
                             key = await self.stage(folder,running,fault)
+                            if not fault:
+                                await flag(folder, "center_history")
+                                await asyncio.sleep(.35)
+                                await flag(folder, "center_checked")
                             if fault:
                                 fault_id = key
                     changes = await self.call("update_workflow",name=name,revision=doc["revision"],

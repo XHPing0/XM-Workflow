@@ -79,7 +79,8 @@ class Recordings:
         if item and item.done.is_set() and hasattr(self.controls,"incidents"):
             self.controls.incidents.sealed(item)
         if item and not item.done.is_set():
-            text = "● 录制中" if not item.stopped.is_set() else "正在封存"
+            text = ("正在封存" if item.stopped.is_set() else
+                    "等待首帧" if item.first_frame_ms is None else "● 录制中")
             if item.audio_active:
                 text += " · 麦克风"
             if item.owner == "mcp" and not item.stopped.is_set():
@@ -228,12 +229,39 @@ class Recordings:
             self.recovery.start()
 
     def show(self):
+        panel = self.get_panel()
+        if panel.tabs.currentIndex() == 0:
+            panel.reload()
+        else:
+            panel.reload_history()
+        panel.show()
+        panel.raise_()
+
+    def get_panel(self):
         if self.panel is None:
             from .recording_panel import RecordingPanel
             self.panel = RecordingPanel(self)
-        self.panel.reload()
-        self.panel.show()
-        self.panel.raise_()
+        return self.panel
+
+    def show_history(self, session_id=""):
+        panel = self.get_panel()
+        panel.history.filter_session(session_id)
+        if panel.tabs.currentIndex() != 1:
+            panel.tabs.setCurrentIndex(1)
+        else:
+            panel.reload_history()
+        panel.show()
+        panel.raise_()
+
+    def open_event(self, session_id, row):
+        key = row["recording_id"]
+        self.library.path(key)
+        current = self.active
+        if current and current.key == key and not current.done.is_set():
+            raise ValueError("本次录制还在采集或封存，请在封存完成后回放。")
+        player = self.get_panel().history.play_recording(key)
+        player.seek_event(dict(row, session_id=session_id))
+        return player
 
     def close(self):
         self.closed = True
