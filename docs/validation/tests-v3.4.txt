@@ -1,0 +1,89 @@
+XM Workflow 3.4.0 | Windows x64 | 2026-12-16
+Application source bc905b91901d2b0dae36e002e75d042583e68ce4
+Desktop SHA-256 78f449585885f7da2ae986f4ff1bf1e7bd2a4bde3e4eb048187ee909de5f5964
+
+2026-12-16 10:54:58  XM v3.4.0 编排、运行中心、工具箱、MCP 权限与 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。
+2026-12-16 10:55:13  XM v3.4.0 编排、运行中心、工具箱、MCP 权限与 QML 画布正常，临时 .af 保存、重新加载、30 毫秒延迟执行和关窗成功（COMPLETED）。
+Verified XM-Workflow-v3.4.0.zip 6440 entries
+OK 1.4s portable/quality.py
+OK 5.3s portable/test_fusion.py
+OK 7.6s XM卡片知识库/tools/run.py --verify Ran 8 tests in 2.677s
+OK 1.2s portable/test_fusion_tools.py
+OK 17.5s portable/test_fusion_dialogs.py - --full
+OK 65.0s portable/test_workspaces.py
+OK 2.5s portable/test_pixels.py
+OK 1.9s portable/test_center_layout.py
+OK 0.8s portable/test_player_watchdog.py Ran 2 tests in 0.509s
+OK 1.1s portable/test_yolo_install.py Ran 16 tests in 0.577s
+OK 2.6s portable/test_pixels.py --live PASS PrintWindow 1920 1080 RGB changed 0 of 2073600 pixels incl. PNG and match [1597, 897, 113, 75] PASS PrintWindow 2560 1440 RGB changed 0 of 3686400 pixels incl. PNG and match [2237, 1257, 113, 75] PASS PrintWindow 3840 2160 RGB changed 0 of 8294400 pixels incl. PNG and match [3517, 1977, 113, 75]
+OK 0.5s portable/test_diagnostic_safety.py Ran 2 tests in 0.008s
+OK 0.3s portable/test_input_safety.py Ran 23 tests in 0.026s
+OK 0.5s portable/test_navigation_safety.py Ran 4 tests in 0.006s
+OK 2.2s portable/test_offline_safety.py Ran 1 test in 2.004s
+OK 2.0s portable/test_parity_safety.py Ran 9 tests in 1.387s
+OK 0.5s portable/test_vision_safety.py Ran 20 tests in 0.194s
+OK 126.8s -m unittest discover -s xm_mcp -t . -q Ran 178 tests in 125.437s
+
+Additional compatibility, canvas and display checks
+baseline b472bfdf4126296b2ac4175a2b4aa947ba28d289 43 487
+v3.2.1 -> 3.4.0 all 62 input schemas compatible, optional lossless=False
+v3.0/v3.1 -> 3.4.0 all 62 input schemas compatible, optional capture_default 6
+current 3.4.0 62 schemas compared 85 v2.14 compatible 61 definitions 190
+6 old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.
+editor 3.4.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.0 old and current MCP create/open/pause/read/stop OK overview
+editor 2.14.0 old and current MCP create/open/pause/read/stop OK version mismatch reported
+editor 3.0.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.0.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.0.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.0.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.1.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.1.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.1.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.1.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.2.1 old and current MCP create/open/pause/read/stop OK overview
+editor 3.2.1 old and current MCP create/open/pause/read/stop OK overview
+editor 3.2.1 old and current MCP create/open/pause/read/stop OK overview
+editor 3.2.1 old and current MCP create/open/pause/read/stop OK overview
+
+v3.3.0 all 62 stdio input schemas identical
+editor 3.3.0 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.0 old and current MCP create/open/pause/read/stop OK overview
+
+01 OCR命中后按键  3 节点  2 条连线
+02 OCR点击范围中心  2 节点  1 条连线
+03 图片命中后传递中心  3 节点  3 条连线
+04 颜色识别后执行  3 节点  2 条连线
+05 变化检测与分支  4 节点  3 条连线
+06 识别失败后有限重试  3 节点  3 条连线
+07 随机延迟与连续操作  4 节点  3 条连线
+08 提取倒计时并动态等待  5 节点  5 条连线
+09 提取数字并计算  4 节点  4 条连线
+10 多条件组合识别  3 节点  3 条连线
+11 顺序执行多个动作  2 节点  1 条连线
+12 循环等待与识别终止  4 节点  4 条连线
+13 条件线控制动作  4 节点  3 条连线
+14 背包先变后稳  4 节点  3 条连线
+15 网络提示优先  4 节点  3 条连线
+16 同步调用背包模块  4 节点  3 条连线
+17 返回任务结果  2 节点  1 条连线
+18 检查点与计数  3 节点  2 条连线
+19 断线触发器与主页检查点  4 节点  3 条连线
+20 运行监护与页面往返  3 节点  2 条连线
+18 个反例均已拦截
+
+PASS zoom, arrow nudges, all grips, boundaries, shortcut isolation and rollback at 1.0
+PASS live primitive and probe agree on 1-level single-channel mismatch, masked pixels and threshold
+PASS 合成 1920 1080 RGB changed 0 of 2073600 pixels incl. PNG and match [1597, 897, 113, 75]
+PASS 合成 2560 1440 RGB changed 0 of 3686400 pixels incl. PNG and match [2237, 1257, 113, 75]
+PASS 合成 3840 2160 RGB changed 0 of 8294400 pixels incl. PNG and match [3517, 1977, 113, 75]
+PASS zoom, arrow nudges, all grips, boundaries, shortcut isolation and rollback at 1.25
+PASS live primitive and probe agree on 1-level single-channel mismatch, masked pixels and threshold
+PASS zoom, arrow nudges, all grips, boundaries, shortcut isolation and rollback at 1.5
+PASS live primitive and probe agree on 1-level single-channel mismatch, masked pixels and threshold
+PASS zoom, arrow nudges, all grips, boundaries, shortcut isolation and rollback at 1.75
+PASS live primitive and probe agree on 1-level single-channel mismatch, masked pixels and threshold
+PASS zoom, arrow nudges, all grips, boundaries, shortcut isolation and rollback at 2.0
+PASS live primitive and probe agree on 1-level single-channel mismatch, masked pixels and threshold

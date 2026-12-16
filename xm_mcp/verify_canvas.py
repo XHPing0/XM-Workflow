@@ -25,6 +25,7 @@ def verify(tmp):
         _script_dir = ui.MainWindow._script_dir
         _disk_script_names = ui.MainWindow._disk_script_names
         _load_workflow_from_disk_if_needed = ui.MainWindow._load_workflow_from_disk_if_needed
+        decode_workflow = staticmethod(ui.MainWindow.decode_workflow)
         _remember_script_signature = ui.MainWindow._remember_script_signature
         _script_file_signature = staticmethod(ui.MainWindow._script_file_signature)
         scripts = {}
@@ -46,6 +47,7 @@ def verify(tmp):
         path = publish(name, graph)
         assert name in store._disk_script_names()
         store._load_workflow_from_disk_if_needed(name)
+        assert name in store.scripts, f"工作流已发布但未能从磁盘重载 {name}"
         scene = ui.GraphScene()
         scene.active_workflow_name = name
         scene.deserialize(store.scripts[name])

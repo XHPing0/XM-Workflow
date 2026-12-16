@@ -45,6 +45,7 @@ def main():
 
     def knowledge():
         run(sys.executable, "XM卡片知识库/tools/run.py", "--verify")
+        run(sys.executable, "xm_mcp/verify_canvas.py")
         run(py, "portable/test_fusion_tools.py")
         run(py, "portable/test_fusion_dialogs.py", "-", "--full")
 
