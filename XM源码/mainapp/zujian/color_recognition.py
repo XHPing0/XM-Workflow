@@ -1868,15 +1868,6 @@ class ColorRecognitionSettingsDialog(QDialog):
             ss += (
                 _afd('VrFBFJDk9IUoGYwO7KB3CPojtKooVDEjdJlfEoG0lYg2WsJN6/QlDvAj6u9rCTtiY59GCN+0gpooAtdD771iBfF8+uVpHmkyN4ZLQMXp560iVoJezKB9VqUl5/51QWl4J4VGGYb72J4iVpsD4b1sC/Y/tKp0RTtkbpgIW5bh1Ik/V4Nc4aMoHPAi5/5wSyc5J4JcC8X404wkAtdC66lxVr9p/vIiBDliY5JaFYKultpwD4dWte94')
             )
-        # 拼上全软件统一的控件皮肤 (下拉框/微调框/滚动条/列表/文本域…):
-        # 本弹窗自己那份只保留卡片特有的部分, 控件样式一律以皮肤为准。
-        _skin_applied = False
-        try:
-            from login_window import control_skin_qss
-            ss = ss + control_skin_qss(bool(is_dark))
-            _skin_applied = True
-        except Exception:
-            pass
         try:
             self.setStyleSheet(ss)
         except Exception:
@@ -1884,11 +1875,11 @@ class ColorRecognitionSettingsDialog(QDialog):
         try:
             try:
                 # 皮肤已带箭头图片 -> 传 None 关掉自绘箭头
-                self.mode_combo.set_arrow_color(None if _skin_applied else combo_arrow)
+                self.mode_combo.set_arrow_color(combo_arrow)
             except Exception:
                 pass
             try:
-                self.rec_mode_combo.set_arrow_color(None if _skin_applied else combo_arrow)
+                self.rec_mode_combo.set_arrow_color(combo_arrow)
             except Exception:
                 pass
         except Exception:

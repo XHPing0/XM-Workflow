@@ -34,7 +34,7 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:621",
+    "XM源码/mainapp/ui_parts/catalog.py:105",
     "XM源码/mainapp/script_engine/models.py:92",
     "XM源码/mainapp/script_engine/services/recording.py:193",
     "XM源码/mainapp/script_engine/services/pathfinding.py:180",
@@ -82,12 +82,12 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/script_recording.py:4514",
-          "XM源码/mainapp/zujian/script_recording.py:3775"
+          "XM源码/mainapp/zujian/script_recording.py:4506",
+          "XM源码/mainapp/zujian/script_recording.py:3767"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/script_recording.py:3928",
+            "source": "XM源码/mainapp/zujian/script_recording.py:3920",
             "fallback": {}
           }
         ],
@@ -189,14 +189,14 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/script_recording.py:4515",
-          "XM源码/mainapp/zujian/script_recording.py:3779",
+          "XM源码/mainapp/zujian/script_recording.py:4507",
+          "XM源码/mainapp/zujian/script_recording.py:3771",
           "XM源码/mainapp/zujian/pathfinding_recording.py:1427",
           "XM源码/mainapp/zujian/pathfinding_recording.py:4445"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/script_recording.py:3965",
+            "source": "XM源码/mainapp/zujian/script_recording.py:3957",
             "fallback": ""
           }
         ],
@@ -217,8 +217,8 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/script_recording.py:3784",
-          "XM源码/mainapp/zujian/script_recording.py:4518",
+          "XM源码/mainapp/zujian/script_recording.py:3776",
+          "XM源码/mainapp/zujian/script_recording.py:4510",
           "XM源码/mainapp/zujian/pathfinding_recording.py:2012"
         ],
         "engineRead": [
@@ -246,7 +246,7 @@
       "evidence": {
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/script_recording.py:4648",
+            "source": "XM源码/mainapp/zujian/script_recording.py:4640",
             "fallback": ""
           }
         ],

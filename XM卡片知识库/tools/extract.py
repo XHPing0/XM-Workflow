@@ -32,7 +32,7 @@ def ref(p, line):
     return f'{relative(p)}:{line}'
 
 def panel(m):
-    return SRC/('ui.py' if m=='ui' else 'zujian/'+m+'.py')
+    return SRC/('ui_parts/composite.py' if m=='ui' else 'zujian/'+m+'.py')
 
 def constant(n, fallback=None):
     try:
@@ -48,6 +48,9 @@ def tree(p):
     # Resolve only XM's literal string table, retaining the original source coordinates.
     key = next((constant(n.value) for n in t.body if isinstance(n,ast.Assign)
                 and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='_afk'),None)
+    if p.parent == SRC/'ui_parts' and any(isinstance(n,ast.ImportFrom) and n.level==1 and n.module=='theme'
+                                        and any(a.name=='_afd' for a in n.names) for n in t.body):
+        key=table(p.with_name('theme.py'),'_afk')
     class Strings(ast.NodeTransformer):
         def visit_Call(self,n):
             if isinstance(n.func,ast.Name) and n.func.id=='_afd' and len(n.args)==1 and isinstance(n.args[0],ast.Constant):
@@ -109,7 +112,7 @@ def lit(x):
     return 'null' if x is None else {str:'string',bool:'boolean',int:'integer',float:'number',list:'array',dict:'object'}[type(x)]
 
 def globals_index():
-    p=SRC/'ui.py'
+    p=SRC/'ui_parts/catalog.py'
     specs=named(p,'NODE_SPECS')
     ui={constant(key):dict(inputs=constant(v.args[1]),outputs=constant(v.args[2]),source=ref(p,key.lineno)) for key,v in zip(specs.keys,specs.values)}
     labels={v:k for k,v in next(ast.literal_eval(b) for a,b in assignments(tree(p)) if isinstance(a,ast.Attribute) and a.attr=='display_to_spec').items()}
@@ -234,7 +237,10 @@ def scan(t):
         for k,o in reads(p):
             add(k,'uiRead',o)
     else:
-        save(p,{'成员','成员设置','成员ID','成员显示','成员批注'})
+        fields_to_save={'成员','成员设置','成员ID','成员显示','成员批注'}
+        save(p,fields_to_save)
+        for module in ('rows','node_ports','scene_merge','graph_scene'):
+            save(SRC/'ui_parts'/(module+'.py'),fields_to_save)
         if t=='组合':
             save(panel('combination'))
     if t=='录制':

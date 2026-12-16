@@ -4,8 +4,10 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from PySide6.QtGui import QImage, QImageReader
+from PySide6.QtGui import QImageReader
 
+from mainapp.script_engine import telemetry, visual
+from mainapp.script_engine.errors import ScriptEngineError
 from mainapp.script_engine.services import recognition as native
 from .frames import MAX_TEMPLATES, MAX_TEMPLATE_PIXELS, box, safe_template
 
@@ -37,8 +39,8 @@ def _colors(frame, params, region):
     from mainapp.script_engine import coord_scale
     if coord_scale.is_active():
         raise ValueError("当前引擎正在缩放原始坐标，请结束缩放回放后再测试颜色。")
-    coords = native._parse_coords(params.get("坐标", ""))
-    if len(coords) > 128 or len(params.get("颜色", "")) > 2048:
+    coords = native._parse_coords(params.get("坐标", params.get("识别坐标", "")))
+    if len(coords) > 128 or len(params.get("颜色", params.get("色值", ""))) > 2048:
         raise ValueError("请减少取色点或颜色数量。")
     if not region:
         for x, y in coords:
@@ -69,19 +71,7 @@ def _load_image(path):
 
 
 def _template_data(img):
-    import cv2
-    import numpy as np
-    bgr = native._local_qimage_to_bgr(img)
-    mask = None
-    if img.hasAlphaChannel():
-        argb = img.convertToFormat(QImage.Format_ARGB32)
-        alpha = np.frombuffer(argb.constBits(), np.uint8).reshape(img.height(), img.width(), 4)[:, :, 3]
-        if int(alpha.min()) < 250:
-            mask = np.where(alpha >= 100, 255, 0).astype(np.uint8)
-            if not mask.any():
-                raise ValueError("模板完全透明。")
-            bgr[mask == 0] = bgr[mask > 0].mean(axis=0).astype(np.uint8)
-    return {"gray": cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY), "bgr": bgr, "mask": mask}
+    return visual.template_data(img)
 
 
 def _images(root, frame, params, region, cache, draft=None):
@@ -108,20 +98,16 @@ def _images(root, frame, params, region, cache, draft=None):
         if path not in cache:
             cache[path] = _load_image(path)
         templates.append({**cache[path], "name": base, "threshold": threshold / 100.0})
-    precise=params.get("原图精确匹配") is True
-    if precise:
-        from mainapp.script_engine import color_match
-        result=color_match.match(frame.crop(region),templates)
-    else:
-        result=image_test._match_templates(frame.crop(region),templates,index=None)
+    precise = params.get("原图精确匹配") is True
+    result = visual.match_templates(frame.crop(region), templates, image_test._match_templates,
+                                    precise=precise)
     result=_describe_matches(result,region)
     result["match_mode"]="native_color" if precise else "template"
     return result
 
 
 def _describe_matches(result,region):
-    if result.get("error"):
-        raise ValueError("图片识别错误 " + str(result["error"]))
+    hits = visual.validated_hits(result)
 
     def describe(item):
         if not item:
@@ -129,12 +115,10 @@ def _describe_matches(result,region):
         info = {"name": str(item.get("name", "")), "score": float(item.get("score", 0)),
                 "threshold": float(item.get("threshold", 1))}
         if item.get("rect") is not None:
-            x, y, w, h = map(int, item["rect"])
-            info.update(rect=[x + region[0], y + region[1], w, h],
-                        center=[x + region[0] + w // 2, y + region[1] + h // 2])
+            rect, center = visual.match_geometry(region, item["rect"])
+            info.update(rect=list(rect), center=list(center))
         return info
 
-    hits = result.get("hits") or []
     best = describe(result.get("best_hit") or (hits[0] if hits else None))
     return {"raw_match": bool(hits), "hit_count": len(hits), "hits": [describe(h) for h in hits[:32]],
             "best_hit": best, "best_candidate": describe(result.get("best_any")),
@@ -150,27 +134,34 @@ class Probe:
 
     def _text(self, frame, params, region):
         if self.ocr is None:
-            from mainapp.zujian.ocr_recognition import _load_ocr_engine_unsafe
-            self.ocr = _load_ocr_engine_unsafe()
-        bgr = native._local_qimage_to_bgr(frame.crop(region))
-        try:
-            result = self.ocr(bgr, use_det=False)
-        except Exception:
-            result = None
-        if not getattr(result, "txts", None):
-            result = self.ocr(bgr)
-        texts = getattr(result, "txts", None) or []
-        text = "\n".join(str(t) for t in texts if str(t).strip())
+            try:
+                from mainapp.zujian.ocr_recognition import _load_ocr_engine_unsafe
+                self.ocr = _load_ocr_engine_unsafe()
+            except Exception as exc:
+                raise ValueError("OCR 文字识别引擎不可用。") from exc
+        result, text = visual.infer_ocr(self.ocr, visual.image_bgr(frame.crop(region)))
         scores = getattr(result, "scores", None)
         match = native._x3a21(params.get("操作模式", "判断结果"), params.get("判断模式", "等于"), text, params)
+        _, center = visual.match_geometry((0,0), region)
         return {"text": text, "raw_match": bool(match["matched"]),
                 "scores": [float(s) for s in scores] if scores is not None else [],
-                "point": [region[0] + region[2] // 2, region[1] + region[3] // 2],
+                "point": list(center),
                 "point_kind": "识别范围中心"}
 
     def test(self, frame, kind, params, *, annotate=True, cache=None, draft=None):
+        # A test inside an active run must use only its supplied pixels. In particular,
+        # a color lookup must never silently capture the live window through FrameHub.
+        context = telemetry.active.set(None)
+        try:
+            return self._test(frame, kind, params, annotate=annotate, cache=cache, draft=draft)
+        except ScriptEngineError as exc:
+            raise ValueError(str(exc)) from exc
+        finally:
+            telemetry.active.reset(context)
+
+    def _test(self, frame, kind, params, *, annotate, cache, draft):
         started = time.monotonic()
-        if params.get("使用传入参数"):
+        if native.ensure_bool(params.get("使用传入参数")):
             raise ValueError("请先将上游传入的范围填入识别范围，并关闭使用传入参数。")
         if any(params.get(k) == "屏幕" for k in ("识别范围坐标系", "图片范围坐标系")):
             raise ValueError("单卡测试使用客户区物理坐标，请先转换屏幕坐标。")
@@ -182,7 +173,7 @@ class Probe:
             if region:
                 rectangle(region,area)
             elif kind=="颜色":
-                check_points(params.get("坐标"),area)
+                check_points(params.get("坐标",params.get("识别坐标")),area)
         if kind == "颜色":
             data = _colors(frame, params, region)
         elif kind not in ("图片", "OCR") or not region:
@@ -195,7 +186,7 @@ class Probe:
                 data = _images(self.root, frame, params, region, cache if cache is not None else {},draft)
         else:
             data = self._text(frame, params, region)
-        matched = bool(data["raw_match"]) != bool(params.get("反向判断", False))
+        matched = bool(data["raw_match"]) != native.ensure_bool(params.get("反向判断"))
         result = {**frame.metadata(), "frame_id": frame.frame_id, "card_type": kind, "matched": matched,
                   "region": region, "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                   "external_actions_executed": False, **data}
@@ -262,7 +253,7 @@ class Probe:
                         raise ValueError("调优前请为图片列表项设置模板名称。")
                     patch = {"图片列表": [{**item, "name": f"{base}-{value}"}]}
                 elif kind == "颜色":
-                    if not 0 <= value <= 255 or "-" in params["颜色"]:
+                    if not 0 <= value <= 255 or "-" in params.get("颜色",params.get("色值","")):
                         raise ValueError("容差应在 0 至 255，请移除色值内单独指定的容差。")
                     patch = {c + "容差": value for c in "RGB"}
                 else:

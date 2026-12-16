@@ -34,10 +34,10 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:614",
+    "XM源码/mainapp/ui_parts/catalog.py:98",
     "XM源码/mainapp/script_engine/models.py:85",
     "XM源码/mainapp/script_engine/services/input_actions.py:774",
-    "XM源码/mainapp/zujian/mouse_actions.py:1993"
+    "XM源码/mainapp/zujian/mouse_actions.py:1983"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -84,11 +84,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2002"
+          "XM源码/mainapp/zujian/mouse_actions.py:1992"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:2006",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1996",
             "fallback": ""
           }
         ],
@@ -113,7 +113,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2003"
+          "XM源码/mainapp/zujian/mouse_actions.py:1993"
         ],
         "engineRead": [
           {
@@ -141,11 +141,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2021"
+          "XM源码/mainapp/zujian/mouse_actions.py:2011"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1763",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1753",
             "fallback": false
           }
         ],
@@ -166,11 +166,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2022"
+          "XM源码/mainapp/zujian/mouse_actions.py:2012"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1771",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1761",
             "fallback": false
           }
         ],
@@ -191,9 +191,9 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2029",
-          "XM源码/mainapp/zujian/mouse_actions.py:2077",
-          "XM源码/mainapp/zujian/mouse_actions.py:2031"
+          "XM源码/mainapp/zujian/mouse_actions.py:2019",
+          "XM源码/mainapp/zujian/mouse_actions.py:2067",
+          "XM源码/mainapp/zujian/mouse_actions.py:2021"
         ],
         "engineRead": [
           {
@@ -219,8 +219,8 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2033",
-          "XM源码/mainapp/zujian/mouse_actions.py:2076"
+          "XM源码/mainapp/zujian/mouse_actions.py:2023",
+          "XM源码/mainapp/zujian/mouse_actions.py:2066"
         ],
         "engineRead": [
           {
@@ -255,12 +255,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2034",
-          "XM源码/mainapp/zujian/mouse_actions.py:2078"
+          "XM源码/mainapp/zujian/mouse_actions.py:2024",
+          "XM源码/mainapp/zujian/mouse_actions.py:2068"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1544",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1534",
             "fallback": null
           }
         ],
@@ -287,12 +287,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2037",
-          "XM源码/mainapp/zujian/mouse_actions.py:2081"
+          "XM源码/mainapp/zujian/mouse_actions.py:2027",
+          "XM源码/mainapp/zujian/mouse_actions.py:2071"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1545",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1535",
             "fallback": 0
           }
         ],
@@ -319,12 +319,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2038",
-          "XM源码/mainapp/zujian/mouse_actions.py:2082"
+          "XM源码/mainapp/zujian/mouse_actions.py:2028",
+          "XM源码/mainapp/zujian/mouse_actions.py:2072"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1546",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1536",
             "fallback": null
           }
         ],
@@ -351,12 +351,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2039",
-          "XM源码/mainapp/zujian/mouse_actions.py:2083"
+          "XM源码/mainapp/zujian/mouse_actions.py:2029",
+          "XM源码/mainapp/zujian/mouse_actions.py:2073"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1547",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1537",
             "fallback": null
           }
         ],
@@ -383,12 +383,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2040",
-          "XM源码/mainapp/zujian/mouse_actions.py:2084"
+          "XM源码/mainapp/zujian/mouse_actions.py:2030",
+          "XM源码/mainapp/zujian/mouse_actions.py:2074"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1548",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1538",
             "fallback": 0
           }
         ],
@@ -415,12 +415,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2041",
-          "XM源码/mainapp/zujian/mouse_actions.py:2085"
+          "XM源码/mainapp/zujian/mouse_actions.py:2031",
+          "XM源码/mainapp/zujian/mouse_actions.py:2075"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1554",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1544",
             "fallback": 0
           }
         ],
@@ -447,12 +447,12 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2048",
-          "XM源码/mainapp/zujian/mouse_actions.py:2092"
+          "XM源码/mainapp/zujian/mouse_actions.py:2038",
+          "XM源码/mainapp/zujian/mouse_actions.py:2082"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1549",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1539",
             "fallback": "平滑移动"
           }
         ],
@@ -478,12 +478,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2049",
-          "XM源码/mainapp/zujian/mouse_actions.py:2093"
+          "XM源码/mainapp/zujian/mouse_actions.py:2039",
+          "XM源码/mainapp/zujian/mouse_actions.py:2083"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1553",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1543",
             "expression": "_default_smooth_speed_node"
           }
         ],
@@ -512,12 +512,12 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2050",
-          "XM源码/mainapp/zujian/mouse_actions.py:2094"
+          "XM源码/mainapp/zujian/mouse_actions.py:2040",
+          "XM源码/mainapp/zujian/mouse_actions.py:2084"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1555",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1545",
             "fallback": ""
           }
         ],
@@ -539,12 +539,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2051",
-          "XM源码/mainapp/zujian/mouse_actions.py:2095"
+          "XM源码/mainapp/zujian/mouse_actions.py:2041",
+          "XM源码/mainapp/zujian/mouse_actions.py:2085"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1556",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1546",
             "expression": "params.get('偏移最小值', 0)"
           }
         ],
@@ -570,12 +570,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2052",
-          "XM源码/mainapp/zujian/mouse_actions.py:2096"
+          "XM源码/mainapp/zujian/mouse_actions.py:2042",
+          "XM源码/mainapp/zujian/mouse_actions.py:2086"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1557",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1547",
             "expression": "params.get('偏移最大值', 0)"
           }
         ],
@@ -602,12 +602,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2053",
-          "XM源码/mainapp/zujian/mouse_actions.py:2097"
+          "XM源码/mainapp/zujian/mouse_actions.py:2043",
+          "XM源码/mainapp/zujian/mouse_actions.py:2087"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1558",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1548",
             "expression": "params.get('偏移最小值', 0)"
           }
         ],
@@ -633,12 +633,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2054",
-          "XM源码/mainapp/zujian/mouse_actions.py:2098"
+          "XM源码/mainapp/zujian/mouse_actions.py:2044",
+          "XM源码/mainapp/zujian/mouse_actions.py:2088"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1559",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1549",
             "expression": "params.get('偏移最大值', 0)"
           }
         ],
@@ -665,12 +665,12 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2060",
-          "XM源码/mainapp/zujian/mouse_actions.py:2104"
+          "XM源码/mainapp/zujian/mouse_actions.py:2050",
+          "XM源码/mainapp/zujian/mouse_actions.py:2094"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1560",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1550",
             "fallback": false
           }
         ],
@@ -691,12 +691,12 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2068",
-          "XM源码/mainapp/zujian/mouse_actions.py:2112"
+          "XM源码/mainapp/zujian/mouse_actions.py:2058",
+          "XM源码/mainapp/zujian/mouse_actions.py:2102"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1562",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1552",
             "fallback": "闪现"
           }
         ],
@@ -721,12 +721,12 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2069",
-          "XM源码/mainapp/zujian/mouse_actions.py:2113"
+          "XM源码/mainapp/zujian/mouse_actions.py:2059",
+          "XM源码/mainapp/zujian/mouse_actions.py:2103"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1563",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1553",
             "expression": "_default_smooth_speed_node"
           }
         ],
@@ -755,12 +755,12 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2070",
-          "XM源码/mainapp/zujian/mouse_actions.py:2114"
+          "XM源码/mainapp/zujian/mouse_actions.py:2060",
+          "XM源码/mainapp/zujian/mouse_actions.py:2104"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/mouse_actions.py:1564",
+            "source": "XM源码/mainapp/zujian/mouse_actions.py:1554",
             "fallback": false
           }
         ],
@@ -781,7 +781,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/mouse_actions.py:2010"
+          "XM源码/mainapp/zujian/mouse_actions.py:2000"
         ]
       },
       "observedIn": "后台注入模式=top",
@@ -981,11 +981,11 @@
     "偏移最小值": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/mouse_actions.py:1556",
+          "source": "XM源码/mainapp/zujian/mouse_actions.py:1546",
           "fallback": 0
         },
         {
-          "source": "XM源码/mainapp/zujian/mouse_actions.py:1558",
+          "source": "XM源码/mainapp/zujian/mouse_actions.py:1548",
           "fallback": 0
         }
       ]
@@ -993,11 +993,11 @@
     "偏移最大值": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/mouse_actions.py:1557",
+          "source": "XM源码/mainapp/zujian/mouse_actions.py:1547",
           "fallback": 0
         },
         {
-          "source": "XM源码/mainapp/zujian/mouse_actions.py:1559",
+          "source": "XM源码/mainapp/zujian/mouse_actions.py:1549",
           "fallback": 0
         }
       ]

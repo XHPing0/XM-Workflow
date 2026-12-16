@@ -19,7 +19,13 @@ from types import MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from mainapp.script_engine.cancellation import CancelledError, CancellationToken
-from mainapp.script_engine import telemetry
+from mainapp.script_engine import telemetry, visual
+from mainapp.script_engine.visual import (
+    image_bgr as _local_qimage_to_bgr,
+    infer_ocr,
+    valid_frame as _valid_frame,
+    validated_hits as _validated_hits,
+)
 from . import shared
 from mainapp.script_engine.detection import detector, wait_poll, local_clock
 from mainapp.script_engine.models import NodeType
@@ -79,11 +85,6 @@ def _x10c1(token: Optional[CancellationToken]) -> None:
         token.throw_if_cancelled()
 
 
-def _valid_frame(image, width, height):
-    return (image is not None and not image.isNull() and
-            (image.width(), image.height()) == (width, height))
-
-
 def _client_bounds(capture, hwnd):
     if not hwnd:
         return None
@@ -114,9 +115,8 @@ def _client_region(capture, hwnd, x, y, width, height):
         client = capture.capture_window_client(hwnd)
         if client is None or client.isNull():
             raise shared.Unavailable("窗口采集失败，未取得目标窗口画面。")
-        if x + width > client.width() or y + height > client.height():
-            raise shared.Unavailable("截图范围超出客户区，请重新框选。")
-        image = client.copy(x, y, width, height)
+        local = visual.local_rect((0, 0, client.width(), client.height()), (x, y, width, height))
+        image = client.copy(*local)
     except (shared.Unavailable, CancelledError):
         raise
     except Exception as exc:
@@ -125,99 +125,6 @@ def _client_region(capture, hwnd, x, y, width, height):
         raise shared.Unavailable("截图区域无效或尺寸不符。")
     telemetry.fallback("capture", "region", "client")
     return image
-
-
-def _validated_hits(result, engine="图片"):
-    if not isinstance(result, dict) or result.get("error") or not isinstance(result.get("hits"), list):
-        raise shared.Unavailable(f"{engine}识别失败，请检查素材、模型和识别参数。")
-    hits = result["hits"]
-    if any(not isinstance(item, dict) for item in hits):
-        raise shared.Unavailable(f"{engine}识别结果格式无效。")
-    return hits
-
-
-def infer_ocr(engine, pixels, token=None):
-    """Use the detector if the direct pass fails or finds no text. An empty reading is valid."""
-    if not callable(engine):
-        raise shared.Unavailable("OCR 文字识别引擎不可用。")
-    if pixels is None:
-        raise shared.Unavailable("OCR 画面转换失败。")
-    failed = False
-    for direct in (True, False):
-        _x10c1(token)
-        try:
-            options = {"use_det": False} if direct else {}
-            result = telemetry.call("inference_ms", engine, pixels, **options)
-            lines = result.txts
-            text = "\n".join(str(t) for t in lines if str(t).strip()) if lines is not None else ""
-        except CancelledError:
-            raise
-        except Exception as exc:
-            if not direct:
-                raise shared.Unavailable("OCR 推理失败，请检查识别引擎。") from exc
-            failed = True
-            continue
-        if direct and not text:
-            continue
-        _x10c1(token)
-        if not direct and failed:
-            telemetry.fallback("ocr", "recognize", "detect")
-        return result, text
-
-
-def _local_qimage_to_bgr(img) -> Any:
-    try:
-        import numpy as np
-    except Exception:
-        return None
-    try:
-        import cv2
-    except Exception:
-        return None
-    if img is None:
-        return None
-    if hasattr(img, _afd('p6lTVB5d')) and img.isNull():
-        return None
-    try:
-        from PySide6.QtGui import QImage as _QImage
-        fmt_rgba = getattr(_QImage, _afd('iLVvTBNF8guizZo4/VVd'), None)
-    except Exception:
-        fmt_rgba = None
-    q = img
-    if fmt_rgba is not None:
-        try:
-            q = img.convertToFormat(fmt_rgba)
-        except Exception:
-            q = img
-    try:
-        w = int(q.width())
-        h = int(q.height())
-    except Exception:
-        return None
-    if w <= 0 or h <= 0:
-        return None
-    ptr = q.bits()
-    if hasattr(ptr, _afd('vb9pUhtLyA==')):
-        try:
-            ptr.setsize(q.sizeInBytes())
-        except Exception:
-            try:
-                ptr.setsize(int(h) * int(q.bytesPerLine()))
-            except Exception:
-                pass
-    try:
-        arr = np.frombuffer(ptr, dtype=np.uint8)
-        bpl = int(q.bytesPerLine())
-        if bpl <= 0:
-            return None
-        arr = arr.reshape((int(h), int(bpl // 4), 4))
-        arr = arr[:, :int(w), :]
-    except Exception:
-        return None
-    try:
-        return cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
-    except Exception:
-        return None
 
 
 def _xbdf1(img_test, ocr_test, img) -> Any:
@@ -1292,20 +1199,18 @@ class RecognitionService:
         try:
             if engine == "YOLO模型":
                 match_result = telemetry.call("inference_ms", _yolo_match_region, params, env, region_img)
-            elif precise:
-                from .. import color_match
-                match_result = telemetry.call("inference_ms", color_match.match, region_img, templates,
-                                              check=lambda: _x10c1(token))
             else:
-                match_result = telemetry.call("inference_ms", match_templates, region_img, templates, index=node_index)
+                match_result = visual.match_templates(region_img, templates, match_templates, precise=precise,
+                                                       index=node_index, token=token)
         except (CancelledError, shared.Unavailable):
             raise
         except Exception as exc:
             raise shared.Unavailable("图片识别异常，请检查模板或模型。") from exc
         _x10c1(token)
-        hits = _validated_hits(match_result, "图片目标模型" if engine == "YOLO模型" else "图片")
         if engine == "YOLO模型":
+            _validated_hits(match_result, "图片目标模型")
             _publish_yolo_overlay(env, params, screen_rect, region_img, match_result)
+        hits = match_result["hits"]
         best_hit = match_result.get("best_hit")
         best_any = match_result.get("best_any")
         raw_match = bool(hits)
@@ -1366,19 +1271,10 @@ class RecognitionService:
                         rx_i, ry_i, rw_i, rh_i = coord_scale.scale_rect(rx_i, ry_i, rw_i, rh_i)
                 except Exception:
                     pass
-                hit_rect_screen = to_rect(
-                    int(screen_rect.x) + rx_i,
-                    int(screen_rect.y) + ry_i,
-                    rw_i,
-                    rh_i,
-                    CoordinateSpace.SCREEN,
-                )
-                center = PointValue(
-                    CoordinateSpace.SCREEN,
-                    int(screen_rect.x) + rx_i + rw_i // 2,
-                    int(screen_rect.y) + ry_i + rh_i // 2,
-                )
-
+                hit_box, point = visual.match_geometry((screen_rect.x, screen_rect.y),
+                                                       (rx_i, ry_i, rw_i, rh_i))
+                hit_rect_screen = to_rect(*hit_box, CoordinateSpace.SCREEN)
+                center = PointValue(CoordinateSpace.SCREEN, *point)
 
                 hit_rect_out = hit_rect_screen
                 center_out = center
@@ -2215,17 +2111,12 @@ class RecognitionService:
                 cond, env, img_test, cache=self._template_cache, cache_lock=self._template_cache_lock)
             if missing or not templates:
                 raise shared.Unavailable("图片侦测缺少有效模板，请检查素材。")
-            if cond.get("原图精确匹配") is True:
-                from .. import color_match
-                match = color_match.match
-            else:
-                match = img_test._match_templates
-            result = telemetry.call("inference_ms", match, region_img, templates)
+            result = visual.match_templates(region_img, templates, img_test._match_templates,
+                                            precise=cond.get("原图精确匹配") is True)
         except (shared.Unavailable, CancelledError):
             raise
         except Exception as exc:
             raise shared.Unavailable("图片侦测加载或识别失败。") from exc
-        _validated_hits(result)
         return result
 
     def _image_cond_ok(self, cond: Mapping[str, Any], region_img: Any,
@@ -2835,11 +2726,6 @@ def _candidate_template_paths(script_dir: str, card_folder: str, subfolder: str,
 def _x2d38(params: Mapping[str, Any], env: RuntimeEnvironment,
                            img_test, *, cache: Optional[Dict[Tuple[str, int, int], Any]] = None,
                            cache_lock: Optional[threading.RLock] = None) -> Tuple[List[Dict[str, Any]], List[str], bool]:
-    try:
-        import cv2
-    except Exception:
-        return [], [], True
-
     raw = params.get(_afd('K0Gjxvu2SNFyZ3qo'), [])
     items: List[Dict[str, Any]] = []
     if isinstance(raw, list):
@@ -2852,11 +2738,8 @@ def _x2d38(params: Mapping[str, Any], env: RuntimeEnvironment,
     card_folder = str(params.get(_afd('K0Gjxvu2SPR9almoIMD1sBmx0gX0783A'), "") or "").strip()
     script_dir = str(env.script_dir or "").strip()
     split_name = getattr(img_test, _afd('kaltTRtF8jeE4r5ftgQIP+NXRNc2cw=='), None)
-    qimage_to_bgr = getattr(img_test, _afd('kat0TBNWyAaR4IRioh8='), None)
     if not callable(split_name):
         split_name = lambda s: (str(s).strip(), 100)
-    if not callable(qimage_to_bgr):
-        qimage_to_bgr = _local_qimage_to_bgr
 
     from PySide6.QtGui import QPixmap, QImage
 
@@ -2937,60 +2820,12 @@ def _x2d38(params: Mapping[str, Any], env: RuntimeEnvironment,
         if img is None or (hasattr(img, _afd('p6lTVB5d')) and img.isNull()):
             missing = True
             continue
-        try:
-            bgr = qimage_to_bgr(img)
-        except Exception:
-            bgr = None
-        if bgr is None:
-            missing = True
-            continue
-        try:
-            gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-        except Exception:
-            missing = True
-            continue
-
-        mask = None
-        try:
-            if hasattr(img, _afd('prtuYB5BxTim57puqwgJ')) and img.hasAlphaChannel():
-                a_img = img.convertToFormat(QImage.Format_ARGB32)
-                _w = int(a_img.width())
-                _h = int(a_img.height())
-                if _w > 0 and _h > 0:
-                    _ptr = a_img.bits()
-                    if hasattr(_ptr, _afd('vb9pUhtLyA==')):
-                        try:
-                            _ptr.setsize(a_img.sizeInBytes())
-                        except Exception:
-                            pass
-                    import numpy as _np
-                    _arr = _np.frombuffer(_ptr, dtype=_np.uint8).reshape(
-                        (int(_h), int(a_img.bytesPerLine() // 4), 4))[:, :_w, :]
-                    _alpha = _arr[:, :, 3]
-                    if int(_alpha.min()) < 250:
-                        mask = _np.where(_alpha >= 100, 255, 0).astype(_np.uint8)
-        except Exception:
-            mask = None
+        data = visual.template_data(img)
+        gray, bgr, mask = data["gray"], data["bgr"], data["mask"]
         try:
             threshold = float(max(0, min(100, int(sim)))) / 100.0
-        except Exception:
+        except (TypeError, ValueError, OverflowError):
             threshold = 1.0
-
-
-
-
-
-        if mask is not None:
-            try:
-                import numpy as _np
-                _keep = mask > 0
-                if bool(_keep.any()):
-                    _mean = bgr[_keep].mean(axis=0).astype(_np.uint8)
-                    bgr = bgr.copy()
-                    bgr[~_keep] = _mean
-                    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-            except Exception:
-                pass
         if cache is not None and key is not None:
             if cache_lock is not None:
                 with cache_lock:

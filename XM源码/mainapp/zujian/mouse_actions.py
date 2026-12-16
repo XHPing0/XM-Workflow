@@ -1414,15 +1414,6 @@ class MouseActionsSettingsDialog(QDialog):
             "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }"
             f"{group_ss}"
         )
-        # 拼上全软件统一的控件皮肤 (下拉框/微调框/滚动条/列表/文本域…):
-        # 本弹窗自己那份只保留卡片特有的部分, 控件样式一律以皮肤为准。
-        _skin_applied = False
-        try:
-            from login_window import control_skin_qss
-            ss = ss + control_skin_qss(bool(is_dark))
-            _skin_applied = True
-        except Exception:
-            pass
         try:
             self.setStyleSheet(ss)
         except Exception:
@@ -1430,9 +1421,8 @@ class MouseActionsSettingsDialog(QDialog):
         try:
             for cb in self.findChildren(_ArrowComboBox):
                 try:
-                    # 皮肤里已经带了箭头图片, 关掉自绘避免双箭头
-                    cb.use_stylesheet_arrow = bool(_skin_applied)
-                    cb.set_arrow_color(None if _skin_applied else combo_arrow)
+                    cb.use_stylesheet_arrow = False
+                    cb.set_arrow_color(combo_arrow)
                 except Exception:
                     pass
         except Exception:

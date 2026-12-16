@@ -179,7 +179,7 @@ def make():
         'cards':indexes,'rules':rules,'scenarios':examples,'reports':['reports/'+n+'.json' for n in ('coverage','differences','panels','scenarios','roundtrip','snippets')]}
     write('manifest.json',manifest)
     write('reports/differences.json',{'conflicts':diffs,'confirmed':[{'card':k,'detail':d,'status':STATUS[0]} for k,d in verified],
-        'excluded':[{'keys':['真','假'],'source':ref(SRC/'ui.py','NodeItem._show_decision_controls:return False'),'reason':'_show_decision_controls 恒为 False，判断通过端口和参数表达。'}],
+        'excluded':[{'keys':['真','假'],'source':ref(SRC/'ui_parts/node_rows.py','NodeRows._show_decision_controls:return False'),'reason':'_show_decision_controls 恒为 False，判断通过端口和参数表达。'}],
         'pending':[{'card':t,'status':STATUS[3],'scope':p['limitations']} for t,p in probes.items()],
         'notes':[
         {'status':STATUS[0],'scope':'循环终止通知','detail':'引擎使用节点对象发送终止事件，场景 12 核对终止通知与实际循环轮数。','sources':[ref(SRC/'script_engine/session.py','ScriptSession._ensure_term_watcher:self._loop_term_hit[loop_key] ='),ref(SRC/'script_engine/session.py','ScriptSession._record_loop_progress:node=self.plan.node(source_node)')]},

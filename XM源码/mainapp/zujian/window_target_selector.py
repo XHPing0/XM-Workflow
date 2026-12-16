@@ -728,15 +728,7 @@ def apply_dialog_popup_theme(dialog) -> None:
         "QMenu::item { padding: 5px 22px; }"
         f"QMenu::item:selected {{ background: {popup_hover_bg}; color: {popup_hover_text}; }}"
     )
-    # 拼上全软件统一的控件皮肤 (下拉框/微调框/滚动条/列表/文本域…),
     # 这样卡片类弹窗里的控件和其它界面长得一模一样, 不会一半现代一半原生。
-    _skin_applied = False
-    try:
-        from login_window import control_skin_qss
-        ss = ss + control_skin_qss(bool(dark))
-        _skin_applied = True
-    except Exception:
-        pass
 
     try:
         dialog.setStyleSheet(ss)
@@ -798,10 +790,9 @@ def apply_dialog_popup_theme(dialog) -> None:
         for cb in dialog.findChildren(QComboBox):
             if not hasattr(cb, "_arrow_color"):
                 continue
-            # 皮肤里已经带了箭头图片, 再自绘会叠成双箭头
             try:
-                cb.use_stylesheet_arrow = bool(_skin_applied)
-                cb.set_arrow_color(None if _skin_applied else arrow_color)
+                cb.use_stylesheet_arrow = False
+                cb.set_arrow_color(arrow_color)
             except Exception:
                 pass
     except Exception:

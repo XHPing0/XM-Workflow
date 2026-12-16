@@ -29,7 +29,7 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:619",
+    "XM源码/mainapp/ui_parts/catalog.py:103",
     "XM源码/mainapp/script_engine/models.py:90",
     "XM源码/mainapp/script_engine/contracts.py:186",
     "XM源码/mainapp/script_engine/executors/calls.py:150"

@@ -2698,14 +2698,6 @@ class ScriptRecordingDialog(QDialog):
             f"QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0px; background: transparent; }}"
             f"QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{ background: transparent; }}"
         )
-        # 拼上全软件统一的控件皮肤: 控件样式一律以皮肤为准
-        _skin_applied = False
-        try:
-            from login_window import control_skin_qss
-            ss = ss + control_skin_qss(bool(is_dark))
-            _skin_applied = True
-        except Exception:
-            pass
         try:
             self.setStyleSheet(ss)
         except Exception:
@@ -2713,7 +2705,7 @@ class ScriptRecordingDialog(QDialog):
         try:
             for cb in self.findChildren(_ArrowComboBox):
                 try:
-                    cb.use_stylesheet_arrow = bool(_skin_applied)
+                    cb.use_stylesheet_arrow = False
                 except Exception:
                     pass
         except Exception:

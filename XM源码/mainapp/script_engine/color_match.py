@@ -47,10 +47,8 @@ def match(image,templates,*,check=lambda:None):
     Recompute the final error on the actual samples, never on a downsampled copy.
     """
     import cv2
-    from .services.recognition import _local_qimage_to_bgr
-    source=_local_qimage_to_bgr(image)
-    if source is None:
-        return {"error":"无法读取原始像素"}
+    from .visual import image_bgr
+    source=image_bgr(image)
     hits,closest=[],None
     for item in templates:
         check()

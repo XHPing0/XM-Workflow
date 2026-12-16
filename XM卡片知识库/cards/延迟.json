@@ -32,7 +32,7 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:615",
+    "XM源码/mainapp/ui_parts/catalog.py:99",
     "XM源码/mainapp/script_engine/models.py:86",
     "XM源码/mainapp/script_engine/executors/default.py:137",
     "XM源码/mainapp/script_engine/time_parameters.py:128",
@@ -77,12 +77,12 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/delay_interval.py:490",
+          "XM源码/mainapp/zujian/delay_interval.py:480",
           "XM工作流编辑器/启动器/time_parameters.py:425"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/delay_interval.py:391",
+            "source": "XM源码/mainapp/zujian/delay_interval.py:381",
             "fallback": null
           }
         ],
@@ -113,11 +113,11 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/delay_interval.py:492"
+          "XM源码/mainapp/zujian/delay_interval.py:482"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/delay_interval.py:388",
+            "source": "XM源码/mainapp/zujian/delay_interval.py:378",
             "expression": "params.get('延迟', 0)"
           }
         ],
@@ -148,11 +148,11 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/delay_interval.py:496"
+          "XM源码/mainapp/zujian/delay_interval.py:486"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/delay_interval.py:389",
+            "source": "XM源码/mainapp/zujian/delay_interval.py:379",
             "expression": "params.get('抖动最小', 0)"
           }
         ],
@@ -183,11 +183,11 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/delay_interval.py:497"
+          "XM源码/mainapp/zujian/delay_interval.py:487"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/delay_interval.py:390",
+            "source": "XM源码/mainapp/zujian/delay_interval.py:380",
             "expression": "params.get('抖动最大', 0)"
           }
         ],
@@ -312,7 +312,7 @@
     "延迟": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/delay_interval.py:388",
+          "source": "XM源码/mainapp/zujian/delay_interval.py:378",
           "fallback": 0
         }
       ]
@@ -320,7 +320,7 @@
     "抖动最小": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/delay_interval.py:389",
+          "source": "XM源码/mainapp/zujian/delay_interval.py:379",
           "fallback": 0
         }
       ]
@@ -328,7 +328,7 @@
     "抖动最大": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/delay_interval.py:390",
+          "source": "XM源码/mainapp/zujian/delay_interval.py:380",
           "fallback": 0
         }
       ]

@@ -114,7 +114,7 @@ def catalog():
     add('图片命中后传递中心', '将图片结果的中心位置传给鼠标卡片，由正则线触发单击。确认-90 表示相似度阈值 90%，模拟命中点与识别范围中心不同。',
         [image, mouse], [edge(2, '正则', 3), data(2, 3)],
         [case('模板命中', {'2': True}, ['左键 (214,132)']), case('未匹配', {'2': False}, [])],
-        [function_ref('services/recognition.py','_recognize_image'), function_ref('services/recognition.py','_validated_hits'), function_ref('services/input_actions.py','_run_mouse')],
+        [function_ref('services/recognition.py','_recognize_image'), function_ref('visual.py','validated_hits'), function_ref('services/input_actions.py','_run_mouse')],
         resources=['示例素材/确认.png 是占位路径，实际使用前需在图片卡片中重新选择模板并确认识别范围。'])
     add('颜色识别后执行', '在 (180,140) 比较颜色，各通道容差为 4。匹配时按 A，偏差越界时不操作。',
         [color, key('A')], [edge(2, '正则', 3)],

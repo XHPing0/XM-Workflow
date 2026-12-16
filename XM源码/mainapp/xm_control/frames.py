@@ -12,6 +12,7 @@ import re
 from PySide6.QtCore import QBuffer, QIODevice, QRect, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen
 
+from mainapp.script_engine import visual
 from . import documents
 
 LIFETIME = 600
@@ -60,6 +61,10 @@ class Frame:
     timestamp_ms: int = field(default_factory=lambda: time.time_ns() // 1_000_000)
     info: dict = field(default_factory=dict)
 
+    def __post_init__(self):
+        if len(self.rect) != 4 or not visual.valid_frame(self.image, *self.rect[2:]):
+            raise ValueError("画面尺寸与记录不符，请刷新画面。")
+
     def metadata(self):
         data = dict(self.info)
         if data:
@@ -67,12 +72,12 @@ class Frame:
         return data
 
     def crop(self, rect):
-        x, y, w, h = box(rect, self.rect)
-        return self.image.copy(x - self.rect[0], y - self.rect[1], w, h)
+        local = visual.local_rect(self.rect, box(rect, self.rect))
+        return self.image.copy(*local)
 
     def rgb(self, x, y):
-        box([x, y, 1, 1], self.rect)
-        return self.image.pixelColor(x - self.rect[0], y - self.rect[1]).name().upper()
+        px, py, _, _ = visual.local_rect(self.rect, box([x, y, 1, 1], self.rect))
+        return self.image.pixelColor(px, py).name().upper()
 
     def annotate(self, region=None, matches=(), points=()):
         image = self.image.copy()

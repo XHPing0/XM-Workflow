@@ -32,7 +32,7 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:607",
+    "XM源码/mainapp/ui_parts/catalog.py:91",
     "XM源码/mainapp/script_engine/models.py:78",
     "XM源码/mainapp/script_engine/manager.py:94",
     "XM源码/mainapp/script_engine/hotkeys.py:228"

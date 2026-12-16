@@ -2,8 +2,8 @@
   "title": "连接约束和编译诊断",
   "summary": "流程、参数、条件各自连线。收录编译器和延迟扩展声明的 39 种错误、8 种警告及修复建议。",
   "sources": [
-    "XM源码/mainapp/ui.py:6088",
-    "XM源码/mainapp/ui.py:8249",
+    "XM源码/mainapp/ui_parts/scene_connections.py:62",
+    "XM源码/mainapp/ui_parts/graph_scene.py:886",
     "XM源码/mainapp/script_engine/models.py:115",
     "XM源码/mainapp/script_engine/models.py:185",
     "XM源码/mainapp/script_engine/compiler.py:85",

@@ -20,7 +20,7 @@ finally:
 
 APP = "XM源码/mainapp/"
 ENGINE = APP + "script_engine/"
-UI = APP + "ui.py"
+UI = APP + "ui_parts/"
 MODEL = ENGINE + "models.py"
 COMPILER = ENGINE + "compiler.py"
 SESSION = ENGINE + "session.py"
@@ -85,8 +85,9 @@ def ports():
     return document(
         "端口名称与双端声明",
         "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
-        refs((UI, "NODE_SPECS", "NodeItem.build_ports", "GraphScene._can_connect_ports",
-              "ComponentLibraryWidget.__init__:self.display_to_spec ="),
+        refs((UI + "catalog.py", "NODE_SPECS", "ComponentLibraryWidget.__init__:self.display_to_spec ="),
+             (UI + "node_ports.py", "NodePorts.build_ports"),
+             (UI + "scene_connections.py", "SceneConnections._can_connect_ports"),
              (MODEL, "NodeType", "_x4860", "PortKind", "strip_member_prefix", "resolve_node_ports",
               "_x4860:(NodeType.CHANGE,", "_x4860:(NodeType.STABILITY,"),
              (TIME, "install_engine:models.NODE_SPECS['延迟']", "install_editor:ui.NODE_SPECS['延迟']"),
@@ -190,7 +191,8 @@ def connections():
     return document(
         "连接约束和编译诊断",
         f"流程、参数、条件各自连线。收录编译器和延迟扩展声明的 {counts['error']} 种错误、{counts['warning']} 种警告及修复建议。",
-        refs((UI, "GraphScene._can_connect_ports", "GraphScene.deserialize:def pick("),
+        refs((UI + "scene_connections.py", "SceneConnections._can_connect_ports"),
+             (UI + "graph_scene.py", "GraphScene.deserialize:def pick("),
              (MODEL, "PortKind", "resolve_node_ports"),
              (COMPILER, "_x090d", "_x1d2e", "compile_workflow:if len(start_ids) == 0",
               "compile_workflow:if signature in seen_edge_signatures", "compile_workflow:if src_port not in",
@@ -279,7 +281,7 @@ def conditions():
     return document(
         "识别分支与条件输入",
         "用正则和负则选择接下来的路径，用条件口决定是否执行已被流程触发的动作。同一条件口接多个来源时任一命中即通过。",
-        refs((MODEL, "_x4860", "resolve_node_ports"), (UI, "NodeItem._show_decision_controls"),
+        refs((MODEL, "_x4860", "resolve_node_ports"), (UI + "node_rows.py", "NodeRows._show_decision_controls"),
              (SESSION, "_xd3c4", "ScriptSession._run_activation:if node.node_type in _xd3c4",
               "ScriptSession._evaluate_one_condition", "ScriptSession._evaluate_conditions",
               "ScriptSession._evaluate_conditions:pending.cancel()", "ScriptSession._evaluate_conditions:if errors:"),
@@ -314,8 +316,8 @@ def loops():
         "循环设置由有效的回边配置优先决定，缺失时读取循环头节点。时长以秒计，次数按回跳判断计数。",
         refs((PANEL + "loop_settings_dialog.py", "LOOP_MODES", "save_loop_settings",
               "_x027c.__init__:self.spin_count.setRange", "_x027c.__init__:self.spin_duration.setRange", "_x027c.result"),
-             (UI, "GraphScene._loop_term_candidates:if tname not in", "GraphScene._loop_term_candidates:out.append((nid, label))",
-              "GraphScene._open_loop_settings"),
+             (UI + "scene_connections.py", "SceneConnections._loop_term_candidates:if tname not in",
+              "SceneConnections._loop_term_candidates:out.append((nid, label))", "SceneConnections._open_loop_settings"),
              (COMPILER, "_xdbea", "compile_workflow:if ce.source_node != ce.target_node", "compile_workflow:control_cycles =",
               "compile_workflow:loop_spec_map:", "compile_workflow:_term_source_types ="),
              (SESSION, "ScriptSession._run_activation:spec = self.plan.loop_specs.get(via_loop)",
@@ -356,9 +358,12 @@ def containers():
     return document(
         "组合、顺序与成员端口",
         "组合在同一轮识别，默认全部满足。顺序逐个执行动作。成员序号从 1 开始，传参和条件连线按序号展开。",
-        refs((UI, "MemberRowItem.contextMenuEvent:settings[idx0], settings[j] =", "NodeItem.build_ports",
-              "GraphScene.paste_card_clipboard:ids = list(p.get", "GraphScene.merge_recognition_nodes:member_ids =",
-              "GraphScene.serialize:rows = list(getattr(node,", "CompositeNodeSettingsDialog._allowed_members",
+        refs((UI + "rows.py", "MemberRowItem.contextMenuEvent:settings[idx0], settings[j] ="),
+             (UI + "node_ports.py", "NodePorts.build_ports"),
+             (UI + "scene_assets.py", "SceneAssets.paste_card_clipboard:ids = list(p.get"),
+             (UI + "scene_merge.py", "SceneMerge.merge_recognition_nodes:member_ids ="),
+             (UI + "graph_scene.py", "GraphScene.serialize:rows = list(getattr(node,"),
+             (UI + "composite.py", "CompositeNodeSettingsDialog._allowed_members",
               "CompositeNodeSettingsDialog._on_move:self._settings[idx],"),
              (MODEL, "NODE_SPECS", "strip_member_prefix", "resolve_node_ports"),
              (COMPILER, "_x8319", "_x14d8", "_xf2c8:validate(params, len(cleaned_members))",
@@ -401,6 +406,7 @@ def resources():
         "坐标、窗口与本地资源",
         "先确定屏幕或客户区坐标、制作和运行环境，再核对模板、模型、录制与寻路文件。图能编译不能保证这些资源可用。",
         refs((ENGINE + "values.py", "CoordinateSpace", "PointValue", "RectValue"), (SERVICES + "capture.py", "parse_text_rect"),
+             (ENGINE + "visual.py", "local_rect", "valid_frame", "template_data", "match_templates", "infer_ocr", "match_geometry"),
              (SERVICES + "base.py", "ensure_bound_window", "RuntimeEnvironment.with_target_window"),
              (PANEL + "window_target_store.py", "PARAM_ENABLED", "card_target_window"),
              (PANEL + "window_target_selector.py", "WindowTargetSelector.save_to_params"),
@@ -414,8 +420,11 @@ def resources():
               "InputActionService._run_mouse:point = PointValue(ws_space, x, y)"),
              (ENGINE + "coord_scale.py", "clear", "scale_point", "scale_rect"),
              ("XM源码/player/player_main.py", "PlayerWindow._env_mismatch_text", "PlayerWindow._apply_resolution_policy"),
-             (UI, "GraphScene._copy_card_local_files", "GraphScene._copy_image_card_files", "GraphScene.add_node:from mainapp.zujian.image_recognition",
-              "MainWindow.__init__:coord_scale.clear()", "MainWindow._ensure_script_folder", "MainWindow.on_open"),
+             (UI + "scene_assets.py", "SceneAssets._copy_card_local_files", "SceneAssets._copy_image_card_files"),
+             (UI + "graph_scene.py", "GraphScene.add_node:from mainapp.zujian.image_recognition"),
+             (UI + "main_window.py", "MainWindow.__init__:coord_scale.clear()"),
+             (UI + "workflow_storage.py", "WorkflowStorage._ensure_script_folder"),
+             (UI + "workflow_manager.py", "WorkflowManager.on_open"),
              (PANEL + "image_recognition.py", "card_image_base_dir", "card_folder_name"),
              (PANEL + "yolo_dataset.py", "resolve_model_reference"),
              (SERVICES + "recording.py", "RecordingService.play_recording", "_xefa7", "_resolve_jslz_path"),
@@ -456,11 +465,12 @@ def workflow_format():
         "完整图的连线引用节点 id，卡片剪贴板的连线引用从 0 开始的数组下标，整工作流剪贴板还携带源目录和文件清单。",
         refs((ENGINE + "capture_profile.py", "normalize", "resolve"),
              (APP + "xm_control/fusion_vision_fields.py", "window_fields"),
-             (UI, "GraphScene.build_card_clipboard", "GraphScene.paste_card_clipboard",
-              "GraphScene.paste_card_clipboard:ids = list(p.get", "GraphScene.generate_card_id",
-              "GraphScene.serialize", "GraphScene.deserialize", "GraphScene.deserialize:saved_id =",
-              "GraphScene.deserialize:for e in data.get", "copy_nodes_to_clipboard", "paste_cards_from_clipboard",
-              "MainWindow.encode_workflow"), (APP + "group_frame.py", "GroupFrameItem.serialize"),
+             (UI + "scene_assets.py", "SceneAssets.build_card_clipboard", "SceneAssets.paste_card_clipboard",
+              "SceneAssets.paste_card_clipboard:ids = list(p.get"),
+             (UI + "graph_scene.py", "GraphScene.generate_card_id", "GraphScene.serialize", "GraphScene.deserialize",
+              "GraphScene.deserialize:saved_id =", "GraphScene.deserialize:for e in data.get"),
+             (UI + "clipboard.py", "copy_nodes_to_clipboard", "paste_cards_from_clipboard"),
+             (UI + "workflow_storage.py", "WorkflowStorage.encode_workflow"), (APP + "group_frame.py", "GroupFrameItem.serialize"),
              (COMPILER, "_xdea7", "_x090d", "compile_workflow"),
              (CLIP, "WORKFLOW_MIME", "_workflow_payload", "copy_workflow", "_relocate", "paste_workflow",
               "install_editor:original_paste =", "install_editor.build:return json.dumps", "install_editor.paste:failed =",

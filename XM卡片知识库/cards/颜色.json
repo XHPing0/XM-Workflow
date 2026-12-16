@@ -35,10 +35,10 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:611",
+    "XM源码/mainapp/ui_parts/catalog.py:95",
     "XM源码/mainapp/script_engine/models.py:82",
-    "XM源码/mainapp/script_engine/services/recognition.py:917",
-    "XM源码/mainapp/script_engine/services/recognition.py:2420"
+    "XM源码/mainapp/script_engine/services/recognition.py:824",
+    "XM源码/mainapp/script_engine/services/recognition.py:2311"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -85,17 +85,17 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4625"
+          "XM源码/mainapp/zujian/color_recognition.py:4616"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4435",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4426",
             "fallback": "前台模式"
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:920",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:827",
             "fallback": "前台模式"
           }
         ]
@@ -115,17 +115,17 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4629"
+          "XM源码/mainapp/zujian/color_recognition.py:4620"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4448",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4439",
             "fallback": "单点取色"
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:923",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:830",
             "fallback": "单点取色"
           }
         ]
@@ -145,17 +145,17 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4633"
+          "XM源码/mainapp/zujian/color_recognition.py:4624"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4461",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4452",
             "fallback": false
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:926",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:833",
             "fallback": false
           }
         ]
@@ -170,17 +170,17 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4641"
+          "XM源码/mainapp/zujian/color_recognition.py:4632"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4472",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4463",
             "fallback": ""
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:933",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:840",
             "expression": "params.get('识别坐标', '')"
           }
         ]
@@ -197,15 +197,15 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4653"
+          "XM源码/mainapp/zujian/color_recognition.py:4644"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4479",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4470",
             "expression": "params.get('X', '')"
           },
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4474",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4465",
             "expression": "params.get('X', '')"
           }
         ]
@@ -220,15 +220,15 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4654"
+          "XM源码/mainapp/zujian/color_recognition.py:4645"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4480",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4471",
             "expression": "params.get('Y', '')"
           },
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4475",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4466",
             "expression": "params.get('Y', '')"
           }
         ]
@@ -243,15 +243,15 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4655"
+          "XM源码/mainapp/zujian/color_recognition.py:4646"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4479",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4470",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4474",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4465",
             "fallback": ""
           }
         ]
@@ -266,15 +266,15 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4656"
+          "XM源码/mainapp/zujian/color_recognition.py:4647"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4480",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4471",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4475",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4466",
             "fallback": ""
           }
         ]
@@ -289,17 +289,17 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4660"
+          "XM源码/mainapp/zujian/color_recognition.py:4651"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4466",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4457",
             "fallback": ""
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:954",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:861",
             "fallback": ""
           }
         ]
@@ -315,17 +315,17 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4664"
+          "XM源码/mainapp/zujian/color_recognition.py:4655"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4489",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4480",
             "fallback": "#FFFFFF"
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:934",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:841",
             "expression": "params.get('色值', '')"
           }
         ]
@@ -342,17 +342,17 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4668"
+          "XM源码/mainapp/zujian/color_recognition.py:4659"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4503",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4494",
             "fallback": 0
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:928",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:835",
             "fallback": 0
           }
         ],
@@ -371,17 +371,17 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4669"
+          "XM源码/mainapp/zujian/color_recognition.py:4660"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4504",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4495",
             "fallback": 0
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:929",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:836",
             "fallback": 0
           }
         ],
@@ -400,17 +400,17 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4670"
+          "XM源码/mainapp/zujian/color_recognition.py:4661"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4505",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4496",
             "fallback": 0
           }
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:930",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:837",
             "fallback": 0
           }
         ],
@@ -429,11 +429,11 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4683"
+          "XM源码/mainapp/zujian/color_recognition.py:4674"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4515",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4506",
             "fallback": null
           }
         ]
@@ -453,11 +453,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/color_recognition.py:4692"
+          "XM源码/mainapp/zujian/color_recognition.py:4683"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/color_recognition.py:4516",
+            "source": "XM源码/mainapp/zujian/color_recognition.py:4507",
             "fallback": null
           }
         ]
@@ -630,7 +630,7 @@
     "识别坐标": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:933",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:840",
           "fallback": ""
         }
       ]
@@ -638,7 +638,7 @@
     "色值": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:934",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:841",
           "fallback": ""
         }
       ]

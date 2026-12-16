@@ -197,9 +197,9 @@ OCR 模型与可用画面。后台识别需有效的窗口绑定。
 
 源码位置相对于 XM-Workflow。每个字段的写入、读取位置见卡片 JSON 的 evidence。
 
-- `XM源码/mainapp/ui.py:610`
+- `XM源码/mainapp/ui_parts/catalog.py:94`
 - `XM源码/mainapp/script_engine/models.py:81`
-- `XM源码/mainapp/script_engine/services/recognition.py:1452`
-- `XM源码/mainapp/script_engine/services/recognition.py:3046`
+- `XM源码/mainapp/script_engine/services/recognition.py:1348`
+- `XM源码/mainapp/script_engine/services/recognition.py:2881`
 - `XM源码/mainapp/script_engine/executors/default.py:188`
 - `XM源码/mainapp/script_engine/time_parameters.py:240`

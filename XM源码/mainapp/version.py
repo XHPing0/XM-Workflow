@@ -1,2 +1,2 @@
 """Version shared by the local editor, diagnostics and startup checks."""
-APP_VERSION = "3.3.3"
+APP_VERSION = "3.3.4"

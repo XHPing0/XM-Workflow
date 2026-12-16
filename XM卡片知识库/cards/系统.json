@@ -33,7 +33,7 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:622",
+    "XM源码/mainapp/ui_parts/catalog.py:106",
     "XM源码/mainapp/script_engine/models.py:93",
     "XM源码/mainapp/script_engine/services/system.py:41",
     "XM源码/mainapp/zujian/system_actions.py:1218"

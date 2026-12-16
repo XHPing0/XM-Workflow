@@ -94,8 +94,8 @@
     "示例素材/确认.png 是占位路径，实际使用前需在图片卡片中重新选择模板并确认识别范围。"
   ],
   "sources": [
-    "XM源码/mainapp/script_engine/services/recognition.py:1144",
-    "XM源码/mainapp/script_engine/services/recognition.py:130",
+    "XM源码/mainapp/script_engine/services/recognition.py:1051",
+    "XM源码/mainapp/script_engine/visual.py:71",
     "XM源码/mainapp/script_engine/services/input_actions.py:774"
   ],
   "status": "已验证",

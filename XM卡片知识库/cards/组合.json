@@ -80,7 +80,7 @@
     }
   },
   "sources": [
-    "XM源码/mainapp/ui.py:623",
+    "XM源码/mainapp/ui_parts/catalog.py:107",
     "XM源码/mainapp/script_engine/models.py:94",
     "XM源码/mainapp/script_engine/executors/default.py:256",
     "XM源码/mainapp/script_engine/executors/default.py:151",
@@ -137,18 +137,18 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:10774",
-          "XM源码/mainapp/ui.py:3366",
-          "XM源码/mainapp/ui.py:10622",
-          "XM源码/mainapp/ui.py:1429",
-          "XM源码/mainapp/ui.py:1558",
-          "XM源码/mainapp/ui.py:1592",
-          "XM源码/mainapp/ui.py:1705",
-          "XM源码/mainapp/ui.py:6278",
-          "XM源码/mainapp/ui.py:6424",
-          "XM源码/mainapp/ui.py:6186",
-          "XM源码/mainapp/ui.py:6348",
-          "XM源码/mainapp/ui.py:1867"
+          "XM源码/mainapp/ui_parts/composite.py:641",
+          "XM源码/mainapp/ui_parts/composite.py:495",
+          "XM源码/mainapp/ui_parts/rows.py:298",
+          "XM源码/mainapp/ui_parts/rows.py:426",
+          "XM源码/mainapp/ui_parts/rows.py:460",
+          "XM源码/mainapp/ui_parts/rows.py:572",
+          "XM源码/mainapp/ui_parts/rows.py:733",
+          "XM源码/mainapp/ui_parts/node_ports.py:440",
+          "XM源码/mainapp/ui_parts/scene_merge.py:159",
+          "XM源码/mainapp/ui_parts/scene_merge.py:304",
+          "XM源码/mainapp/ui_parts/scene_merge.py:68",
+          "XM源码/mainapp/ui_parts/scene_merge.py:229"
         ],
         "engineRead": [
           {
@@ -169,14 +169,14 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:1556",
-          "XM源码/mainapp/ui.py:3370",
-          "XM源码/mainapp/ui.py:6274",
-          "XM源码/mainapp/ui.py:6420",
-          "XM源码/mainapp/ui.py:10621",
-          "XM源码/mainapp/ui.py:1701",
-          "XM源码/mainapp/ui.py:6182",
-          "XM源码/mainapp/ui.py:6344"
+          "XM源码/mainapp/ui_parts/composite.py:494",
+          "XM源码/mainapp/ui_parts/rows.py:424",
+          "XM源码/mainapp/ui_parts/rows.py:568",
+          "XM源码/mainapp/ui_parts/node_ports.py:444",
+          "XM源码/mainapp/ui_parts/scene_merge.py:155",
+          "XM源码/mainapp/ui_parts/scene_merge.py:300",
+          "XM源码/mainapp/ui_parts/scene_merge.py:64",
+          "XM源码/mainapp/ui_parts/scene_merge.py:225"
         ],
         "engineRead": [
           {
@@ -204,15 +204,15 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:3385",
-          "XM源码/mainapp/ui.py:6276",
-          "XM源码/mainapp/ui.py:6422",
-          "XM源码/mainapp/ui.py:1709",
-          "XM源码/mainapp/ui.py:1819",
-          "XM源码/mainapp/ui.py:6184",
-          "XM源码/mainapp/ui.py:6346",
-          "XM源码/mainapp/ui.py:10637",
-          "XM源码/mainapp/ui.py:1532"
+          "XM源码/mainapp/ui_parts/composite.py:510",
+          "XM源码/mainapp/ui_parts/rows.py:576",
+          "XM源码/mainapp/ui_parts/rows.py:686",
+          "XM源码/mainapp/ui_parts/rows.py:400",
+          "XM源码/mainapp/ui_parts/node_ports.py:459",
+          "XM源码/mainapp/ui_parts/scene_merge.py:157",
+          "XM源码/mainapp/ui_parts/scene_merge.py:302",
+          "XM源码/mainapp/ui_parts/scene_merge.py:66",
+          "XM源码/mainapp/ui_parts/scene_merge.py:227"
         ]
       },
       "meaning": "显示别名列表，复制卡片时会移除。"
@@ -223,12 +223,12 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:6275",
-          "XM源码/mainapp/ui.py:6421",
-          "XM源码/mainapp/ui.py:1697",
-          "XM源码/mainapp/ui.py:6183",
-          "XM源码/mainapp/ui.py:6345",
-          "XM源码/mainapp/ui.py:1490"
+          "XM源码/mainapp/ui_parts/rows.py:564",
+          "XM源码/mainapp/ui_parts/rows.py:359",
+          "XM源码/mainapp/ui_parts/scene_merge.py:156",
+          "XM源码/mainapp/ui_parts/scene_merge.py:301",
+          "XM源码/mainapp/ui_parts/scene_merge.py:65",
+          "XM源码/mainapp/ui_parts/scene_merge.py:226"
         ]
       },
       "meaning": "按成员位置对齐。端口从 #1 开始编号。"
@@ -239,13 +239,13 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/ui.py:6285",
-          "XM源码/mainapp/ui.py:6431",
-          "XM源码/mainapp/ui.py:6191",
-          "XM源码/mainapp/ui.py:6353",
-          "XM源码/mainapp/ui.py:1522",
-          "XM源码/mainapp/ui.py:1894",
-          "XM源码/mainapp/ui.py:8080"
+          "XM源码/mainapp/ui_parts/rows.py:390",
+          "XM源码/mainapp/ui_parts/rows.py:760",
+          "XM源码/mainapp/ui_parts/scene_merge.py:166",
+          "XM源码/mainapp/ui_parts/scene_merge.py:311",
+          "XM源码/mainapp/ui_parts/scene_merge.py:73",
+          "XM源码/mainapp/ui_parts/scene_merge.py:234",
+          "XM源码/mainapp/ui_parts/graph_scene.py:718"
         ]
       },
       "meaning": "按成员位置对齐。端口从 #1 开始编号。"
