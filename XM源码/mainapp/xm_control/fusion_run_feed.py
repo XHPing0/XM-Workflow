@@ -51,7 +51,7 @@ def event_track(row):
     kind = row["kind"]
     if kind.startswith("action."):
         return "action"
-    if kind.startswith("watchdog.") or kind in ("node_failed","diagnostic.fallback"):
+    if kind.startswith("watchdog.") or kind in ("node_failed","diagnostic.fallback","diagnostic.release"):
         return "incident"
     if kind.startswith(("recognition.", "scene.", "stability.")) or kind == "condition_evaluated":
         return "recognition"

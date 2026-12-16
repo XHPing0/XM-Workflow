@@ -300,10 +300,7 @@ class ScriptSession:
                 return
             services = getattr(self.executor, _afd('L7+zVsAjFWA='), None)
             if services is not None:
-                try:
-                    services.release_session_inputs(self.session_id)
-                except Exception:
-                    pass
+                self._release_owned(services)
             try:
                 self._emit(
                     _afd('K7uzTsAuFw=='),
@@ -1459,6 +1456,24 @@ class ScriptSession:
             self._finalizing = True
         threading.Thread(target=self._finalize, daemon=True).start()
 
+    def _release_owned(self, services):
+        from .diagnostics import failure
+        try:
+            if services.release_session_inputs(self.session_id) is not False:
+                return
+        except Exception:
+            # A backend failure cannot prevent finalization. Report only our fixed description.
+            import logging
+            logging.getLogger(__name__).warning("运行服务清理输入时发生异常。")
+        error = NodeExecutionError("按键释放或鼠标释放失败，请检查设备状态。")
+        with self._lock:
+            if getattr(self, "_release_failed", False):
+                return
+            self._release_failed = True
+            if self._failure is None:
+                self._failure = error
+        self._emit("diagnostic.release", details=failure(error, "输入"))
+
     def _finalize(self) -> None:
         for handle in tuple(self._loop_term_stop):
             self._stop_term_watcher(handle)
@@ -1476,10 +1491,7 @@ class ScriptSession:
                 pass
         services = getattr(self.executor, _afd('L7+zVsAjFWA='), None)
         if services is not None:
-            try:
-                services.release_session_inputs(self.session_id)
-            except Exception:
-                pass
+            self._release_owned(services)
 
             try:
                 rsvc = None if self.parent else getattr(services, "recognition_service",None)
@@ -1500,7 +1512,8 @@ class ScriptSession:
             ):
                 final_state = SessionState.STOPPED
             else:
-                final_state = SessionState.COMPLETED
+                final_state = (SessionState.FAILED if getattr(self, "_release_failed", False)
+                               else SessionState.COMPLETED)
             self._state = final_state
             self._finalizing = False
             self._done.set()
@@ -1525,7 +1538,7 @@ class ScriptSession:
         seq, t_ms = self.clock.stamp()
         if kind=="watchdog.incident":
             details.update(event_seq=seq,t_ms=t_ms)
-        if kind=="node_failed":
+        if kind in ("node_failed", "diagnostic.release"):
             details.update(source_revision=self.root.plan.revision)
         current = telemetry.active.get()
         if self.parent:

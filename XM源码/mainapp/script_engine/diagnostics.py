@@ -33,11 +33,17 @@ def failure(exc, kind):
                 code = category
                 break
     reason, advice = ERRORS[code]
-    return dict(code=code, severity="error", reason=reason, advice=advice, incident_id=uuid4().hex)
+    data = dict(code=code, severity="error", reason=reason, advice=advice, incident_id=uuid4().hex)
+    index = getattr(exc, "member_index", None)
+    if type(index) is int and 1 <= index <= 32:
+        data["member_index"] = index
+    return data
 
 
 def describe(details):
     if details.get("code") == "XM_FALLBACK":
         return f"已切换备用方式　{details.get('primary', '')} → {details.get('secondary', '')}"
     reason, advice = ERRORS.get(details.get("code"), ERRORS["XM_NODE"])
-    return f"{details.get('code', '')}　{reason}　{advice}"
+    member = details.get("member_index")
+    label = f"成员 #{member}　" if member else ""
+    return f"{details.get('code', '')}　{label}{reason}　{advice}"

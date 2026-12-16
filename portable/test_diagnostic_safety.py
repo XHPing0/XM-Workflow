@@ -30,7 +30,9 @@ class Diagnostics(unittest.TestCase):
 
     def test_failure_paths(self):
         with telemetry.invocation(self, self.node) as scope:
-            scope.failed(RuntimeError("OCR 推理失败 DO_NOT_RECORD"))
+            error = RuntimeError("OCR 推理失败 DO_NOT_RECORD")
+            error.member_index = 2
+            scope.failed(error)
         event, = self.rows
         row = trace.Trace().observe(event)
         self.assertEqual(event_track(row), "incident")
@@ -38,6 +40,7 @@ class Diagnostics(unittest.TestCase):
         playback = timeline._entry(json.dumps(recorder.describe(event)), False)["details"]
         for result in (row["details"], live, playback):
             self.assertEqual(result["code"], "XM_OCR")
+            self.assertEqual(result["member_index"], 2)
             self.assertTrue(result["advice"])
             self.assertNotIn("DO_NOT_RECORD", str(result))
         with TemporaryDirectory() as temp:
@@ -54,6 +57,7 @@ class Diagnostics(unittest.TestCase):
                 issue, = again.query()["incidents"]
                 self.assertEqual(issue["code"], "XM_OCR")
                 self.assertEqual(issue["node_id"], "4")
+                self.assertEqual(issue["member_index"], 2)
             finally:
                 again.close()
 

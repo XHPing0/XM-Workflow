@@ -1,5 +1,5 @@
 """Reviewed semantics. Dictionaries use the spelling of *stored* XM parameters."""
-from extract import PATCH, SRC, table, panel, nav_fields, ref
+from extract import image_site, named, PATCH, SRC, table, panel, nav_fields, ref
 
 P = '前台模式'
 B = '后台模式'
@@ -248,7 +248,7 @@ def annotate(t,fields,probe):
         need('图片列表','模板匹配，至少一份实际可解析的模板')
         nested('图片列表',{**{k:{'type':'string','meaning':v} for k,v in FILES.items()},
                      'client_rect':{'type':'array','meaning':'可选，视觉工作台上次截取位置 [x,y,宽,高]，仅用于恢复选区。'}},
-                     ref(panel('image_recognition'),3196))
+                     ref(panel('image_recognition'),image_site('imgs_out.append')))
         when('传出识别范围 传出结果图片范围 传出结果图片中心位置','参数传出=true')
         when(' '.join(k for k in fields if k.startswith('YOLO')),'截图模式=YOLO模型')
         need('YOLO模型','使用 YOLO 识别')
@@ -343,7 +343,7 @@ def annotate(t,fields,probe):
               offset='integer[]',region=dims,rect=dims,nav_disc={'offset':'integer[]','inner_ratio':'number','rot_deg':'number'}),ref(panel('pathfinding_recording'),3763))
         nested('寻路按键配置',{**table(panel('pathfinding_recording'),'DEFAULT_PATH_KEYS'),'自动加速':False},ref(panel('pathfinding_recording'),1976))
         nested('寻路图标四向',{str(a):'string' for a in (0,90,180,270)},ref(panel('pathfinding_recording'),1888))
-        nested('寻路设定',nav_fields(),ref(panel('pathfinder_playback'),131))
+        nested('寻路设定',nav_fields(),ref(panel('navigation/playback'),named(panel('navigation/playback'),'DEFAULTS').lineno))
     elif t=='系统':
         for key,action in [('程序路径','打开程序'),('结束程序','结束进程'),('音频文件','语音播报')]:
             need(key,'操作类型='+action)

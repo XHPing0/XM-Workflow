@@ -298,6 +298,8 @@ def status_text(row):
 def summary(row):
     sections = [row["reason"],f"工作流　{row['name']}　版本 {row['source_revision'][:10]}",
                 f"发生时间　{row['t_ms']/1000:.3f} 秒　　步骤 {row.get('node_id') or '—'}　　场景 {row.get('scene_id') or '未知'}"]
+    if row.get("member_index"):
+        sections.append(f"成员　#{row['member_index']}")
     if row.get("code"):
         sections += ["错误编号　"+row["code"],"建议　"+row.get("advice","")]
     for item in row["hits"]:

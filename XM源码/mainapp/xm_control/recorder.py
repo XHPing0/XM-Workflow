@@ -227,7 +227,7 @@ class Recorder:
             else:
                 row["details"].pop("click_point", None)
         self.enqueue(row, evidence)
-        if event.kind in ("node_failed", "watchdog.incident") or event.details.get("reason") == "timeout":
+        if event.kind in ("node_failed", "diagnostic.release", "watchdog.incident") or event.details.get("reason") == "timeout":
             self.mark(event.kind, when=event.t_ms, incident_id=event.details.get("incident_id"))
         if event.kind == "state" and event.state in ("STOPPING", "STOPPED", "FAILED", "COMPLETED"):
             self.stop(reason="" if event.state == "COMPLETED" else "failed" if event.state == "FAILED" else "stopped")

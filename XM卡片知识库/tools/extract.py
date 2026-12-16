@@ -293,7 +293,7 @@ def scan(t):
     return fields,enums
 
 def nav_fields():
-    p=panel('pathfinder_playback')
+    p=panel('navigation/playback')
     cfg=named(p,'DEFAULTS')
     pan=panel('pathfinder_playback_panel')
     groups=table(pan,'_GROUP_MODE')
@@ -308,7 +308,7 @@ def nav_fields():
     out={}
     for k,v in zip(cfg.keys,cfg.values):
         key=constant(k)
-        x=table(panel('pathfinder_core'),v.attr) if isinstance(v,ast.Attribute) else ast.literal_eval(v)
+        x=table(panel('navigation/icon_ncc'),v.attr) if isinstance(v,ast.Attribute) else ast.literal_eval(v)
         unit=next((u for suffix,u in [('_px_s','px/s'),('_deg_s','°/s'),('_deg','°'),('_px','px'),('_s','s'),('_hz','Hz')] if key.endswith(suffix)),None)
         out[key]=dict(type=lit(x),engineDefault=x,source=ref(p,k.lineno),origin='引擎选项，保留原值',status='仅源码确认')
         if unit:
@@ -333,6 +333,15 @@ def nav_fields():
         out[k].update(origin='YOLO 图标检测',panel=ref(pan,1414))
     return out
 
+def image_site(call, argument=None):
+    path=panel('image_recognition')
+    matches=[n.lineno for n in nodes(path) if isinstance(n,ast.Call) and ast.unparse(n.func)==call
+             and (argument is None or any(ast.unparse(a)==argument for a in n.args))]
+    if len(matches)!=1:
+        raise ValueError(f'需要复查图片参数控件 {call} {argument}')
+    return matches[0]
+
+
 # Field to the construction site of the matching Qt validator. Fail on layout drift.
 RANGE_SITES = {
     '延迟':{147:'时长 抖动最小值 抖动最大值 备用时长'},
@@ -342,7 +351,9 @@ RANGE_SITES = {
     '中转':{238:'X轴偏移 Y轴偏移',290:'处理值'},
     '颜色':{1629:'R容差 G容差 B容差'},
     '变化':{304:'确认帧数',314:'超时秒数',408:'最小位移px'},
-    '图片':{1056:'批量截图阈值',1084:'批量截图时长',1380:'YOLO置信度'},
+    '图片':{image_site('self.batch_threshold_input.setRange'):'批量截图阈值',
+          image_site('QIntValidator','self.batch_duration_edit'):'批量截图时长',
+          image_site('self.yolo_conf_spin.setRange'):'YOLO置信度'},
     '系统':{438:'计时时长',448:'大小宽',454:'大小高',466:'背景透明度',478:'边框粗细',496:'位置X',500:'位置Y',517:'提示音提前秒',534:'连出秒'}}
 
 def numeric(n):

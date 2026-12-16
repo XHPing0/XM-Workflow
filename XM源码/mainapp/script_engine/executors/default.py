@@ -348,7 +348,11 @@ class DefaultNodeExecutor:
                 if parent is not None:
                     parent.emit("combination.sample", members=members_log, **result)
                 if result["matched"] is None:
-                    raise Unavailable("组合需要的画面或识别结果不可用，已阻止按未命中执行。")
+                    fault = Unavailable("组合需要的画面或识别结果不可用，已阻止按未命中执行。")
+                    missing = next((i for i,value in enumerate(values,1) if value is None), None)
+                    if missing:
+                        fault.member_index = missing
+                    raise fault
                 if result["matched"] or timed_out or not more or not (pending or group.temporal):
                     break
                 if not virtual:
@@ -448,8 +452,13 @@ class DefaultNodeExecutor:
             except CancelledError:
                 member_details.append({_afd('ssqrlv8='): index, _afd('uMWhkOINdCZH'): True})
                 raise
+            except Exception as exc:
+                exc.member_index = index
+                raise
             if "post_wait" in member_params and not result.skipped and result.control_ports != ("出口",):
-                raise NodeExecutionError(f"顺序成员 {index} 后置等待未完成，已停止后续动作。")
+                fault = NodeExecutionError(f"顺序成员 {index} 后置等待未完成，已停止后续动作。")
+                fault.member_index = index
+                raise fault
             member_details.append({_afd('ssqrlv8='): index, _afd('v8G7ku4Naw=='): result.details})
         return NodeExecutionResult((_afd('PiN1FgjC'),), details={_afd('tsGikeITaw=='): tuple(member_details)})
 

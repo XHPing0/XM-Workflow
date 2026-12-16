@@ -23,7 +23,7 @@ TRACKS = {
     "marker": ("标记", "#9569c8"), "incident": ("异常", "#d95353"),
     "gap": ("缺帧", "#dc8941"),
 }
-NAMES = {"diagnostic.fallback":"已切换备用方式", "frame":"取帧", "recognition.end":"识别完成", "node_started":"开始执行",
+NAMES = {"diagnostic.release":"输入释放失败", "diagnostic.fallback":"已切换备用方式", "frame":"取帧", "recognition.end":"识别完成", "node_started":"开始执行",
          "node_finished":"执行结束", "condition_evaluated":"条件判断", "state":"运行状态",
          "node_elapsed":"节点耗时", "edge_traversed":"分支", "node_failed":"执行失败",
          "action.end":"动作已发送", "manual":"手动标记", "combination.sample":"组合判断",

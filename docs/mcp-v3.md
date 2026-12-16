@@ -1,4 +1,4 @@
-# XM v3.3 工作区、运行中心与 MCP
+# XM v3.4 工作区、运行中心与 MCP
 
 从 v3.3.2 起，`xm_run_overview` 和授权的事件时间轴可返回 `node_failed` 的错误编号、原因及建议。用 `xm_list_incidents` 按 `rule_id="node_failure"` 查询执行故障。只有录制已开启且用户授权时才能获取历史画面。
 
@@ -9,6 +9,8 @@
 | XM_OCR、XM_COLOR、XM_IMAGE | 在视觉工作台复测引擎、取色点、模板 |
 | XM_NODE | 卡片属性与上游条件 |
 | XM_FALLBACK | `diagnostic.fallback` 表示备用方式已成功，查看 `primary`、`secondary` 和 `suppressed`。同会话同卡片的相同切换五秒内合并 |
+
+v3.4 新增可选的 `member_index`，从 1 开始标识故障成员。会话清理重试后仍无法释放输入时产生 `diagnostic.release` 事件。
 
 正常未命中用 `matched=false` 表达。发生执行故障时请查看错误记录，不要将异常当作负则条件继续操作。
 

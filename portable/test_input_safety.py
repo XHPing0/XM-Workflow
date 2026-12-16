@@ -188,6 +188,25 @@ class InputSafety(unittest.TestCase):
         self.assertFalse(self.service.ledger.known_sessions())
         self.assertFalse(self.service._mouse_pressed)
 
+    def test_final_release_failure_reaches_journal_without_raw_driver_text(self):
+        from mainapp.script_engine.services.facade import DefaultRuntimeServices
+        from mainapp.script_engine.session import ScriptSession
+        from threading import Lock
+        from unittest.mock import Mock
+        from types import SimpleNamespace
+        self.press(hold=True)
+        self.key.side_effect = OSError("private-driver-error")
+        session = SimpleNamespace(session_id=SID, _lock=Lock(), _emit=Mock(), _failure=None)
+        backend = DefaultRuntimeServices(input_actions=self.service)
+        with self.assertLogs(actions.__name__, "WARNING"):
+            ScriptSession._release_owned(session, backend)
+        ScriptSession._release_owned(session, backend)
+        session._emit.assert_called_once()
+        args, kw = session._emit.call_args
+        self.assertEqual(args, ("diagnostic.release",))
+        self.assertEqual(kw["details"]["code"], "XM_RELEASE")
+        self.assertNotIn("private-driver-error", str(kw))
+
     def test_session_cleanup_defers_shared_inputs_to_last_owner(self):
         self.press(hold=True)
         self.click("按住", 0)

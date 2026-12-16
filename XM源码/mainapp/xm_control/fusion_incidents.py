@@ -225,7 +225,10 @@ class IncidentsPage(Board):
         hit=next((h for h in row["hits"] if h["rule_id"]==row["rule_id"]),{})
         metric=f'{hit["value"]} {hit["unit"]}' if hit else "—"
         label="重复次数" if row["rule_id"] in ("repeated_node","repeated_action") else "触发值"
-        for pair,content in zip(self.lines,[("发生时间",stamp(row)),("节点路径",row.get("node_id") or "—"),
+        path=str(row.get("node_id") or "—")
+        if row.get("member_index"):
+            path+=f" · 成员 #{row['member_index']}"
+        for pair,content in zip(self.lines,[("发生时间",stamp(row)),("节点路径",path),
                                   (label,metric),("最近检查点",row.get("checkpoint_id") or "—")]):
             pair[0].setText(content[0])
             pair[1].setText(str(content[1]))

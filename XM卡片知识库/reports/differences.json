@@ -179,8 +179,8 @@
       "scope": "循环终止通知",
       "detail": "引擎使用节点对象发送终止事件，场景 12 核对终止通知与实际循环轮数。",
       "sources": [
-        "XM源码/mainapp/script_engine/session.py:1276",
-        "XM源码/mainapp/script_engine/session.py:1359"
+        "XM源码/mainapp/script_engine/session.py:1273",
+        "XM源码/mainapp/script_engine/session.py:1356"
       ]
     },
     {

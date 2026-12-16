@@ -2,6 +2,7 @@
 from collections import Counter
 from pathlib import Path
 import hashlib
+from extract import image_site
 from catalog import PROFILES, annotate
 from extract import (ROOT, PROJECT, SRC, PATCH, FILES, UNRESOLVED, read, write, lit,
                      PANELS, scan, verify_ranges, globals_index, relative, ref, panel)
@@ -44,7 +45,7 @@ def get_fields(t,p):
         for parent in ('基础条件','目标条件'):
             fields[parent]['children']['图片列表']['templateSimilarity']={'uiRange':[50,100],'uiDefault':90,'unit':'%','source':ref(panel('change_recognition'),471)}
     if t=='图片':
-        fields['图片列表']['templateSimilarity']={'uiRange':[0,100],'newSingleDefault':90,'unit':'%','source':ref(panel('image_recognition'),1471)}
+        fields['图片列表']['templateSimilarity']={'uiRange':[0,100],'newSingleDefault':90,'unit':'%','source':ref(panel('image_recognition'),image_site('self.tolerance_slider.setRange'))}
     if t=='OCR':
         fields['反向判断']['when']='操作模式=判断结果'
     if t=='录制':

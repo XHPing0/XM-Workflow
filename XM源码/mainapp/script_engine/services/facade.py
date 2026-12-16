@@ -55,7 +55,7 @@ class RuntimeServices:
                        token: Optional[CancellationToken]) -> ActionOutcome:
         raise NotImplementedError
 
-    def release_session_inputs(self, session_id: str) -> None:
+    def release_session_inputs(self, session_id: str) -> Optional[bool]:
         raise NotImplementedError
 
 
@@ -138,11 +138,17 @@ class DefaultRuntimeServices(RuntimeServices):
         except Exception as exc:
             raise NodeExecutionError(f"system action failed: {exc}") from exc
 
-    def release_session_inputs(self, session_id: str) -> None:
+    def release_session_inputs(self, session_id: str) -> Optional[bool]:
+        # Older/custom backends return None on success.
         try:
-            self._input_actions.release_session_inputs(session_id)
+            check = getattr(self._input_actions, "release_verified", None)
+            if callable(check):
+                return check(session_id)
+            return self._input_actions.release_session_inputs(session_id) is not False
         except Exception:
-            pass
+            import logging
+            logging.getLogger(__name__).warning("会话输入清理异常，请检查按键和鼠标状态。")
+            return False
 
     @property
     def recognition_service(self) -> RecognitionService:

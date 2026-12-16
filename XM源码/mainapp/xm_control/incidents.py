@@ -20,7 +20,7 @@ FIELDS = set("""
     rules reason action status hits node_id invocation_id scene_id frame_id stream_id last_progress progress
     checkpoint_id call_stack sequence recent last_action pending_action attempts recovery_result
     recording_id evidence verification verified_frame handler_id session_state hard_deadline frame_origin
-    code advice severity
+    code advice severity member_index
 """.split())
 
 
@@ -115,7 +115,7 @@ class Journal:
                 if found:
                     self.queue()
             return
-        if event.kind=="node_failed" and event.details.get("code") and event.session_id:
+        if event.kind in ("node_failed","diagnostic.release") and event.details.get("code") and event.session_id:
             from mainapp.script_engine.diagnostics import ERRORS
             d=event.details
             if d["code"] not in ERRORS or not re.fullmatch("[0-9a-f]{32}",event.session_id):
@@ -126,7 +126,7 @@ class Journal:
                            created_at=event.timestamp, t_ms=event.t_ms or 0, event_seq=event.seq or 0,
                            rule_id="node_failure", rules=["node_failure"], hits=[], attempts=0,
                            node_id=event.node_id, invocation_id=event.invocation_id,
-                           severity="error", code=d["code"], reason=reason, advice=advice, action="log",
+                           member_index=d.get("member_index"), severity="error", code=d["code"], reason=reason, advice=advice, action="log",
                            status="logged", sequence=[], call_stack=list(d.get("call_stack",[])),
                            evidence="not_recording"))
         elif not event.kind.startswith("watchdog.") or "incident_id" not in event.details:

@@ -96,7 +96,7 @@
   "sources": [
     "XM源码/mainapp/script_engine/services/recognition.py:1051",
     "XM源码/mainapp/script_engine/visual.py:71",
-    "XM源码/mainapp/script_engine/services/input_actions.py:774"
+    "XM源码/mainapp/script_engine/services/input_actions.py:781"
   ],
   "status": "已验证",
   "validation": {

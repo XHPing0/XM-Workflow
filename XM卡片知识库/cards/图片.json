@@ -51,7 +51,7 @@
     "XM源码/mainapp/script_engine/models.py:80",
     "XM源码/mainapp/script_engine/services/recognition.py:152",
     "XM源码/mainapp/script_engine/services/recognition.py:1051",
-    "XM源码/mainapp/zujian/image_recognition.py:4085",
+    "XM源码/mainapp/zujian/image_recognition.py:1343",
     "XM源码/mainapp/script_engine/executors/default.py:188"
   ],
   "status": "已验证",
@@ -102,11 +102,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3030"
+          "XM源码/mainapp/zujian/image_recognition.py:1071"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2573",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:716",
             "fallback": ""
           }
         ],
@@ -129,11 +129,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3050"
+          "XM源码/mainapp/zujian/image_recognition.py:1091"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2584",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:727",
             "fallback": ""
           }
         ]
@@ -148,11 +148,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3054"
+          "XM源码/mainapp/zujian/image_recognition.py:1095"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2588",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:731",
             "fallback": "前台模式"
           }
         ],
@@ -178,16 +178,16 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3059",
-          "XM源码/mainapp/zujian/image_recognition.py:3061"
+          "XM源码/mainapp/zujian/image_recognition.py:1100",
+          "XM源码/mainapp/zujian/image_recognition.py:1102"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2601",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:744",
             "fallback": null
           }
         ],
-        "range": "XM源码/mainapp/zujian/image_recognition.py:1056"
+        "range": "XM源码/mainapp/zujian/image_recognition.py:479"
       },
       "uiDefault": 10,
       "when": "截图模式=批量截图",
@@ -207,16 +207,16 @@
       ],
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3070",
-          "XM源码/mainapp/zujian/image_recognition.py:3072"
+          "XM源码/mainapp/zujian/image_recognition.py:1111",
+          "XM源码/mainapp/zujian/image_recognition.py:1113"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2615",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:758",
             "fallback": null
           }
         ],
-        "range": "XM源码/mainapp/zujian/image_recognition.py:1084"
+        "range": "XM源码/mainapp/zujian/image_recognition.py:507"
       },
       "uiDefault": "",
       "when": "截图模式=批量截图",
@@ -233,11 +233,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3140"
+          "XM源码/mainapp/zujian/image_recognition.py:1175"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2690",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:833",
             "fallback": false
           }
         ],
@@ -258,11 +258,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3144"
+          "XM源码/mainapp/zujian/image_recognition.py:1179"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2694",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:837",
             "fallback": false
           }
         ],
@@ -283,11 +283,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3148"
+          "XM源码/mainapp/zujian/image_recognition.py:1183"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2698",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:841",
             "fallback": false
           }
         ],
@@ -308,11 +308,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3152"
+          "XM源码/mainapp/zujian/image_recognition.py:1187"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2702",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:845",
             "fallback": false
           }
         ],
@@ -333,11 +333,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3156"
+          "XM源码/mainapp/zujian/image_recognition.py:1191"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2706",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:849",
             "fallback": false
           }
         ],
@@ -358,11 +358,11 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3161"
+          "XM源码/mainapp/zujian/image_recognition.py:1196"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2710",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:853",
             "fallback": false
           }
         ],
@@ -384,11 +384,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3165"
+          "XM源码/mainapp/zujian/image_recognition.py:1200"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2715",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:858",
             "fallback": "前台模式"
           }
         ],
@@ -414,11 +414,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3169"
+          "XM源码/mainapp/zujian/image_recognition.py:1204"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2723",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:866",
             "fallback": "普通键鼠"
           }
         ],
@@ -447,11 +447,11 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3203"
+          "XM源码/mainapp/zujian/image_recognition.py:1238"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2874",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:916",
             "fallback": []
           }
         ],
@@ -487,7 +487,7 @@
           "meaning": "可选，视觉工作台上次截取位置 [x,y,宽,高]，仅用于恢复选区。"
         }
       },
-      "nestedSource": "XM源码/mainapp/zujian/image_recognition.py:3196",
+      "nestedSource": "XM源码/mainapp/zujian/image_recognition.py:1231",
       "templateSimilarity": {
         "uiRange": [
           0,
@@ -495,7 +495,7 @@
         ],
         "newSingleDefault": 90,
         "unit": "%",
-        "source": "XM源码/mainapp/zujian/image_recognition.py:1471"
+        "source": "XM源码/mainapp/zujian/image_recognition.py:595"
       }
     },
     "图片存储子文件夹": {
@@ -504,7 +504,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3208"
+          "XM源码/mainapp/zujian/image_recognition.py:1243"
         ],
         "engineRead": [
           {
@@ -523,16 +523,16 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:5860",
-          "XM源码/mainapp/zujian/image_recognition.py:2845"
+          "XM源码/mainapp/zujian/image_recognition.py:1515",
+          "XM源码/mainapp/zujian/image_recognition.py:909"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:5801",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:1456",
             "fallback": 0
           },
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2831",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:895",
             "fallback": 0
           }
         ]
@@ -545,11 +545,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3039"
+          "XM源码/mainapp/zujian/image_recognition.py:1080"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2579",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:722",
             "fallback": ""
           }
         ]
@@ -565,11 +565,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3044"
+          "XM源码/mainapp/zujian/image_recognition.py:1085"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2580",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:723",
             "fallback": ""
           }
         ]
@@ -585,15 +585,15 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3091"
+          "XM源码/mainapp/zujian/image_recognition.py:1127"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2629",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:772",
             "fallback": ""
           },
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:3086",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:1122",
             "fallback": ""
           }
         ],
@@ -619,11 +619,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3100"
+          "XM源码/mainapp/zujian/image_recognition.py:1135"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2634",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:777",
             "fallback": ""
           }
         ],
@@ -652,11 +652,11 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3101"
+          "XM源码/mainapp/zujian/image_recognition.py:1136"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2647",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:790",
             "fallback": ""
           }
         ],
@@ -682,11 +682,11 @@
       "type": "array",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3102"
+          "XM源码/mainapp/zujian/image_recognition.py:1137"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2656",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:799",
             "fallback": []
           }
         ],
@@ -712,11 +712,11 @@
       "type": "integer",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3103"
+          "XM源码/mainapp/zujian/image_recognition.py:1138"
         ],
         "uiRead": [
           {
-            "source": "XM源码/mainapp/zujian/image_recognition.py:2650",
+            "source": "XM源码/mainapp/zujian/image_recognition.py:793",
             "fallback": null
           }
         ],
@@ -726,7 +726,7 @@
             "fallback": null
           }
         ],
-        "range": "XM源码/mainapp/zujian/image_recognition.py:1380"
+        "range": "XM源码/mainapp/zujian/image_recognition.py:565"
       },
       "observedIn": "截图模式=YOLO模型",
       "when": "截图模式=YOLO模型",
@@ -748,7 +748,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3105"
+          "XM源码/mainapp/zujian/image_recognition.py:1140"
         ]
       },
       "observedIn": "截图模式=YOLO模型",
@@ -764,7 +764,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3106"
+          "XM源码/mainapp/zujian/image_recognition.py:1141"
         ]
       },
       "observedIn": "截图模式=YOLO模型",
@@ -780,7 +780,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3107"
+          "XM源码/mainapp/zujian/image_recognition.py:1142"
         ]
       },
       "observedIn": "截图模式=YOLO模型",
@@ -796,7 +796,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3108"
+          "XM源码/mainapp/zujian/image_recognition.py:1143"
         ]
       },
       "observedIn": "截图模式=YOLO模型",
@@ -812,7 +812,7 @@
       "type": "boolean",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/image_recognition.py:3109"
+          "XM源码/mainapp/zujian/image_recognition.py:1144"
         ]
       },
       "observedIn": "截图模式=YOLO模型",
@@ -1004,7 +1004,7 @@
     "批量截图启用": {
       "uiRead": [
         {
-          "source": "XM源码/mainapp/zujian/image_recognition.py:2631",
+          "source": "XM源码/mainapp/zujian/image_recognition.py:774",
           "fallback": false
         }
       ]

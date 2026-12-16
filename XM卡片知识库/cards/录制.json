@@ -279,7 +279,7 @@
         "move_mode": {
           "type": "string",
           "engineDefault": "3d",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:147",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:147",
           "origin": "移动方式（3D / 2D）",
           "status": "已验证",
           "label": "移动方式",
@@ -297,7 +297,7 @@
         "steer_2d": {
           "type": "string",
           "engineDefault": "click",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:155",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:155",
           "origin": "2D 引导（点哪走哪）",
           "status": "已验证",
           "label": "引导方式",
@@ -320,14 +320,14 @@
         "view_proj": {
           "type": "string",
           "engineDefault": "rot",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:168",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:168",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_rot_deg": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:169",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:169",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -335,77 +335,77 @@
         "view_tile_w": {
           "type": "number",
           "engineDefault": 80.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:170",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:170",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_tile_h": {
           "type": "number",
           "engineDefault": 40.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:171",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:171",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_model": {
           "type": "string",
           "engineDefault": "follow",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:172",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:172",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_anchor_x": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:175",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:175",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_anchor_y": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:176",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:176",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "screen_per_map": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:179",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:179",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "screen_per_map_auto": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:180",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:180",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "screen_per_map_gain": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:181",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:181",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "screen_per_map_min": {
           "type": "number",
           "engineDefault": 0.05,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:182",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:182",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "screen_per_map_max": {
           "type": "number",
           "engineDefault": 60.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:187",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:187",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_calib_min_px": {
           "type": "number",
           "engineDefault": 12.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:188",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:188",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -413,7 +413,7 @@
         "view_calib_max_px": {
           "type": "number",
           "engineDefault": 4000.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:189",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:189",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -421,7 +421,7 @@
         "view_calib_still_s": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:190",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:190",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -429,7 +429,7 @@
         "view_calib_agree_deg": {
           "type": "number",
           "engineDefault": 25.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:191",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:191",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -437,28 +437,28 @@
         "view_calib_need": {
           "type": "integer",
           "engineDefault": 2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:192",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:192",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_calib_band": {
           "type": "number",
           "engineDefault": 1.6,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:193",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:193",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_calib_reach": {
           "type": "number",
           "engineDefault": 0.6,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:194",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:194",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_calib_hold_s": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:195",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:195",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -466,7 +466,7 @@
         "view_calib_phase_s": {
           "type": "number",
           "engineDefault": 8.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:199",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:199",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -474,7 +474,7 @@
         "click_still_win_s": {
           "type": "number",
           "engineDefault": 0.6,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:204",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:204",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -482,7 +482,7 @@
         "click_still_px": {
           "type": "number",
           "engineDefault": 1.5,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:205",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:205",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -490,7 +490,7 @@
         "click_leg_max_px": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:208",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:208",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -498,7 +498,7 @@
         "click_leg_turn_deg": {
           "type": "number",
           "engineDefault": 25.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:212",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:212",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -506,7 +506,7 @@
         "escape_heading_fresh_s": {
           "type": "number",
           "engineDefault": 0.3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:216",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:216",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -514,7 +514,7 @@
         "view_calib_probe_px": {
           "type": "number",
           "engineDefault": 60.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:217",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:217",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -522,7 +522,7 @@
         "view_calib_probe_deg": {
           "type": "number",
           "engineDefault": 25.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:221",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:221",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -530,7 +530,7 @@
         "view_safe_inset_px": {
           "type": "number",
           "engineDefault": 40.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:222",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:222",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -538,7 +538,7 @@
         "nav_outer_px": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:241",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:241",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -546,7 +546,7 @@
         "nav_inner_px": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:248",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:248",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -554,21 +554,21 @@
         "view_w": {
           "type": "integer",
           "engineDefault": 0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:249",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:249",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "view_h": {
           "type": "integer",
           "engineDefault": 0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:250",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:250",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "aim2d_frac": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:272",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:272",
           "origin": "2D 引导（点哪走哪）",
           "status": "已验证",
           "label": "鼠标离角色圈的远近（比例）",
@@ -583,14 +583,14 @@
         "view_aim_span": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:275",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:275",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "yolo_icon_model": {
           "type": "string",
           "engineDefault": "",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:289",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:289",
           "origin": "YOLO 图标检测",
           "status": "已验证",
           "panel": "XM源码/mainapp/zujian/pathfinder_playback_panel.py:1414",
@@ -599,7 +599,7 @@
         "yolo_icon_class": {
           "type": "string",
           "engineDefault": "",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:290",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:290",
           "origin": "YOLO 图标检测",
           "status": "已验证",
           "panel": "XM源码/mainapp/zujian/pathfinder_playback_panel.py:1414",
@@ -608,7 +608,7 @@
         "yolo_icon_conf": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:291",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:291",
           "origin": "YOLO 图标检测",
           "status": "已验证",
           "panel": "XM源码/mainapp/zujian/pathfinder_playback_panel.py:1414",
@@ -621,7 +621,7 @@
         "click_hold_s": {
           "type": "number",
           "engineDefault": 0.06,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:294",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:294",
           "origin": "2D 点击（鼠标频率）",
           "status": "已验证",
           "unit": "s",
@@ -637,7 +637,7 @@
         "click_min_gap_s": {
           "type": "number",
           "engineDefault": 0.2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:295",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:295",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -645,7 +645,7 @@
         "click_every_s": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:306",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:306",
           "origin": "2D 点击（鼠标频率）",
           "status": "已验证",
           "unit": "s",
@@ -661,7 +661,7 @@
         "click_reach_px": {
           "type": "number",
           "engineDefault": 10.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:307",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:307",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -669,7 +669,7 @@
         "click_repoint_deg": {
           "type": "number",
           "engineDefault": 22.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:308",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:308",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -677,7 +677,7 @@
         "click_stop_on_finish": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:317",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:317",
           "origin": "2D 点击（鼠标频率）",
           "status": "已验证",
           "label": "收车时踩停",
@@ -688,7 +688,7 @@
         "keys8_dead_deg": {
           "type": "number",
           "engineDefault": 12.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:318",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:318",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -696,7 +696,7 @@
         "keys8_offset_deg": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:319",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:319",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -704,7 +704,7 @@
         "escape_2d_px": {
           "type": "number",
           "engineDefault": 40.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:320",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:320",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -712,49 +712,49 @@
         "key_fwd": {
           "type": "string",
           "engineDefault": "W",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:323",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:323",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "key_back": {
           "type": "string",
           "engineDefault": "S",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:324",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:324",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "key_left": {
           "type": "string",
           "engineDefault": "A",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:325",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:325",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "key_right": {
           "type": "string",
           "engineDefault": "D",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:326",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:326",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "key_sprint": {
           "type": "string",
           "engineDefault": "SHIFT",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:327",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:327",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "auto_sprint": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:328",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:328",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "turn_mode": {
           "type": "string",
           "engineDefault": "mouse",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:331",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:331",
           "origin": "转向控制",
           "status": "已验证",
           "label": "转向方式",
@@ -773,7 +773,7 @@
         "turn_dead_zone_deg": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:332",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:332",
           "origin": "转向控制",
           "status": "已验证",
           "unit": "°",
@@ -789,7 +789,7 @@
         "turn_rate_deg_s": {
           "type": "number",
           "engineDefault": 180.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:333",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:333",
           "origin": "转向控制",
           "status": "已验证",
           "unit": "°/s",
@@ -805,7 +805,7 @@
         "turn_invert": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:334",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:334",
           "origin": "转向控制",
           "status": "已验证",
           "label": "左右反转",
@@ -816,7 +816,7 @@
         "mouse_deg_per_px": {
           "type": "number",
           "engineDefault": 0.3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:335",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:335",
           "origin": "转向控制",
           "status": "已验证",
           "unit": "px",
@@ -832,14 +832,14 @@
         "mouse_gain": {
           "type": "number",
           "engineDefault": 0.55,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:336",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:336",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "mouse_max_deg": {
           "type": "number",
           "engineDefault": 90.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:337",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:337",
           "origin": "转向控制",
           "status": "已验证",
           "unit": "°",
@@ -855,7 +855,7 @@
         "pan_mode": {
           "type": "string",
           "engineDefault": "none",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:338",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:338",
           "origin": "转向控制",
           "status": "已验证",
           "label": "시점 회전 키",
@@ -879,7 +879,7 @@
         "turn_pwm_period_s": {
           "type": "number",
           "engineDefault": 0.2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:339",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:339",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -887,21 +887,21 @@
         "turn_min_duty": {
           "type": "number",
           "engineDefault": 0.1,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:340",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:340",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "turn_max_duty": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:341",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:341",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "fwd_pwm_period_s": {
           "type": "number",
           "engineDefault": 0.25,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:342",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:342",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -909,7 +909,7 @@
         "mouse_step_px": {
           "type": "integer",
           "engineDefault": 60,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:343",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:343",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -917,63 +917,63 @@
         "turn_kp": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:344",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:344",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "turn_kd": {
           "type": "number",
           "engineDefault": 0.18,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:345",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:345",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "turn_gain_min": {
           "type": "number",
           "engineDefault": 0.25,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:346",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:346",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "turn_gain_max": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:347",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:347",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "motion_heading": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:354",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:354",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "motion_heading_min_speed": {
           "type": "number",
           "engineDefault": 25.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:355",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:355",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "motion_heading_gain": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:358",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:358",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "auto_forward": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:361",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:361",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "fwd_duty": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:362",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:362",
           "origin": "前进与到达",
           "status": "已验证",
           "label": "前进占空比",
@@ -987,7 +987,7 @@
         "arrive_radius_px": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:368",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:368",
           "origin": "前进与到达",
           "status": "已验证",
           "unit": "px",
@@ -1002,7 +1002,7 @@
         "arrive_touch_px": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:369",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:369",
           "origin": "前进与到达",
           "status": "已验证",
           "unit": "px",
@@ -1017,7 +1017,7 @@
         "arrive_brake_px": {
           "type": "number",
           "engineDefault": 4.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:374",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:374",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1025,7 +1025,7 @@
         "arrive_near_px": {
           "type": "number",
           "engineDefault": 12.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:375",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:375",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1033,7 +1033,7 @@
         "arrive_last_px": {
           "type": "number",
           "engineDefault": 40.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:376",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:376",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1041,7 +1041,7 @@
         "arrive_settle_s": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:377",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:377",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1049,35 +1049,35 @@
         "arrive_walk_in": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:381",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:381",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "walk_in_min_duty": {
           "type": "number",
           "engineDefault": 0.2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:382",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:382",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "walk_in_speed_max": {
           "type": "number",
           "engineDefault": 8.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:386",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:386",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "arrive_creep": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:393",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:393",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "creep_pulse_s": {
           "type": "number",
           "engineDefault": 0.05,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:394",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:394",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1085,7 +1085,7 @@
         "creep_pause_s": {
           "type": "number",
           "engineDefault": 0.3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:395",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:395",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1093,14 +1093,14 @@
         "creep_max_tries": {
           "type": "integer",
           "engineDefault": 4,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:396",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:396",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "creep_align_deg": {
           "type": "number",
           "engineDefault": 25.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:397",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:397",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -1108,7 +1108,7 @@
         "arrive_hold_s": {
           "type": "number",
           "engineDefault": 0.3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:398",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:398",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1116,7 +1116,7 @@
         "slow_radius_px": {
           "type": "number",
           "engineDefault": 26.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:399",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:399",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1124,7 +1124,7 @@
         "l1_min_px": {
           "type": "number",
           "engineDefault": 10.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:400",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:400",
           "origin": "前进与到达",
           "status": "已验证",
           "unit": "px",
@@ -1139,7 +1139,7 @@
         "l1_max_px": {
           "type": "number",
           "engineDefault": 100.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:401",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:401",
           "origin": "前进与到达",
           "status": "已验证",
           "unit": "px",
@@ -1154,21 +1154,21 @@
         "l1_speed_gain": {
           "type": "number",
           "engineDefault": 0.55,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:402",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:402",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "l1_curve_gain": {
           "type": "number",
           "engineDefault": 1.6,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:403",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:403",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "backtrack_tol_px": {
           "type": "number",
           "engineDefault": 14.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:404",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:404",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1176,7 +1176,7 @@
         "sprint_mode": {
           "type": "string",
           "engineDefault": "toggle",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:411",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:411",
           "origin": "加速",
           "status": "已验证",
           "label": "加速方式",
@@ -1194,7 +1194,7 @@
         "sprint_tap_s": {
           "type": "number",
           "engineDefault": 0.08,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:412",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:412",
           "origin": "加速",
           "status": "已验证",
           "unit": "s",
@@ -1209,7 +1209,7 @@
         "sprint_enable": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:413",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:413",
           "origin": "加速",
           "status": "已验证",
           "label": "启用自动加速",
@@ -1219,7 +1219,7 @@
         "sprint_hold_s": {
           "type": "number",
           "engineDefault": 1.2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:414",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:414",
           "origin": "加速",
           "status": "已验证",
           "unit": "s",
@@ -1234,7 +1234,7 @@
         "sprint_gap_s": {
           "type": "number",
           "engineDefault": 0.8,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:415",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:415",
           "origin": "加速",
           "status": "已验证",
           "unit": "s",
@@ -1249,7 +1249,7 @@
         "sprint_min_burst_s": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:416",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:416",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1257,14 +1257,14 @@
         "sprint_speed_check": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:417",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:417",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "sprint_expire_ratio": {
           "type": "number",
           "engineDefault": 1.1,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:418",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:418",
           "origin": "加速",
           "status": "已验证",
           "label": "时效判定比值",
@@ -1278,7 +1278,7 @@
         "sprint_expire_hold_s": {
           "type": "number",
           "engineDefault": 0.45,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:419",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:419",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1286,7 +1286,7 @@
         "sprint_max_err_deg": {
           "type": "number",
           "engineDefault": 35.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:420",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:420",
           "origin": "加速",
           "status": "已验证",
           "unit": "°",
@@ -1301,28 +1301,28 @@
         "sprint_min_speed": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:421",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:421",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "sprint_speed_loop": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:432",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:432",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "sprint_drop_ratio": {
           "type": "number",
           "engineDefault": 0.75,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:433",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:433",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "sprint_drop_hold_s": {
           "type": "number",
           "engineDefault": 0.55,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:434",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:434",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1330,7 +1330,7 @@
         "sprint_arm_s": {
           "type": "number",
           "engineDefault": 0.9,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:435",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:435",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1338,7 +1338,7 @@
         "sprint_ref_decay_s": {
           "type": "number",
           "engineDefault": 8.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:436",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:436",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1346,7 +1346,7 @@
         "sprint_retap_gap_s": {
           "type": "number",
           "engineDefault": 1.5,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:437",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:437",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1354,14 +1354,14 @@
         "sprint_retap_giveup": {
           "type": "integer",
           "engineDefault": 3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:438",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:438",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "sprint_retap_pause_s": {
           "type": "number",
           "engineDefault": 15.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:439",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:439",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1369,7 +1369,7 @@
         "stuck_enable": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:442",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:442",
           "origin": "自动脱困",
           "status": "已验证",
           "label": "启用自动脱困",
@@ -1379,7 +1379,7 @@
         "stuck_time_s": {
           "type": "number",
           "engineDefault": 6.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:443",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:443",
           "origin": "自动脱困",
           "status": "已验证",
           "unit": "s",
@@ -1394,7 +1394,7 @@
         "stuck_radius_px": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:444",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:444",
           "origin": "自动脱困",
           "status": "已验证",
           "unit": "px",
@@ -1409,7 +1409,7 @@
         "stuck_orbit_px": {
           "type": "number",
           "engineDefault": 45.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:445",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:445",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1417,7 +1417,7 @@
         "stuck_turn_deg": {
           "type": "number",
           "engineDefault": 65.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:446",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:446",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -1425,7 +1425,7 @@
         "stuck_turn_time_s": {
           "type": "number",
           "engineDefault": 2.5,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:447",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:447",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1433,7 +1433,7 @@
         "backup_s": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:448",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:448",
           "origin": "自动脱困",
           "status": "已验证",
           "unit": "s",
@@ -1448,7 +1448,7 @@
         "escape_s": {
           "type": "number",
           "engineDefault": 1.2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:449",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:449",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1456,7 +1456,7 @@
         "pivot_deg": {
           "type": "number",
           "engineDefault": 95.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:450",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:450",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -1464,7 +1464,7 @@
         "max_recoveries": {
           "type": "integer",
           "engineDefault": 6,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:451",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:451",
           "origin": "自动脱困",
           "status": "已验证",
           "label": "脱困次数上限",
@@ -1478,7 +1478,7 @@
         "halo_radius_px": {
           "type": "number",
           "engineDefault": 42.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:452",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:452",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1486,7 +1486,7 @@
         "halo_ttl_s": {
           "type": "number",
           "engineDefault": 25.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:453",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:453",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1494,7 +1494,7 @@
         "recover_settle_px": {
           "type": "number",
           "engineDefault": 12.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:454",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:454",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1502,7 +1502,7 @@
         "clearance_px": {
           "type": "integer",
           "engineDefault": 4,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:457",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:457",
           "origin": "路线规划",
           "status": "已验证",
           "unit": "px",
@@ -1517,21 +1517,21 @@
         "grid_max": {
           "type": "integer",
           "engineDefault": 640,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:458",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:458",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "allow_diag": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:459",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:459",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "use_road": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:460",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:460",
           "origin": "路线规划",
           "status": "已验证",
           "label": "优先走道路",
@@ -1541,7 +1541,7 @@
         "road_cost": {
           "type": "number",
           "engineDefault": 0.1,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:461",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:461",
           "origin": "路线规划",
           "status": "已验证",
           "label": "路上代价",
@@ -1555,7 +1555,7 @@
         "off_cost": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:462",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:462",
           "origin": "路线规划",
           "status": "已验证",
           "label": "路外代价",
@@ -1569,14 +1569,14 @@
         "edge_cost": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:463",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:463",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "out_step_px": {
           "type": "number",
           "engineDefault": 6.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:464",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:464",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1584,7 +1584,7 @@
         "simplify_eps_px": {
           "type": "number",
           "engineDefault": 2.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:465",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:465",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1592,7 +1592,7 @@
         "via_points": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:466",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:466",
           "origin": "路线规划",
           "status": "已验证",
           "label": "依次经过所有目标点",
@@ -1602,7 +1602,7 @@
         "deviate_replan_px": {
           "type": "number",
           "engineDefault": 34.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:467",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:467",
           "origin": "路线规划",
           "status": "已验证",
           "unit": "px",
@@ -1617,7 +1617,7 @@
         "deviate_replan_s": {
           "type": "number",
           "engineDefault": 0.6,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:468",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:468",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1625,7 +1625,7 @@
         "replan_cooldown_s": {
           "type": "number",
           "engineDefault": 1.2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:469",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:469",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1633,7 +1633,7 @@
         "replan_mode": {
           "type": "string",
           "engineDefault": "once",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:477",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:477",
           "origin": "路线规划",
           "status": "已验证",
           "label": "재계획 시점",
@@ -1653,7 +1653,7 @@
         "control_hz": {
           "type": "integer",
           "engineDefault": 30,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:480",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:480",
           "origin": "定位与节拍",
           "status": "已验证",
           "unit": "Hz",
@@ -1668,7 +1668,7 @@
         "locate_hz": {
           "type": "integer",
           "engineDefault": 15,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:481",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:481",
           "origin": "定位与节拍",
           "status": "已验证",
           "unit": "Hz",
@@ -1683,7 +1683,7 @@
         "locate_min_score": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:482",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:482",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "定位最低分数",
@@ -1697,7 +1697,7 @@
         "mini_transparent": {
           "type": "string",
           "engineDefault": "auto",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:492",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:492",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "小地图是半透明的",
@@ -1717,7 +1717,7 @@
         "locate_relax_frac": {
           "type": "number",
           "engineDefault": 0.5,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:498",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:498",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "冷启动放宽比例",
@@ -1731,7 +1731,7 @@
         "locate_relax_need": {
           "type": "integer",
           "engineDefault": 5,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:499",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:499",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "放宽需连续几拍",
@@ -1745,7 +1745,7 @@
         "locate_relax_agree_px": {
           "type": "number",
           "engineDefault": 18.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:500",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:500",
           "origin": "定位与节拍",
           "status": "已验证",
           "unit": "px",
@@ -1760,14 +1760,14 @@
         "locate_global_confirm": {
           "type": "integer",
           "engineDefault": 2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:516",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:516",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "locate_global_agree_px": {
           "type": "number",
           "engineDefault": 40.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:518",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:518",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1775,21 +1775,21 @@
         "locate_pyramid_global": {
           "type": "integer",
           "engineDefault": 0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:519",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:519",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "locate_pyramid_level": {
           "type": "integer",
           "engineDefault": 3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:520",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:520",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "locate_blind_gap_s": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:522",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:522",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -1797,14 +1797,14 @@
         "locate_global_min_score": {
           "type": "number",
           "engineDefault": 0.34,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:523",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:523",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "locate_lost_frames": {
           "type": "integer",
           "engineDefault": 3,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:524",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:524",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "丢失后转全图搜索",
@@ -1818,14 +1818,14 @@
         "locate_search_scale": {
           "type": "number",
           "engineDefault": 0.55,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:525",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:525",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "locate_max_speed_px_s": {
           "type": "number",
           "engineDefault": 900.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:526",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:526",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px/s"
@@ -1833,56 +1833,56 @@
         "est_enable": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:540",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:540",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "est_v_max": {
           "type": "number",
           "engineDefault": 800.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:546",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:546",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "est_sigma_a": {
           "type": "number",
           "engineDefault": 900.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:547",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:547",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "est_sigma_z": {
           "type": "number",
           "engineDefault": 2.5,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:548",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:548",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "est_roi": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:555",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:555",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "est_rad_max": {
           "type": "number",
           "engineDefault": 150.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:558",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:558",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "est_blocked_gate": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:562",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:562",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "map_rotates": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:563",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:563",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "小地图随角色旋转",
@@ -1892,7 +1892,7 @@
         "adopt_scale": {
           "type": "boolean",
           "engineDefault": false,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:564",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:564",
           "origin": "定位与节拍",
           "status": "已验证",
           "label": "按匹配结果修正比例",
@@ -1902,42 +1902,42 @@
         "icon_min_score": {
           "type": "number",
           "engineDefault": 0.35,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:565",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:565",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_engine": {
           "type": "string",
           "engineDefault": "ncc",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:572",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:572",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_ncc_min_score": {
           "type": "number",
           "engineDefault": 0.55,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:580",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:580",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_ncc_angle_step": {
           "type": "number",
           "engineDefault": 5.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:581",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:581",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_ncc_fine_step": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:582",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:582",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_ncc_search_px": {
           "type": "integer",
           "engineDefault": 2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:583",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:583",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1945,21 +1945,21 @@
         "icon_color_tol": {
           "type": "number",
           "engineDefault": 95.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:587",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:587",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_search_cands": {
           "type": "integer",
           "engineDefault": 12,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:588",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:588",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_offset_hold_px": {
           "type": "number",
           "engineDefault": 6.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:594",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:594",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -1967,140 +1967,140 @@
         "icon_offset_hold_margin": {
           "type": "number",
           "engineDefault": 0.05,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:595",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:595",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_small_margin": {
           "type": "number",
           "engineDefault": 0.08,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:603",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:603",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_angle_support": {
           "type": "integer",
           "engineDefault": 2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:607",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:607",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:614",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:614",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_topk": {
           "type": "integer",
           "engineDefault": 24,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:615",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:615",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_pool": {
           "type": "integer",
           "engineDefault": 640,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:616",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:616",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_alpha": {
           "type": "number",
           "engineDefault": 0.7,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:617",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:617",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_min_frac": {
           "type": "number",
           "engineDefault": 0.75,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:618",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:618",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_ncc_frac": {
           "type": "number",
           "engineDefault": 0.75,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:622",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:622",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_spots": {
           "type": "integer",
           "engineDefault": 24,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:623",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:623",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_angles": {
           "type": "integer",
           "engineDefault": 2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:624",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:624",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_robust_w_cos": {
           "type": "number",
           "engineDefault": 0.7,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:625",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:625",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_hp_sigma": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:630",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:630",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_angle_prior_w": {
           "type": "number",
           "engineDefault": 0.1,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:637",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:637",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_vis_lo": {
           "type": "number",
           "engineDefault": 0.45,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:638",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:638",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon360_angle_margin": {
           "type": "number",
           "engineDefault": 0.05,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:639",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:639",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "preview_icon_tries": {
           "type": "integer",
           "engineDefault": 4,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:640",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:640",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "start_frames": {
           "type": "integer",
           "engineDefault": 2,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:648",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:648",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "locate_prior_trust_score": {
           "type": "number",
           "engineDefault": 0.8,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:652",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:652",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "start_spread_warn_px": {
           "type": "number",
           "engineDefault": 12.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:653",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:653",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -2108,7 +2108,7 @@
         "start_agree_px": {
           "type": "number",
           "engineDefault": 10.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:654",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:654",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -2116,7 +2116,7 @@
         "start_verify_px": {
           "type": "number",
           "engineDefault": 45.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:659",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:659",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "px"
@@ -2124,7 +2124,7 @@
         "start_verify_s": {
           "type": "number",
           "engineDefault": 3.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:660",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:660",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
@@ -2132,7 +2132,7 @@
         "icon_track_deg": {
           "type": "number",
           "engineDefault": 60.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:661",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:661",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "°"
@@ -2140,14 +2140,14 @@
         "icon_smooth": {
           "type": "number",
           "engineDefault": 0.22,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:662",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:662",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "icon_lost_stop_s": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:669",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:669",
           "origin": "定位与节拍",
           "status": "已验证",
           "unit": "s",
@@ -2162,7 +2162,7 @@
         "locate_lost_stop_s": {
           "type": "number",
           "engineDefault": 1.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:672",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:672",
           "origin": "定位与节拍",
           "status": "已验证",
           "unit": "s",
@@ -2177,7 +2177,7 @@
         "locate_coast_s": {
           "type": "number",
           "engineDefault": 2.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:676",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:676",
           "origin": "定位与节拍",
           "status": "已验证",
           "unit": "s",
@@ -2192,7 +2192,7 @@
         "goal_mode": {
           "type": "string",
           "engineDefault": "last",
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:677",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:677",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "enum": [
@@ -2204,7 +2204,7 @@
         "goal_index": {
           "type": "integer",
           "engineDefault": -1,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:678",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:678",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "when": "goal_mode=index"
@@ -2215,7 +2215,7 @@
             "null"
           ],
           "engineDefault": null,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:679",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:679",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "meaning": "目标为 xy 时使用 [x,y]。",
@@ -2224,20 +2224,20 @@
         "require_localize": {
           "type": "boolean",
           "engineDefault": true,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:682",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:682",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认"
         },
         "max_runtime_s": {
           "type": "number",
           "engineDefault": 0.0,
-          "source": "XM源码/mainapp/zujian/pathfinder_playback.py:683",
+          "source": "XM源码/mainapp/zujian/navigation/playback.py:683",
           "origin": "引擎选项，保留原值",
           "status": "仅源码确认",
           "unit": "s"
         }
       },
-      "nestedSource": "XM源码/mainapp/zujian/pathfinder_playback.py:131",
+      "nestedSource": "XM源码/mainapp/zujian/navigation/playback.py:131",
       "meaning": "面板只写部分选项，其余设置由引擎默认表补足，更新时保留原值。"
     },
     "寻路大地图路径": {

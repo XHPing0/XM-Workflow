@@ -4,7 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v3.3.4**　保存并退出旧编辑器，完整解压 [v3.3.4 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.3.4)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.3.4 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.4/XM-Workflow-MCP-v3.3.4.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v3.4.0**　保存并退出旧编辑器，完整解压 [v3.4.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.4.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.4.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.4.0/XM-Workflow-MCP-v3.4.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
@@ -41,7 +41,7 @@ py -3.11 .\install_mcp.py
 
 ## 工作流工具使用示例
 
-[v3.3 视觉工作台与运行中心查询](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.3 联调验收](../docs/v3.3-acceptance.md) · [工具列表](#能力和边界)
+[v3.3 视觉工作台与运行中心查询](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.4 联调验收](../docs/v3.4-acceptance.md) · [工具列表](#能力和边界)
 
 ### 当前工作流的捕获区域
 

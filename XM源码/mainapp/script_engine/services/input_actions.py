@@ -464,8 +464,15 @@ class InputActionService:
         raise NodeExecutionError(f"input action not supported for node type: {node_type!r}")
 
     def release_session_inputs(self, session_id: str) -> Tuple[Tuple[InputRecord, ...], Tuple[InputRecord, ...]]:
+        keys, buttons, _ = self._drain_inputs(session_id)
+        return keys, buttons
+
+    def release_verified(self, session_id: str) -> bool:
+        return self._drain_inputs(session_id)[2]
+
+    def _drain_inputs(self, session_id):
         if not session_id:
-            return ((), ())
+            return (), (), True
         sid = str(session_id)
         keys, buttons = self._ledger.release_session(sid, unshared_only=True)
         # A card's failed release stays on the ledger until this hook. Retry
@@ -490,7 +497,7 @@ class InputActionService:
             for key in tracked.copy():
                 if key[0] == sid:
                     tracked.discard(key)
-        return (keys, buttons)
+        return keys, buttons, not (pending_keys or pending_buttons)
 
     def _run_keyboard(self, params: Mapping[str, Any], env: RuntimeEnvironment,
                       token: Optional[CancellationToken],
