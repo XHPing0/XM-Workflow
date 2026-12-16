@@ -38,6 +38,10 @@ class Case:
         if not atlas:
             # Non-uniform calibration target for crop, offset and DPI checks without atlas assets.
             from PySide6.QtGui import QPainter, QColor
+            painter=QPainter(self.template)
+            painter.fillRect(0,0,170,80,QColor("#f34662"))
+            painter.fillRect(90,45,125,72,QColor("#fbed61"))
+            painter.end()
             painter=QPainter(self.frame)
             painter.fillRect(315,215,198,64,QColor("#56c8e5"))
             painter.fillRect(330,220,48,44,QColor("#2572d1"))
@@ -354,10 +358,21 @@ class Case:
         lab.panel_button.click()
         QTest.qWait(280)
         assert lab.frame is frame and not lab.dock.isVisible()
-        lab.test.click()
-        self.wait(lambda:lab.work.future is None,15000)
-        assert lab.result.get("hit_rect")==[315,215,198,64],lab.failure.text()
+        with patch("mainapp.xm_control.frames.save_template",side_effect=AssertionError("试测不应写入模板")):
+            lab.test.click()
+            self.wait(lambda:lab.work.future is None,15000)
+        assert lab.result.get("hit_rect")==[315,215,198,64],(lab.result,lab.failure.text())
         assert lab.result["frame_id"]==frame.frame_id and not lab.result["external_actions_executed"]
+        # Selection changes only the template being edited. The whole list is tested.
+        lab.engine.setCurrentIndex(1)
+        lab.threshold.setValue(100)
+        lab.template_list.setCurrentIndex(0)
+        lab.threshold.setValue(100)
+        lab.picked((245,46,343,268))
+        lab.compare()
+        self.wait(lambda:lab.work.future is None,15000)
+        assert lab.result.get("hit_rect")==[315,215,198,64],(lab.result,lab.failure.text())
+        assert lab.result["hit_count"]==1 and lab.selection==0
         for width in (960,1060,1240,1320,1440,1672):
             window.resize(width,max(510,width*9//16))
             QTest.qWait(65)
@@ -379,6 +394,41 @@ class Case:
         assert node.params["识别范围"]=="240,48,337,254"
         page.bar.undo.click()
         assert node.params==original
+        lab=panel.workspace("area",sample=frame)
+        lab.picked((250,48,337,254))
+        lab.set_frame(frame,replace_range=True,temporary=True)
+        assert lab.roi.value()==tuple(frame.rect) and lab.values()["识别范围"]=="250,48,337,254"
+        lab.tab(2)
+        lab.tab(0)
+        lab.set_frame(frame,replace_range=True,temporary=False)
+        assert lab.roi.value()==(250,48,337,254)
+        def enter_x(x):
+            field=lab.roi.fields[0]
+            field.setFocus()
+            field.selectAll()
+            QTest.keyClicks(field,str(x))
+        enter_x(242)
+        QTest.mouseClick(lab.test,Qt.LeftButton)
+        self.wait(lambda:lab.work.future is None,15000)
+        assert lab.result.get("region")==[242,48,337,254],(lab.result,lab.failure.text())
+        enter_x(241)
+        QTest.mouseClick(lab.save,Qt.LeftButton)
+        assert node.params["识别范围"]=="241,48,337,254",node.params
+        page.bar.undo.click()
+        assert node.params==original
+        lab=panel.workspace("area",sample=frame)
+        lab.drafts["OCR"]={"匹配文本":"确认","使用传入参数":True}
+        lab.drafts["颜色"]={"识别坐标":"320,220","色值":"#112233"}
+        lab.tab(1)
+        lab.compare()
+        assert not lab.work.future and "上一步" in lab.failure.text()
+        assert lab.values()["使用传入参数"] and lab.values()["识别文本"]=="确认"
+        lab.picked((245,46,343,268))
+        assert not lab.values()["使用传入参数"]
+        lab.tab(2)
+        lab.tolerance[0].setValue(17)
+        assert lab.values()["坐标"]=="320,220" and lab.values()["颜色"]=="#112233"
+        lab.cancel()
         print("PASS single frozen sample, preview, slide, fullscreen restore, Esc rollback and one-step undo")
 
     def capture(self):
@@ -2027,6 +2077,8 @@ class Case:
         QTest.qWait(190)
         QTest.mouseMove(panel,a)
         assert output.edges and output.edges[0].end_port is dest
+        if self.output:
+            QTest.qWait(2600)  # Let the preceding workflow's save toast fade before a documentation shot.
         self.snap("Ports-open",small=False)
         assert tap(group) is None and group.pos()==point
         assert wire_label(output.edges[0])=="#3 领取按钮"
@@ -2088,7 +2140,49 @@ class Case:
         assert {p.port.name for p in other.pins}>={"场景·b_0","场景·b_6","未知画面","采集失败","循环"}
         QTest.keyClick(other,Qt.Key_Escape)
         assert not v.port_panels.active
-        print("PASS folded wires, 32-member filtering, live drag in both directions, sequence and scene panels")
+
+        # At minimum window size the inspector and library leave just one panel's
+        # width. Even an automatically opened panel must leave the main input free.
+        saved=w.size()
+        w.resize(960,510)
+        QTest.qWait(150)
+        for i,node in enumerate(s.nodes.values()):
+            node.setPos(-3000+i*220,400)
+        v._apply_zoom_at(.40/v._zoom,425,195)
+        compact=add("组合",425,195,{"成员":["OCR"]*32,"成员显示":names,"成员设置":[{} for _ in names]},"紧凑组合")
+        sender=add("鼠标",300,195,{},"流程来源")
+        v._do_full_refresh()
+        QTest.qWait(150)
+        entry=dict(compact.inputs)["入口"]
+        output=dict(sender.outputs)["出口"]
+        btn=v.mapFromScene(compact.scenePos()+QPointF(78,-32)).toPoint()
+        panel=tap(compact)
+        assert panel and not panel.geometry().contains(btn)
+        assert not panel.geometry().contains(pin(entry))
+        assert not panel.geometry().intersects(self.shell.editor.palette.geometry())
+        panel.search.setText("#32")
+        assert dict(compact.inputs)["#32 参数"] in panel.locations
+        assert tap(compact) is None
+        QTest.mouseMove(v,v.mapFromScene(sender.scenePos()+QPointF(95,54)).toPoint())
+        QTest.qWait(40)
+        QTest.mouseMove(v,pin(output))
+        QTest.mousePress(v,Qt.LeftButton,pos=pin(output))
+        QTest.mouseMove(v,v.mapFromScene(compact.scenePos()+QPointF(90,54)).toPoint(),20)
+        assert compact.node_id in v.port_panels.active
+        QTest.mouseMove(v,pin(entry),20)
+        assert v._connect_snap_port is entry
+        QTest.mouseRelease(v,Qt.LeftButton,pos=pin(entry))
+        QTest.qWait(80)
+        assert entry.edges and entry.edges[-1].start_port is output
+        v._apply_zoom_at(.24/v._zoom,425,195)
+        QTest.qWait(90)
+        for y in (54,0,-5,-18,-32):
+            QTest.mouseMove(v,v.mapFromScene(compact.scenePos()+QPointF(78,y)).toPoint(),15)
+            QTest.qWait(25)
+        assert tap(compact)
+        assert tap(compact) is None
+        w.resize(saved)
+        print("PASS folded wires, 32-member filtering, live drag in both directions, sequence and scene panels, compact flow and low zoom")
 
 
 def run(atlas=None,output=None,only=()):

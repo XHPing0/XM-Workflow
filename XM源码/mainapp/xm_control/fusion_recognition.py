@@ -1,8 +1,6 @@
 """Visual editor for a frozen test sample and explicitly requested live comparisons."""
 from dataclasses import replace
 from copy import deepcopy
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer
 from PySide6.QtGui import QImage
@@ -46,27 +44,8 @@ def limited(frame,bounds):
     return replace(frame,image=frame.crop(bounds),rect=list(bounds))
 
 
-def parse_rect(p):
-    try:
-        r = [int(v.strip()) for v in str(p.get("识别范围","")).split(",")]
-        if len(r)==4 and min(r[:2])>=0 and min(r[2:])>0:
-            return tuple(r)
-    except (TypeError,ValueError):
-        pass
-    return None
-
-
-def run_probe(probe, frame, kind, params, crop, threshold):
-    if crop:
-        # A preview crop belongs to the local draft until the user applies it.
-        with TemporaryDirectory(prefix="xm-match-") as temp:
-            local=Path(temp)
-            sample,rect=crop
-            desc,raw=frames.crop_template(sample,rect,"测试模板",threshold)
-            candidate=frames.save_template(local,desc,raw)["template"]
-            params["图片列表"]=[candidate]
-            return Probe(local).test(frame,kind,params,annotate=False)
-    return probe.test(frame,kind,params,annotate=False)
+def run_probe(probe, frame, kind, params, draft):
+    return probe.test(frame,kind,params,annotate=False,draft=draft)
 
 
 class RecognitionPage(PixelPage):
@@ -108,6 +87,8 @@ class RecognitionPage(PixelPage):
         self.opened_once=False
         self.last_point=()
         build(self)
+        self.scope_index=0
+        self.scope.currentIndexChanged.connect(self.remember_scope)
         self.rebuild_choices()
         self.tab(KINDS.index(self.kind),first=True)
         if sample:
@@ -210,11 +191,8 @@ class RecognitionPage(PixelPage):
         self.how.setText("仅用于本次测试" if self.node is None else
                          "应用后才会更新卡片" if self.kind==self.base_kind else "仅测试，切回"+self.base_kind+"后可应用到卡片")
         self.sync_save()
-        which=profiles.scope(self.kind,params)
-        region=parse_rect(params) if which=="自定义区域" else None
-        self.scope.setCurrentIndex(0 if region else (3 if which=="按点取色" else 1))
-        self.roi.set(region or self.bounds or (0,0,1,1))
-        self.action_mode="color" if index==2 and not region else "area"
+        self.restore_scope()
+        self.action_mode="color" if index==2 and self.scope.currentIndex()!=0 else "area"
         if self.kind=="图片":
             self.engine.setCurrentIndex(int(bool(params.get("原图精确匹配")) and not self.yolo))
             self.select_template(self.selection)
@@ -224,10 +202,10 @@ class RecognitionPage(PixelPage):
                 if combo.findText(value)<0:
                     combo.addItem(value)
                 combo.setCurrentText(value)
-            self.ocr_text.setText(params.get("识别文本",""))
+            self.ocr_text.setText(params.get("识别文本",params.get("匹配文本",params.get("期望文本",""))))
         else:
-            self.coordinates.setText(params.get("坐标",""))
-            self.colors.setText(params.get("颜色",""))
+            self.coordinates.setText(params.get("坐标",params.get("识别坐标","")))
+            self.colors.setText(params.get("颜色",params.get("色值","")))
             for i,k in enumerate("RGB"):
                 self.tolerance[i].setValue(int(params.get(k+"容差",0)))
         self.editing=False
@@ -235,6 +213,25 @@ class RecognitionPage(PixelPage):
         self.pick(self.action_mode,initial=True)
         self.invalidate()
         self.recent_tests()
+
+    def restore_scope(self):
+        params=self.drafts[self.kind]
+        which=profiles.scope(self.kind,params)
+        region=None
+        if which=="自定义区域" and (not self.temporary or self.kind in self.roi_changed):
+            try:
+                region=profiles.rectangle(params.get("识别范围"))
+            except ValueError:
+                pass
+        if self.scope.count()>4:
+            self.scope.removeItem(4)
+        if which=="使用上一步结果":
+            self.scope.addItem(which)
+            self.scope.model().item(4).setEnabled(False)
+            self.scope.setCurrentIndex(4)
+        else:
+            self.scope.setCurrentIndex(0 if region else (3 if which=="按点取色" else 1))
+        self.roi.set(region or self.bounds or (0,0,1,1))
 
     def invalidate(self):
         self.version+=1
@@ -297,7 +294,7 @@ class RecognitionPage(PixelPage):
             for i,v in self.image_values.items():
                 if i<len(items):
                     items[i]["name"]=Inspector.parts(items[i])[0]+f"-{v}"
-            p["图片列表"]=items[self.selection:self.selection+1] if testing else items
+            p["图片列表"]=items
         if testing and self.temporary:
             p.pop("目标窗口",None)
             p["绑定目标窗口"]=False
@@ -390,6 +387,13 @@ class RecognitionPage(PixelPage):
         bounds=tuple(frames.box(source.region if source and source.region else None,frame.rect))
         if tuple(frame.rect[2:])!=frame.image.size().toTuple():
             raise ValueError("画面尺寸与记录不符，请刷新画面")
+        reset=replace_range or (bool(source) and temporary is None)
+        if reset:
+            # Commit the edited range to this tab's draft before changing the sample.
+            # A temporary sample's default test bounds never overwrite the card.
+            if self.kind in self.roi_changed:
+                self.drafts[self.kind]=self.values()
+            self.roi_changed.clear()
         self.invalidate()
         self.temporary=bool(source) if temporary is None else temporary
         self.bound_source=source
@@ -397,15 +401,8 @@ class RecognitionPage(PixelPage):
         self.bounds=bounds
         if not frame.source.startswith("历史画面"):
             self.quality="JPEG 已压缩" if "JPEG" in frame.source else ""
-        if replace_range or (self.temporary and temporary is None):
-            if self.scope.currentIndex()!=3:
-                self.scope.setCurrentIndex(1)
-                self.roi_changed.discard(self.kind)
-                for key in ("识别范围","范围来源"):
-                    if key in self.original and self.kind==self.base_kind:
-                        self.drafts[self.kind][key]=self.original[key]
-                    else:
-                        self.drafts[self.kind].pop(key,None)
+        if reset:
+            self.restore_scope()
             self.viewport.setIndex(0)
             self.image.change_zoom(0)
             self.last_point=()
@@ -527,9 +524,15 @@ class RecognitionPage(PixelPage):
             self.pick(self.action_mode,initial=True)
             return self.error(str(exc))
 
+    def remember_scope(self,index):
+        if index!=2:
+            self.scope_index=index
+
     def scope_action(self,i):
         if i==2:
-            self.scope.setCurrentIndex(0)
+            self.scope.setCurrentIndex(self.scope_index)
+            self.pick("area")
+            return self.message("请拖动框选识别范围")
         elif i==1 and self.frame:
             self.roi.set(self.bounds)
         self.roi_changed.add(self.kind)
@@ -608,14 +611,19 @@ class RecognitionPage(PixelPage):
             if error:
                 return self.error(error)
             self.present(result)
-        crop=self.crops.get(self.selection) if self.kind=="图片" else None
+        if self.scope.currentIndex()==4:
+            return self.error("范围来自上一步，单卡测试无法获取。请先框选测试范围，应用后将改用固定范围。")
+        draft={}
+        if self.kind=="图片" and not self.yolo:
+            if self.append_mode and len(self.templates) not in self.crops:
+                return self.error("请先拖动框选需要添加的模板。")
+            draft={i:(sample.image,self.image_values[i]) for i,(sample,_) in self.crops.items()}
         if self.scope.currentIndex()!=3:
             try:
                 profiles.rectangle(self.roi.value(),self.bounds)
             except ValueError as exc:
                 return self.error(str(exc))
-        if self.work.submit(run_probe,done,self.probe,limited(self.frame,self.bounds),self.kind,self.values(True),
-                            crop,self.threshold.value()):
+        if self.work.submit(run_probe,done,self.probe,limited(self.frame,self.bounds),self.kind,self.values(True),draft):
             self.busy(True)
 
     def present(self,result):
@@ -710,7 +718,7 @@ class RecognitionPage(PixelPage):
         inspector=self.shell.editor.inspector
         if inspector.node is self.node and inspector.member==self.member:
             inspector.template_index=self.selection
-        if self.result and len(self.shell.stack)>1:
+        if self.result and not self.temporary and len(self.shell.stack)>1:
             page=self.shell.stack[-2][-1]
             if getattr(page,"node",None) is self.node and hasattr(page,"show_result"):
                 best=self.result.get("best_hit") or self.result.get("best_candidate") or {}

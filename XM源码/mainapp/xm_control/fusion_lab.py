@@ -10,6 +10,7 @@ from .fusion_workspace import tool
 def build(page):
     bar=page.bar_layout
     page.test=tool(page.header,"测试一次",page.compare,"crosshair","仅测试当前画面，不执行后续动作","outline")
+    page.test.setFocusPolicy(Qt.ClickFocus)
     page.test.setObjectName("tryOnce")
     page.test.setIcon(icon("crosshair",ACCENT,18))
     page.panel_button=tool(page.header,"测试面板",page.toggle_panel,"panel-right","展开或收起测试面板","outline")

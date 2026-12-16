@@ -188,17 +188,22 @@ def crop_template(frame, rect, name, threshold=90):
     if type(threshold) is not int or not 1 <= threshold <= 100:
         raise ValueError("相似度必须为 1 到 100 的整数。")
     image = frame.crop(rect)
-    if min(image.width(), image.height()) < 3 or image.width() * image.height() > MAX_TEMPLATE_PIXELS:
-        raise ValueError(f"模板宽高至少 3 像素，最多 {MAX_TEMPLATE_PIXELS} 像素。")
-    import numpy as np
-    pixels = np.frombuffer(image.constBits(), np.uint8).reshape(-1, 4)
-    if not np.any(pixels[:, :3] != pixels[0, :3]):
-        raise ValueError("纯色模板无法可靠定位，建议使用颜色卡或扩大范围。")
+    validate_template(image)
     raw = png(image)
     digest = sha256(raw).hexdigest()
     return {**preview(image, rect), "frame_id": frame.frame_id, "sha256": digest, "saved": False,
             "template_encoding":"png","lossless":True,
             "name": name, "threshold": threshold}, raw
+
+
+def validate_template(image):
+    if min(image.width(), image.height()) < 3 or image.width() * image.height() > MAX_TEMPLATE_PIXELS:
+        raise ValueError(f"模板宽高至少 3 像素，最多 {MAX_TEMPLATE_PIXELS} 像素。")
+    import numpy as np
+    rgba=image.convertToFormat(QImage.Format_RGBA8888)
+    pixels=np.frombuffer(rgba.constBits(),np.uint8).reshape(-1,4)
+    if not np.any(pixels[:,:3]!=pixels[0,:3]):
+        raise ValueError("纯色模板无法可靠定位，建议使用颜色卡或扩大范围。")
 
 
 def save_template(root, result, raw):

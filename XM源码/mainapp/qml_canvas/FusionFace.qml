@@ -20,8 +20,19 @@ Item {
 
     readonly property bool complexCard: (dataModel.panelCount || 0) > 0
     readonly property bool panelOpen: complexCard && canvasBridge.portPanels.indexOf(Number(host.itemId)) >= 0
+    // At overview scales the button appears on hover. Keep it alive while the
+    // pointer crosses the gap between the card and the button above it.
+    Item {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: -51; width: 132; height: 52; z: 7
+        HoverHandler {
+            id: panelHover
+            enabled: face.complexCard && host.zoom < .28
+            acceptedDevices: PointerDevice.Mouse
+        }
+    }
     Loader {
-        active: face.complexCard && (host.zoom >= .28 || host.hovered || face.linking)
+        active: face.complexCard && (host.zoom >= .28 || host.hovered || panelHover.hovered || face.panelOpen || face.linking)
         x: (parent.width - width) / 2
         y: -51
         z: 6

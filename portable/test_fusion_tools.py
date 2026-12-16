@@ -106,7 +106,9 @@ def exercise_toolbox(scene):
     QTest.keyClick(page.search, Qt.Key_Escape)
     assert not page.search.text()
     page.search.setText("oCr")
-    assert [c.text() for c in page.cards.values() if c.isVisible()] == ["识别测试"]
+    assert [c.text() for c in page.cards.values() if c.isVisible()] == ["视觉工作台"]
+    page.search.setText("识别测试")
+    assert [k for k,c in page.cards.items() if c.isVisible()]==["recognition"]
     with patch.object(QInputDialog, "getItem", side_effect=lambda *a: (a[3][0], True)):
         QTest.keyClick(page.search, Qt.Key_Return)
         assert events == ["editor", 1]

@@ -58,8 +58,6 @@ def _colors(frame, params, region):
 
 
 def _load_image(path):
-    import cv2
-    import numpy as np
     reader = QImageReader(str(path))
     size = reader.size()
     if not size.isValid() or size.width() * size.height() > MAX_TEMPLATE_PIXELS:
@@ -67,6 +65,12 @@ def _load_image(path):
     img = reader.read()
     if img.isNull():
         raise ValueError("无法读取模板。")
+    return _template_data(img)
+
+
+def _template_data(img):
+    import cv2
+    import numpy as np
     bgr = native._local_qimage_to_bgr(img)
     mask = None
     if img.hasAlphaChannel():
@@ -80,15 +84,25 @@ def _load_image(path):
     return {"gray": cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY), "bgr": bgr, "mask": mask}
 
 
-def _images(root, frame, params, region, cache):
+def _images(root, frame, params, region, cache, draft=None):
     from mainapp.worker.shibiecesi import image_test
     if "YOLO模型" in (params.get("截图模式"), params.get("识别引擎")):
         raise ValueError("单卡测试目前支持本地模板图片，YOLO 请通过已配置的实机工作流验证。")
     items = params.get("图片列表") or []
-    if not 1 <= len(items) <= MAX_TEMPLATES:
+    # Overlay pending replacements and the optional new slot in the same order as Apply.
+    draft = draft or {}
+    count = len(items) + int(len(items) in draft)
+    if not 1 <= count <= MAX_TEMPLATES:
         raise ValueError(f"请提供 1 到 {MAX_TEMPLATES} 张模板。")
     templates = []
-    for item in items:
+    for i in range(count):
+        if i in draft:
+            from .frames import validate_template
+            image, threshold = draft[i]
+            validate_template(image)
+            templates.append({**_template_data(image), "name":f"试测模板 {i+1}", "threshold":threshold/100.})
+            continue
+        item = items[i]
         path = safe_template(root, item.get("saved_path", ""))
         base, threshold = image_test._split_name_similarity(item.get("name"))
         if path not in cache:
@@ -154,7 +168,7 @@ class Probe:
                 "point": [region[0] + region[2] // 2, region[1] + region[3] // 2],
                 "point_kind": "识别范围中心"}
 
-    def test(self, frame, kind, params, *, annotate=True, cache=None):
+    def test(self, frame, kind, params, *, annotate=True, cache=None, draft=None):
         started = time.monotonic()
         if params.get("使用传入参数"):
             raise ValueError("请先将上游传入的范围填入识别范围，并关闭使用传入参数。")
@@ -178,7 +192,7 @@ class Probe:
                 env=native.RuntimeEnvironment("图片测试",str(self.local_model_dir))
                 data=_describe_matches(native._yolo_match_region(params,env,frame.crop(region)),region)
             else:
-                data = _images(self.root, frame, params, region, cache if cache is not None else {})
+                data = _images(self.root, frame, params, region, cache if cache is not None else {},draft)
         else:
             data = self._text(frame, params, region)
         matched = bool(data["raw_match"]) != bool(params.get("反向判断", False))

@@ -55,6 +55,8 @@ def worker(tmp,deep):
     for name,cls in classes.items():
         spec=json.loads((BASE/"XM卡片知识库/cards"/(name+".json")).read_text("utf8"))
         fields+=len(spec["fields"])
+        if name=="图片":
+            assert "原图精确匹配" in spec["fields"]
         if deep:
             results=probe.probe(ui,name,cls)
             for check in results["checks"]:
@@ -66,7 +68,7 @@ def worker(tmp,deep):
             with panel(cls,ui.NODE_SPECS[name],defaults) as (again,restored):
                 assert probe.save(again,restored)==defaults,name
                 checks+=1
-    assert seen==set(ui.NODE_SPECS) and len(seen)==18 and fields==282,(seen,fields)
+    assert seen==set(ui.NODE_SPECS) and len(seen)==18 and fields==283,(seen,fields)
     assert not errors,errors[:3]
     theme.stop()
     print(f"PASS {len(seen)} panel types, {fields} catalog fields, {checks} checks")

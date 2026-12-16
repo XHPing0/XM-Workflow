@@ -1,7 +1,7 @@
 """Screen-space socket panels for compound nodes. Ports never leave the native graph."""
 from dataclasses import dataclass
 
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QEvent, QTimer, QSignalBlocker
+from PySide6.QtCore import QObject, QPointF, QLineF, QRectF, Qt, QEvent, QTimer, QSignalBlocker
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget, QScrollBar, QLineEdit
 
@@ -78,7 +78,6 @@ class PortPopup(QWidget):
         self.hot=self.pressed=self.source=None
         self.allowed=set()
         self.locations={}
-        self.top=self.PAD+42+(41 if len(self.rows)>7 else 0)
         self.search=QLineEdit(self)
         self.search.setPlaceholderText("搜索成员、编号或端口")
         self.search.setMaxLength(80)
@@ -113,28 +112,45 @@ class PortPopup(QWidget):
         left,top=round(pt.x()),round(pt.y())
         zoom=view._zoom
         w=min(410,room.width())
-        base=self.top+38+self.PAD
-        above=top-round(50*zoom)-room.top()
+        for name in ("palette","zoom"):
+            tool=getattr(editor,name,None)
+            if tool and tool.isVisible():
+                room.setBottom(min(room.bottom(),tool.y()-2))
+        self.header,self.footer=42,38
+        self.top=self.PAD+self.header+(41 if len(self.rows)>7 else 0)
+        base=self.top+self.footer+self.PAD
+        above=top-round(52*zoom)-room.top()
         below=room.bottom()-top-round((TILE+38)*zoom)
-        fit_above=(above-base)//self.ROW
-        fit_below=(below-base)//self.ROW
         want=min(8,len(self.rows))
-        # Prefer the top, then the bottom. A side placement keeps the card and its
-        # primary input accessible when the viewport is short.
-        minimum=min(4,want)
-        side=fit_above<minimum and fit_below<minimum
-        up=fit_above>=minimum and (fit_above>=want or fit_above>=fit_below)
-        cap=(room.height()-base)//self.ROW if side else fit_above if up else fit_below
-        self.count=max(1,min(want,cap))
+        # Only use a side if the whole panel fits there. Clamping a side panel
+        # onto the card would block its primary input and the toggle itself.
+        gap=round(80*zoom)
+        side=max(above,below)<base+min(4,want)*self.ROW and (
+            max(left-room.left(),room.right()-left)>=gap+w)
+        up=above>=base+want*self.ROW or above>=below
+        space=room.height() if side else max(above,below)
+        # Preserve the search box and at least one scrollable row on short screens.
+        if space<base+self.ROW:
+            base-=self.footer
+            self.footer=0
+        if space<base+self.ROW:
+            base-=self.header
+            self.top-=self.header
+            self.header=0
+        self.count=max(1,min(want,(space-base)//self.ROW))
         h=base+self.count*self.ROW
         if side:
-            x=left+round(80*zoom) if left<room.center().x() else left-round(80*zoom)-w
+            x=left+gap if left<room.center().x() else left-gap-w
             y=top-h//2
         else:
             x=left-w//2
-            y=top-round(50*zoom)-h if up else top+round((TILE+38)*zoom)
+            # At high zoom both gaps may be smaller than a single row. Prefer
+            # covering the caption, keeping the button and main input reachable.
+            if above<h and room.bottom()-h>top+round(TILE*zoom/2)+14:
+                up=False
+            y=top-round(52*zoom)-h if up else top+round((TILE+38)*zoom)
         self.setGeometry(max(room.left(),min(room.right()-w,x)),max(room.top(),min(room.bottom()-h,y)),w,h)
-        self.search.setGeometry(28,54,w-56,32)
+        self.search.setGeometry(28,self.PAD+self.header,w-56,32)
         self.scroll.setGeometry(w-24,self.top+3,6,self.count*self.ROW-6)
         self.limit()
 
@@ -289,11 +305,12 @@ class PortPopup(QWidget):
                 content=p.fontMetrics().elidedText(label,Qt.ElideRight,max(0,int(width)))
                 p.drawText(QRectF(x,y-15,width,30),align|Qt.AlignVCenter,content)
 
-            count=sum(pin.incoming for pin in self.pins)
-            write(s+17,s+20,64,f"输入  {count}","#52658b",Qt.AlignLeft)
-            write(92,s+20,w-184,"分支" if self.node.spec.name=="场景" else "成员","#52658b")
-            write(w-89,s+20,59,f"输出  {len(self.pins)-count}","#52658b",Qt.AlignRight)
-            bottom=h-s-38
+            if self.header:
+                count=sum(pin.incoming for pin in self.pins)
+                write(s+17,s+20,64,f"输入  {count}","#52658b",Qt.AlignLeft)
+                write(92,s+20,w-184,"分支" if self.node.spec.name=="场景" else "成员","#52658b")
+                write(w-89,s+20,59,f"输出  {len(self.pins)-count}","#52658b",Qt.AlignRight)
+            bottom=h-s-self.footer
             p.setPen(QPen(QColor("#e6e9f4"),1))
             for y in (self.top-1,bottom):
                 p.drawLine(s,y,w-s,y)
@@ -334,6 +351,8 @@ class PortPopup(QWidget):
                     p.setPen(QPen(QColor("white") if filled else tint,2))
                     radius=7 if active else 5.8
                     p.drawEllipse(pt,radius,radius)
+            if not self.footer:
+                return
             used=next((pin for pin in self.pins if pin.port.edges),None)
             summary=("松开以连接  ·  "+focus.name if focus and focus.incoming and self.source else
                      focus.detail() if focus else "连接到高亮输入" if self.source else (
@@ -464,6 +483,12 @@ class PortPanels(QObject):
             for n in self.nodes:
                 if n is source.node or not n.isVisible() or not self.near(n,pos):
                     continue
+                # A direct drop on the flow input should always use native snapping,
+                # including at extreme zoom levels where the overlay can't fit.
+                if any(name not in n._fusion_panel and
+                       QLineF(self.view.mapFromScene(p.scenePos()),pos).length()<=14 and
+                       self.view._scene._can_connect_ports(source,p)[0] for name,p in n.inputs):
+                    break
                 if not any(name in n._fusion_panel and self.view._scene._can_connect_ports(source,p)[0]
                            for name,p in n.inputs):
                     continue

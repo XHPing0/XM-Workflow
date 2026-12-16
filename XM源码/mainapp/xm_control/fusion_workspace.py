@@ -152,6 +152,7 @@ class PixelPage(Draft):
         self.cancel_button.setFixedWidth(87)
         bottom.addWidget(self.cancel_button)
         self.save=tool(self.footer,apply_text or ("应用到卡片" if lab else "确认选取"),self.safe_apply,"check","确认 · Enter","primary")
+        self.save.setFocusPolicy(Qt.ClickFocus)  # Commit pending spin edits before clicked().
         self.save.setFixedWidth(143)
         self.save.setVisible(mode!="view")
         bottom.addWidget(self.save)
