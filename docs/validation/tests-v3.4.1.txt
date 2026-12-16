@@ -1,0 +1,34 @@
+XM Workflow 3.4.1 | Windows x64 | 2026-12-16
+9ec2e71640974c0ddfbc55efffa016846ad8c4839c8b2aa53c9829f3d477468a  XM-Workflow-v3.4.1.zip
+
+OK 1.4s portable/quality.py
+OK 5.2s portable/test_fusion.py
+OK 7.9s XM卡片知识库/tools/run.py --verify Ran 8 tests in 2.602s
+OK 1.3s xm_mcp/verify_canvas.py
+OK 1.2s portable/test_fusion_tools.py
+OK 16.4s portable/test_fusion_dialogs.py - --full
+OK 65.2s portable/test_workspaces.py
+OK 2.4s portable/test_pixels.py
+OK 2.2s portable/test_recording_panel.py Ran 4 tests in 1.996s
+OK 1.6s portable/test_center_layout.py
+OK 0.8s portable/test_player_watchdog.py Ran 2 tests in 0.495s
+OK 1.0s portable/test_yolo_install.py Ran 16 tests in 0.494s
+OK 2.5s portable/test_pixels.py --live PASS PrintWindow 1920 1080 RGB changed 0 of 2073600 pixels incl. PNG and match [1597, 897, 113, 75] PASS PrintWindow 2560 1440 RGB changed 0 of 3686400 pixels incl. PNG and match [2237, 1257, 113, 75] PASS PrintWindow 3840 2160 RGB changed 0 of 8294400 pixels incl. PNG and match [3517, 1977, 113, 75]
+OK 0.5s portable/test_diagnostic_safety.py Ran 2 tests in 0.007s
+OK 0.3s portable/test_input_safety.py Ran 23 tests in 0.026s
+OK 0.5s portable/test_navigation_safety.py Ran 4 tests in 0.005s
+OK 2.2s portable/test_offline_safety.py Ran 1 test in 2.032s
+OK 2.0s portable/test_parity_safety.py Ran 9 tests in 1.384s
+OK 0.5s portable/test_vision_safety.py Ran 20 tests in 0.191s
+OK 123.3s -m unittest discover -s xm_mcp -t . -q Ran 178 tests in 121.958s
+XM regression complete
+
+baseline b472bfdf4126296b2ac4175a2b4aa947ba28d289 43 487
+v3.2.1 -> 3.4.1 all 62 input schemas compatible, optional lossless=False
+v3.0/v3.1 -> 3.4.1 all 62 input schemas compatible, optional capture_default 6
+current 3.4.1 62 schemas compared 85 v2.14 compatible 61 definitions 190
+6 old .af files read, simulate, preview, save copies and reload OK. Originals and assets unchanged.
+editor 3.4.1 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.1 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.1 old and current MCP create/open/pause/read/stop OK overview
+editor 3.4.1 old and current MCP create/open/pause/read/stop OK overview

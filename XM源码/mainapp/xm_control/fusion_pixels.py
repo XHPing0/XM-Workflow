@@ -15,6 +15,7 @@ CURSORS = dict(nw=Qt.SizeFDiagCursor, se=Qt.SizeFDiagCursor, ne=Qt.SizeBDiagCurs
                sw=Qt.SizeBDiagCursor, n=Qt.SizeVerCursor, s=Qt.SizeVerCursor,
                e=Qt.SizeHorCursor, w=Qt.SizeHorCursor, move=Qt.SizeAllCursor, pan=Qt.OpenHandCursor)
 STEPS = (.125, .25, .5, .75, 1., 1.25, 1.5, 2., 3., 4., 6., 8., 12., 16., 24., 32.)
+WHEEL_FACTOR = 1.05
 ARROWS = {Qt.Key_Up: (0, -1), Qt.Key_Down: (0, 1), Qt.Key_Left: (-1, 0), Qt.Key_Right: (1, 0)}
 
 
@@ -88,7 +89,8 @@ class PixelView(QWidget):
         self.anchor = None
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setAccessibleName("原图选区。Ctrl 放大，Alt 缩小，方向键微调，空格拖动画面")
+        self.setContextMenuPolicy(Qt.PreventContextMenu)
+        self.setAccessibleName("原图选区。滚轮缩放，右键、中键或空格加左键平移，Ctrl 放大，Alt 缩小，方向键微调")
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self.setMinimumSize(1, 1)
         self.pointer()
@@ -115,11 +117,17 @@ class PixelView(QWidget):
         self.pointer()
         self.update()
 
+    def fit_zoom(self):
+        fit = min(self.width()/self.image.width(), self.height()/self.image.height())
+        return min(STEPS[-1], fit*self.devicePixelRatioF())
+
+    def minimum_zoom(self):
+        return clamp(self.fit_zoom()/2, .01, STEPS[0])
+
     def ratio(self):
         if self.image.isNull():
             return 1.
-        return self.zoom / self.devicePixelRatioF() if self.zoom else min(
-            self.width() / self.image.width(), self.height() / self.image.height())
+        return (self.zoom or self.fit_zoom()) / self.devicePixelRatioF()
 
     def target(self):
         r = self.ratio()
@@ -166,7 +174,7 @@ class PixelView(QWidget):
                     anchor = self.display_rect(self.region).center()
                 else:
                     anchor = QRectF(self.rect()).center()
-            self.zoom = clamp(float(value), .01, 32.)
+            self.zoom = clamp(float(value), min(.01, z*self.devicePixelRatioF()), STEPS[-1])
             self.pan += anchor - self.target().topLeft() - (anchor-before.topLeft()) * (self.ratio()/z)
             self._limit()
         self.magnification.emit()
@@ -175,20 +183,27 @@ class PixelView(QWidget):
     def step_zoom(self, up, anchor=None):
         if self.drag or self.image.isNull():
             return
-        fit = min(self.width()/self.image.width(), self.height()/self.image.height())*self.devicePixelRatioF()
-        stops = sorted(set((*STEPS, min(32.,fit), max(.01,min(.125,fit/2)))))
-        old = self.ratio()*self.devicePixelRatioF()
+        stops = sorted(set((*STEPS, self.fit_zoom(), self.minimum_zoom())))
+        old = self.zoom or self.fit_zoom()
         if up:
             new = next((v for v in stops if v>old+1e-5),stops[-1])
         else:
-            new = next((v for v in reversed(stops) if v<old-1e-5),stops[0])
+            new = next((v for v in reversed(stops) if v<old-1e-5),old)
         self.change_zoom(new, anchor)
 
     def wheelEvent(self, e):
         self.modifier = None
-        if e.angleDelta().y():
-            self.step_zoom(e.angleDelta().y()>0, e.position())
         e.accept()
+        delta = e.angleDelta().y() or e.pixelDelta().y()
+        if not delta or self.drag or self.image.isNull():
+            return
+        # Keep fractional wheel ticks. Only buttons and keys jump between presets.
+        ticks = clamp(delta/120., -3., 3.)
+        old = self.zoom or self.fit_zoom()
+        # Closing the side panel can raise the fit-based minimum above the current zoom.
+        new = clamp(old * WHEEL_FACTOR**ticks, min(old, self.minimum_zoom()), STEPS[-1])
+        if new != old:
+            self.change_zoom(new, e.position())
 
     def handles(self):
         if not self.region:
@@ -224,12 +239,12 @@ class PixelView(QWidget):
         self.setCursor(Qt.ClosedHandCursor if self.drag and act=="pan" else CURSORS.get(act, Qt.CrossCursor))
 
     def mousePressEvent(self, e):
-        if self.drag or self.image.isNull() or e.button() not in (Qt.LeftButton, Qt.MiddleButton):
+        if self.drag or self.image.isNull() or e.button() not in (Qt.LeftButton, Qt.MiddleButton, Qt.RightButton):
             return
         self.modifier = None
         self.setFocus()
         pos = self.anchor = e.position()
-        act = "pan" if e.button()==Qt.MiddleButton else self.hit(pos)
+        act = self.hit(pos) if e.button()==Qt.LeftButton else "pan"
         if act=="move" and e.modifiers() & Qt.ShiftModifier:
             act="new"
         pt = self.local(pos)
@@ -237,7 +252,9 @@ class PixelView(QWidget):
             self.warning.emit("请在捕获范围内操作")
             return
         self.drag = (act, pos, self.region, self.pan, self.point, self.grip, e.button())
-        if act!="pan":
+        if act=="pan":
+            self.loupe = None
+        else:
             self.editing.emit()
             self.grip = act if act in HANDLES else "move"
             if act=="point":

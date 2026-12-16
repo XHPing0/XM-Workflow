@@ -235,6 +235,8 @@ class Inspector(QFrame):
         for control in self.controls.values():
             if isinstance(control,QAbstractSpinBox) and control.hasFocus():
                 control.interpretText()
+                # Ctrl+S commits without moving focus away from the spin box.
+                control.lineEdit().setModified(False)
         return True
 
     def current(self):

@@ -1,6 +1,6 @@
-# XM v3.4.0 开发与回归
+# XM v3.4.1 开发与回归
 
-[架构](architecture.md) · [模块索引](module-index.md) · [便携包构建](../portable/修复说明.md) · [验收记录](v3.4-acceptance.md)
+[架构](architecture.md) · [模块索引](module-index.md) · [便携包构建](../portable/修复说明.md) · [验收记录](v3.4.1-acceptance.md)
 
 以下命令在 Windows x64 的 PowerShell 中运行，当前目录为仓库根目录。先准备 Python 3.11 开发环境和一份已解压的便携包。开发环境运行知识库及 MCP 测试，便携包中的 Python 提供 Qt、视觉依赖和实际交付的应用代码。
 
@@ -21,7 +21,7 @@ $env:XM_PYTHON = $python
 建议在单独的 PowerShell 会话里测试源码。下例使用已有便携包提供依赖，将 `$runtime` 改成本机实际路径。这里的工作区和输入测试会显式加载当前检出的源码。
 
 ```powershell
-$runtime = (Resolve-Path 'dist/v3.4.0/XM_Workflow/runtime/python.exe').Path
+$runtime = (Resolve-Path 'dist/v3.4.1/XM_Workflow/runtime/python.exe').Path
 $env:XM_UI_TEST_INSTALLED = '0'
 $env:XM_TEST_SOURCE = '1'
 $env:QML_DISABLE_DISK_CACHE = '1'
@@ -34,6 +34,8 @@ $env:QML_DISABLE_DISK_CACHE = '1'
 | 改动 | 建议先运行 |
 | --- | --- |
 | 画布、卡片和撤销 | `portable/test_fusion.py`，工作区组 `inline auxiliary ports` |
+| 工作流列表与快捷保存 | `portable/test_fusion.py`，工作区组 `library properties` |
+| 录制设置、筛选和导出 | `portable/test_recording_panel.py`，工作区组 `history demo` |
 | 绑定、框选、识别 | 工作区组 `capture binding_disk pixels vision`，再运行 `portable/test_vision_safety.py` 和 `portable/test_parity_safety.py` |
 | 输入、停止和异常恢复 | `portable/test_input_safety.py`、`portable/test_diagnostic_safety.py` |
 | 运行中心和历史 | 工作区组 `collapse navigation debug incidents history` |
@@ -62,16 +64,16 @@ git diff --stat -- 'XM卡片知识库'
 
 ## 4. 验证候选发布包
 
-同步 `portable/Entry.cs`、`XM源码/mainapp/version.py` 和 `xm_mcp/toolset.py`。用 [package.py](../portable/package.py) 支持的运行库输入构建到一个尚不存在的目录。以下示例复用已校验的 v3.2.1 运行库，有现成的 v3.4.0 候选包时跳过构建命令。
+同步 `portable/Entry.cs`、`XM源码/mainapp/version.py` 和 `xm_mcp/toolset.py`。用 [package.py](../portable/package.py) 支持的运行库输入构建到一个尚不存在的目录。以下示例复用已校验的 v3.2.1 运行库，有现成的 v3.4.1 候选包时跳过构建命令。
 
 ```powershell
-& $python -B -X utf8 portable/package.py dist/v3.2.1/XM-Workflow-v3.2.1.zip dist/v3.4.0
+& $python -B -X utf8 portable/package.py dist/v3.2.1/XM-Workflow-v3.2.1.zip dist/v3.4.1
 ```
 
 打包脚本分别在构建目录和临时中文解压路径运行启动自检。随后把新包的解释器传给回归入口。
 
 ```powershell
-& $python -B -X utf8 portable/regression.py dist/v3.4.0/XM_Workflow/runtime/python.exe --live
+& $python -B -X utf8 portable/regression.py dist/v3.4.1/XM_Workflow/runtime/python.exe --live
 if ($LASTEXITCODE -ne 0) { throw '编辑器或 MCP 回归失败' }
 ```
 
@@ -82,8 +84,8 @@ if ($LASTEXITCODE -ne 0) { throw '编辑器或 MCP 回归失败' }
 从准备发布的提交生成带版本目录前缀的 MCP ZIP。以下检查比较当前检出文件与两个压缩包，运行时应保持检出内容与发布提交一致。
 
 ```powershell
-& $python -B -X utf8 portable/quality.py --desktop dist/v3.4.0/XM-Workflow-v3.4.0.zip --mcp dist/v3.4.0/XM-Workflow-MCP-v3.4.0.zip
-Get-ChildItem -Path 'dist/v3.4.0/*.zip' -File | Get-FileHash -Algorithm SHA256
+& $python -B -X utf8 portable/quality.py --desktop dist/v3.4.1/XM-Workflow-v3.4.1.zip --mcp dist/v3.4.1/XM-Workflow-MCP-v3.4.1.zip
+Get-ChildItem -Path 'dist/v3.4.1/*.zip' -File | Get-FileHash -Algorithm SHA256
 git -c core.whitespace=cr-at-eol diff --check
 ```
 

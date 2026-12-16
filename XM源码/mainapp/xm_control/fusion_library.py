@@ -1,4 +1,4 @@
-"""Virtual folders and previews for native .af files. Browsing never switches the editing document."""
+"""Virtual folders and the in-canvas workflow list for native .af files."""
 import json
 from datetime import datetime
 from pathlib import Path
@@ -6,12 +6,13 @@ import shutil
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from PySide6.QtCore import Qt,QSignalBlocker,QTimer,QSize
-from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox, QListWidget, QListWidgetItem
+from PySide6.QtCore import Qt, QTimer, QSize, QEvent
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import (QInputDialog, QMessageBox, QListWidget, QListWidgetItem, QLineEdit,
+                               QLabel, QStyledItemDelegate, QStyle, QWidget)
 from . import documents
-from .fusion_kit import (Board, Table, ACCENT, MUTED, icon, font, line_edit, guarded, ellipsis)
-from .fusion_diagram import Diagram, visible_wires
-from .fusion_motion import Tween,reveal
+from .fusion_kit import guarded
+from .fusion_style import ACCENT, INK, MUTED, button, icon, font
 
 
 class Index:
@@ -129,264 +130,282 @@ def clone(root, source, name):
         candidate.rename(new)
 
 
-class LibraryPage(Board):
-    def __init__(self,shell):
-        super().__init__(shell)
-        self.index = shell.index
-        self.picked = self.host.active_script
-        self.bucket = ""
-        self.counts = {}
-        self.timer = QTimer(self, interval=12)
-        self.timer.timeout.connect(self.load_counts)
-        left=self.side=self.surface(11,17,298,835,True)
-        self.closed=self.index.prefs.get("folders_collapsed") is True
-        self.slide=Tween(self,lambda _:self.resized(),float(not self.closed))
-        self.fold=self.action(left,"",self.toggle,7,5,36,34,"chevrons-left","plain",tip="收起文件夹")
-        self.fold.setShortcut("Ctrl+B")
-        self.cards=self.action(left," 卡片库",shell.back,16,4,122,55,"layers","tab",21)
-        self.flows=active=self.action(left," 工作流",lambda:self.choose(""),157,4,125,55,"workflow","tab",21,tint=ACCENT)
-        active.setCheckable(True)
-        active.setChecked(True)
-        active.clicked.connect(lambda: active.setChecked(True))
-        self.search = self.area(line_edit(left,"搜索工作流",search=True),19,76,260,42,18)
-        self.search.textChanged.connect(self.reload_rows)
-        self.search.returnPressed.connect(self.open_selected)
-        self.recent = self.action(left,"  最近打开",lambda:self.choose("@recent"),15,140,268,47,"clock","nav",21)
-        self.stars = self.action(left,"  我的收藏",lambda:self.choose("@stars"),15,190,268,47,"star","nav",21)
-        for b in (self.recent,self.stars):
-            b.setCheckable(True)
-        self.line_a=self.divider(left,16,261,263)
-        self.folder_label=self.title(left,"文件夹",22,272,131,37,19,False,MUTED)
-        self.all=self.action(left,"全部",lambda:self.choose(""),208,273,65,36,"","link",16)
-        self.groups = self.area(QListWidget(left),15,318,268,434,20)
-        self.groups.setStyleSheet("QListWidget::item{border:0;border-radius:9px;padding:9px 12px;}"
-                                  "QListWidget::item:selected{background:#e6eaff;color:#263baa;}")
-        self.groups.itemClicked.connect(lambda item:self.choose(item.text().strip()))
-        self.groups.itemActivated.connect(lambda item:self.choose(item.text().strip()))
-        self.groups.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.groups.customContextMenuRequested.connect(self.folder_menu)
-        self.line_b=self.divider(left,16,765,263)
-        self.add_folder=self.action(left," 新建文件夹",self.create_folder,14,773,259,52,"plus","nav",19)
+class WorkflowRow(QStyledItemDelegate):
+    """The active document stays highlighted while browsing or opening a menu."""
+    def __init__(self, panel):
+        super().__init__(panel.rows)
+        self.panel = panel
 
-        middle=self.middle=self.surface(321,18,851,834)
-        self.caption = self.title(middle,"全部工作流",28,23,535,58,28)
-        self.action(middle," 新建工作流",self.new,637,30,187,47,"plus","primary",20)
-        self.rows = self.area(Table(middle,["名称","卡片数","修改时间"],[51,19,30],line=53,px=18),
-                              25,108,801,697)
-        self.rows.itemSelectionChanged.connect(self.preview)
-        self.rows.itemActivated.connect(lambda _:self.open_selected())
+    def sizeHint(self, option, index):
+        return QSize(1, 55)
+
+    def paint(self, painter, option, index):
+        panel = self.panel
+        name = index.data()
+        active = name == panel.host.active_script
+        focused = option.state & (QStyle.State_MouseOver | QStyle.State_HasFocus)
+        rect = option.rect.adjusted(1, 1, -1, -1)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        if active or focused:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#e8ebff" if active else "#f4f6fb"))
+            painter.drawRoundedRect(rect, 10, 10)
+        tone = ACCENT if active else MUTED
+        star = name in panel.index.stars
+        glyph = icon("star", "#bd7810", 17) if star else icon("workflow", tone, 17)
+        glyph.paint(painter, rect.x()+9, rect.y()+9, 17, 17)
+        icon("more", tone, 17).paint(painter, rect.right()-23, rect.y()+18, 17, 17)
+        painter.setFont(font(14, active))
+        painter.setPen(QColor("#3042ca" if active else INK))
+        text = rect.adjusted(33, 6, -29, -25)
+        painter.drawText(text, Qt.AlignVCenter, painter.fontMetrics().elidedText(name, Qt.ElideMiddle, text.width()))
+        painter.setPen(QColor(MUTED))
+        painter.setFont(font(12))
+        detail = panel.description(name)
+        text.translate(0, 20)
+        painter.drawText(text, Qt.AlignVCenter, painter.fontMetrics().elidedText(detail, Qt.ElideRight, text.width()))
+        painter.restore()
+
+
+class WorkflowList(QWidget):
+    """Workflow tab inside the editor rail. Only explicit activation changes the canvas."""
+    def __init__(self, library):
+        super().__init__(library)
+        self.host = library.host
+        self.shell = self.host.fusion
+        self.index = self.shell.index
+        self.controls = self.shell.controls
+        self.bucket = ""
+        self.items = {}
+        self.counts = {}
+        self.state = None
+        self.setObjectName("xmWorkflows")
+        self.setStyleSheet("""
+            #xmWorkflows, #xmWorkflows QListWidget {background:white;border:0;outline:none;}
+            #xmWorkflows QPushButton[kind=filter] {text-align:left;padding-left:6px;border-radius:7px;
+                color:#464f65;font-size:14px;}
+            #xmWorkflows QPushButton[kind=refresh] {border-radius:7px;}
+            #xmWorkflows QPushButton[kind=new] {border-radius:9px;background:#eef0ff;color:#3547dc;font-size:14px;}
+            #xmWorkflows QPushButton[kind=new]:hover {background:#e1e6ff;}
+        """)
+        self.search = QLineEdit(self)
+        self.search.setObjectName("query")
+        self.search.setClearButtonEnabled(True)
+        self.search.setPlaceholderText("搜索工作流")
+        self.search.setAccessibleName("搜索工作流")
+        self.search.addAction(icon("search", MUTED, 17), QLineEdit.LeadingPosition)
+        self.search.textChanged.connect(self.reload_rows)
+        self.search.returnPressed.connect(self.open_first)
+        self.filter = button("", self.folder_menu, "chevron-down", size=15, color=MUTED, kind="filter")
+        self.refresh_button = button("", self.reload, "refresh", size=16, color=MUTED, kind="refresh", tip="刷新工作流列表")
+        self.create = button(" 新建工作流", self.new, "plus", size=17, color=ACCENT, kind="new", tip="新建工作流")
+        for control in (self.filter, self.refresh_button, self.create):
+            control.setParent(self)
+        self.rows = QListWidget(self)
+        self.rows.setAccessibleName("工作流列表")
+        self.rows.setItemDelegate(WorkflowRow(self))
+        self.rows.setUniformItemSizes(True)
+        self.rows.setMouseTracking(True)
+        self.rows.setCursor(Qt.PointingHandCursor)
+        self.rows.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.rows.setVerticalScrollMode(QListWidget.ScrollPerPixel)
+        self.rows.itemClicked.connect(lambda item: self.open_selected(item.text()))
+        self.rows.itemActivated.connect(lambda item: self.open_selected(item.text()))
         self.rows.setContextMenuPolicy(Qt.CustomContextMenu)
         self.rows.customContextMenuRequested.connect(self.row_menu)
-        self.empty = self.title(middle,"没有匹配的工作流",107,293,632,55,21,False,MUTED)
+        self.rows.viewport().installEventFilter(self)
+        self.empty = QLabel(self)
+        self.empty.setFont(font(14))
         self.empty.setAlignment(Qt.AlignCenter)
+        self.empty.setStyleSheet("color:#687187;background:transparent;")
+        self.timer = QTimer(self, interval=20)
+        self.timer.timeout.connect(self.load_counts)
+        # The native file watcher updates the original tree, including files added by MCP.
+        self.rescan = QTimer(self, interval=100, singleShot=True)
+        self.rescan.timeout.connect(self.reload)
+        model = self.host.script_list.tree.model()
+        for signal in (model.rowsInserted, model.rowsRemoved, model.dataChanged, model.modelReset):
+            signal.connect(self.schedule_reload)
+        self.host.act_save.triggered.connect(self.schedule_reload)
 
-        right=self.right=self.surface(1185,18,477,834)
-        self.title(right,"工作流预览",28,25,336,54,27)
-        self.star = self.action(right,"",self.favorite,396,29,51,48,"star","plain",tip="收藏或移除收藏")
-        self.star.setCheckable(True)
-        self.graph = self.area(Diagram(right,self.controls.root),25,101,430,289)
-        self.graph.opened.connect(lambda n:self.open_selected(n))
-        self.file = self.action(right,"",self.open_selected,25,407,427,48,"file","nav",21)
-        self.detail = self.title(right,"",28,455,421,42,18,False,MUTED)
-        self.open_button = self.action(right,"打开工作流",self.open_selected,25,531,430,52,"","primary",22)
-        self.copy_button = self.action(right," 复制",self.copy_selected,25,611,208,50,"copy","outline",20)
-        self.rename_button = self.action(right," 重命名",self.rename_selected,247,611,208,50,"edit","outline",20)
-        self.move = self.action(right," 移入文件夹",self.move_menu,25,686,208,47,"folder","plain",18)
-        self.more = self.action(right,"更多",self.show_menu,247,686,208,47,"more","plain",18)
+    def resizeEvent(self, event):
+        w, h = self.width(), self.height()
+        mini = w < 160
+        for ctrl in (self.search, self.filter, self.refresh_button, self.rows):
+            ctrl.setVisible(not mini)
+        self.search.setGeometry(12, 0, w-24, 34)
+        self.filter.setGeometry(9, 42, w-52, 29)
+        self.refresh_button.setGeometry(w-40, 42, 29, 29)
+        self.rows.setGeometry(7, 76, w-14, max(1, h-124))
+        self.empty.setGeometry(5, 95, w-10, 42)
+        self.create.setText("" if mini else " 新建工作流")
+        if mini:
+            self.create.setGeometry(8, 5, 36, 34)
+        else:
+            self.create.setGeometry(12, h-42, w-24, 34)
+        self.label()
+
+    def label(self):
+        title = {"": "全部工作流", "@recent": "最近打开", "@stars": "我的收藏"}.get(self.bucket, self.bucket)
+        self.filter.setToolTip(title+" · 切换列表或管理文件夹")
+        self.filter.setAccessibleName(title)
+        label = self.filter.fontMetrics().elidedText(title, Qt.ElideRight, max(1, self.filter.width()-36))
+        self.filter.setText(" "+label.replace("&","&&"))
+        self.empty.setVisible(self.width()>=160 and not self.rows.count())
+        self.empty.setText("没有匹配的工作流" if self.search.text() else "暂无工作流")
+
+    def showEvent(self, event):
         self.reload()
 
-    def toggle(self):
-        self.closed=not self.closed
-        self.index.remember("folders_collapsed",self.closed)
-        self.slide.move(float(not self.closed))
+    def hideEvent(self, event):
+        self.timer.stop()
+        self.rescan.stop()
 
-    def resized(self):
-        if not hasattr(self,"more"):
+    def schedule_reload(self, *_):
+        if self.isVisible():
+            self.rescan.start()
+
+    def refresh(self):
+        if not self.isVisible():
             return
-        width,height=self.width(),self.height()-24
-        side=round(52+((212 if width<1120 else 240)-52)*self.slide.value)
-        mini=side<178
-        self.side.setGeometry(12,12,side,height)
-        self.fold.setGeometry(8,6,36,34)
-        self.fold.setIconSize(QSize(19,19))
-        self.fold.setIcon(icon("chevrons-right" if self.closed else "chevrons-left",size=19))
-        self.fold.setToolTip(("展开" if self.closed else "收起")+"文件夹 (Ctrl+B)")
-        self.fold.setAccessibleName(self.fold.toolTip())
-        half=(side-50)//2
-        for i,(control,name) in enumerate(((self.cards,"卡片库"),(self.flows,"工作流"))):
-            control.setFont(font(15))
-            control.setToolTip(name)
-            control.setIconSize(QSize(18,18) if mini or side>=218 else QSize(0,0))
-            control.setText("" if mini else " "+name)
-            control.setGeometry(7,44+i*36,38,34) if mini else control.setGeometry(44+half*i,4,half,36)
-        self.search.setVisible(not mini)
-        self.search.setGeometry(11,48,side-22,34)
-        self.search.setFont(font(14))
-        first=119 if mini else 90
-        for i,(b,name) in enumerate(((self.recent,"最近打开"),(self.stars,"我的收藏"),(self.add_folder,"新建文件夹"))):
-            b.setIconSize(QSize(18,18))
-            b.setToolTip(name)
-            b.setFont(font(15))
-            b.setGeometry(7,first+i*36 if i<2 else height-42,side-14,34)
-            b.setText("" if mini else "  "+name)
-            b.setStyleSheet("text-align:center;padding:0;" if mini else "text-align:left;padding-left:11px;")
-        self.line_a.setGeometry(9,first+77,side-18,1)
-        self.line_b.setGeometry(9,height-49,side-18,1)
-        self.folder_label.setVisible(not mini)
-        self.folder_label.setGeometry(17,first+84,95,30)
-        self.folder_label.setFont(font(14))
-        self.all.setGeometry(side-53 if not mini else 7,first+84,40,30)
-        self.all.setFont(font(13))
-        self.groups.setGeometry(7,first+119,side-14,max(20,height-first-173))
-        self.groups.setFont(font(14))
-        self.groups.setIconSize(QSize(18,18))
-        self.groups.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        pad=6 if mini else 12
-        self.groups.setStyleSheet("QListWidget::item{border:0;border-radius:8px;padding:6px "+str(pad)+"px;}"
-                                  "QListWidget::item:selected{background:#e6eaff;color:#263baa;}")
-        right=self.right.width()
-        x=side+24
-        self.middle.setGeometry(x,12,width-right-x-24,height)
-        self.resize_surface(self.middle,x,width-right-x-24,851)
-        self.right.move(width-12-right,12)
-        self.right.resize(right,height)
-        self.caption.setFont(font(18,True))
-
-    def activate(self, visible):
-        if not visible:
-            self.timer.stop()
-        elif self.pending:
-            self.timer.start()
-
-    def choose(self, bucket):
-        self.bucket = bucket
-        reveal(self.rows)
-        if bucket not in self.index.folders:
-            self.groups.clearSelection()
-        self.reload_rows()
+        name = self.host.active_script
+        state = (name, name in self.host.script_dirty, len(self.host.scene.nodes))
+        if self.state != state:
+            if self.state and (self.state[0]!=name or (self.state[1] and not state[1])):
+                self.schedule_reload()
+            self.state = state
+            self.rows.viewport().update()
 
     def reload(self):
         self.host._sync_scripts_from_disk()
+        self.rescan.stop()
         self.items = {item["name"]:item for item in documents.list_documents(self.controls.root)}
         for name in self.host._tree_script_names():
             self.items.setdefault(name,dict(name=name,modified_ns=0))
-        self.groups.clear()
-        for name in self.index.folders:
-            item = QListWidgetItem(icon("folder"),"  "+name,self.groups)
-            item.setToolTip(name)
-            if name==self.bucket:
-                self.groups.setCurrentItem(item)
+        self.counts = {(n,stamp):count for (n,stamp),count in self.counts.items()
+                       if n in self.items and stamp==self.items[n]["modified_ns"]}
+        self.reload_rows()
+
+    def choose(self, bucket):
+        self.bucket = bucket
         self.reload_rows()
 
     def reload_rows(self, *_):
-        name = self.picked
         term = self.search.text().casefold().strip()
         group = self.bucket
-        self.recent.setChecked(group=="@recent")
-        self.stars.setChecked(group=="@stars")
-        self.caption.setText({"@recent":"最近打开","@stars":"我的收藏","":"全部工作流"}.get(group,group))
-        entries = {"@recent":self.index.recent,"@stars":self.index.stars}.get(group,self.index.folders.get(group))
-        names = entries if entries is not None else sorted(self.items,key=lambda n:-self.items[n]["modified_ns"])
+        names = {"@recent":self.index.recent,"@stars":self.index.stars}.get(group,self.index.folders.get(group))
+        if names is None:
+            names = sorted(self.items, key=lambda n:(-self.items[n]["modified_ns"], n.casefold()))
         self.pending = []
-        with QSignalBlocker(self.rows):
-            self.rows.setRowCount(0)
-            for n in names:
-                if n not in self.items or term not in n.casefold():
-                    continue
-                stamp = self.items[n]["modified_ns"]
-                dirty = n in self.host.script_dirty or not stamp
-                modified = datetime.fromtimestamp(stamp/1e9) if stamp else None
-                if dirty:
-                    date = "未保存"
-                else:
-                    days=(datetime.now().date()-modified.date()).days
-                    date=modified.strftime(("今天 " if not days else "昨天 ")+"%H:%M" if days in (0,1) else "%Y-%m-%d")
-                count = self.counts.get((n,stamp),"…")
-                row = self.rows.add(["  "+n,str(count),date],n,glyph="star" if n in self.index.stars else "workflow")
-                if dirty or count=="…":
-                    self.pending.append((row,n,stamp))
-            if self.rows.rowCount() and not self.rows.choose(name):
-                self.rows.setCurrentCell(0,0)
-        self.empty.setVisible(not self.rows.rowCount())
-        self.preview()
-        if self.pending:
+        self.rows.clear()
+        for name in names:
+            if name not in self.items or term not in name.casefold():
+                continue
+            item = QListWidgetItem(name, self.rows)
+            item.setToolTip(name)
+            if name==self.host.active_script:
+                self.rows.setCurrentItem(item)
+            stamp = self.items[name]["modified_ns"]
+            if name!=self.host.active_script and (name,stamp) not in self.counts:
+                self.pending.append((name,stamp))
+        self.label()
+        if self.pending and self.isVisible():
             self.timer.start()
 
     def load_counts(self):
-        for _ in range(min(3,len(self.pending))):
-            i,n,stamp = self.pending.pop(0)
+        for name,stamp in self.pending[:3]:
             try:
-                value = len(self.document(n).get("nodes",[]))
+                graph = documents.read(self.controls.root,name).graph if stamp else self.host.scripts.get(name,{})
+                self.counts[name,stamp] = len(graph.get("nodes",[]))
             except (ValueError,OSError,TypeError):
-                value="—"
-            self.counts[n,stamp]=value
-            self.rows.item(i,1).setText(str(value))
+                self.counts[name,stamp] = "—"
+        del self.pending[:3]
+        self.rows.viewport().update()
         if not self.pending:
             self.timer.stop()
 
-    def document(self,name):
-        if name == self.host.active_script:
-            return self.controls.canvas.graph()
-        if name in self.host.script_dirty or not self.items[name]["modified_ns"]:
-            return self.host.scripts.get(name) or {}
-        return documents.read(self.controls.root,name).graph
+    def description(self,name):
+        stamp = self.items[name]["modified_ns"]
+        count = len(self.host.scene.nodes) if name==self.host.active_script else self.counts.get((name,stamp),"…")
+        if name in self.host.script_dirty or not stamp:
+            date = "未保存"
+        else:
+            modified = datetime.fromtimestamp(stamp/1e9)
+            days = (datetime.now().date()-modified.date()).days
+            date = modified.strftime(("今天 " if not days else "昨天 ")+"%H:%M" if days in (0,1) else "%Y-%m-%d")
+        return f"{count} 张卡片 · {date}"
 
-    def preview(self):
-        self.picked = n = self.rows.selected()
-        ok = bool(n)
-        self.graph.reason = "选择左侧工作流" if not n else "空工作流"
-        self.graph.set_graph({})
-        self.detail.clear()
-        if n:
+    def open_first(self):
+        if self.rows.count():
+            self.open_selected(self.rows.item(0).text())
+
+    def open_selected(self, name):
+        if name not in self.items:
+            return self.info("工作流列表已变化，请刷新后重试")
+        if name != self.host.active_script and self.items[name]["modified_ns"]:
             try:
-                data = self.document(n)
-                links = len(visible_wires(data))
-                actual = len(data["edges"]) if "edges" in data else 0
-                focus = next((row["id"] for row in data.get("nodes",[]) if row.get("type")=="图片"),None)
-                self.graph.set_graph(data,focus)
-                self.detail.setText(f"{len(data.get('nodes',[]))} 张卡片  ·  " +
-                                    (f"{links} 条路径  ·  {actual} 条连线" if links!=actual else f"{actual} 条连线"))
-            except (ValueError,OSError,TypeError,KeyError,AttributeError) as exc:
-                ok=False
-                self.graph.reason="无法读取此工作流"
-                ellipsis(self.detail,str(exc),409)
-        self.star.setChecked(n in self.index.stars)
-        self.file.setText("  "+n+".af" if n else "")
-        self.file.setToolTip(n or "")
-        for b in (self.star,self.move,self.open_button,self.file,self.copy_button,self.rename_button,self.more):
-            b.setEnabled(ok)
+                documents.read(self.controls.root, name)
+            except (OSError,ValueError,TypeError) as exc:
+                self.shell.message(f"无法打开工作流　{exc}")
+                return
+        self.shell.choose_workflow(name)
+        for item in self.rows.findItems(self.host.active_script or "", Qt.MatchExactly):
+            self.rows.setCurrentItem(item)
 
-    def favorite(self):
-        if self.picked in self.index.stars:
-            self.index.stars.remove(self.picked)
-        elif self.picked:
-            self.index.stars.insert(0,self.picked)
+    def new(self):
+        if not self.shell.switch(0):
+            return
+        old = self.host.active_script
+        self.host.on_new()
+        name = self.host.active_script
+        if name and name!=old:
+            if self.bucket in self.index.folders:
+                self.index.assign(name,self.bucket)
+            else:
+                self.bucket=""
+            self.search.clear()
+        self.shell.refresh()
+        self.reload()
+
+    def favorite(self, name):
+        if name in self.index.stars:
+            self.index.stars.remove(name)
+        else:
+            self.index.stars.insert(0,name)
         self.index.save()
         self.reload_rows()
 
-    def new(self):
-        old = self.host.active_script
-        self.host.on_new()
-        if self.host.active_script and self.host.active_script!=old:
-            if self.bucket in self.index.folders:
-                self.index.assign(self.host.active_script,self.bucket)
-            self.shell.switch(0)
-        else:
-            self.reload()
+    def info(self, message):
+        self.shell.message(message)
 
-    def open_selected(self, node_id=None):
-        n=self.picked
-        if not n:
-            return
-        if self.host.active_script!=n:
-            self.host.edit_script(n)
-        if self.host.active_script == n:
-            self.index.touch(n)
-            if self.shell.switch(0) and node_id is not None and node_id in self.host.scene.nodes:
-                self.shell.editor.fit_next.stop()
-                self.controls.canvas.focus(n,[node_id])
+    def folder_menu(self):
+        menu = self.shell.menu(self.filter)
+        def add(key, title, glyph):
+            action = menu.addAction(icon(glyph, MUTED, 16), title.replace("&","&&"))
+            action.setCheckable(True)
+            action.setChecked(key==self.bucket)
+            action.triggered.connect(lambda: self.choose(key))
+        add("", "全部工作流", "workflow")
+        add("@recent", "最近打开", "clock")
+        add("@stars", "我的收藏", "star")
+        if self.index.folders:
+            menu.addSeparator()
+            for group in self.index.folders:
+                add(group, group, "folder")
+        menu.addSeparator()
+        menu.addAction("新建文件夹", lambda: self.create_folder())
+        if self.bucket in self.index.folders:
+            menu.addAction("重命名当前文件夹", lambda: self.create_folder(self.bucket))
+            menu.addAction("移除分组并保留工作流", self.ungroup)
+        self.shell.popup(menu)
 
-    def create_folder(self, old=""):
+    def ungroup(self):
+        self.index.folders.pop(self.bucket,None)
+        self.index.save()
+        self.choose("")
+
+    def create_folder(self, old="", move=""):
         title = "重命名文件夹" if old else "新建文件夹"
         value, ok = QInputDialog.getText(self,title,"虚拟文件夹名称",text=old)
         value = value.strip()
@@ -395,41 +414,18 @@ class LibraryPage(Board):
         if value in self.index.folders or value.startswith("@") or len(value)>48:
             return self.info("文件夹名称已存在、过长或以 @ 开头")
         self.index.folders[value] = self.index.folders.pop(old,[])
-        self.index.save()
-        self.bucket=value
-        self.reload()
-
-    def folder_menu(self,pos):
-        item = self.groups.itemAt(pos)
-        if not item:
-            return
-        group = item.text().strip()
-        menu = QMenu(self)
-        menu.addAction("重命名文件夹",lambda:self.create_folder(group))
-        def ungroup():
-            self.index.folders.pop(group,None)
+        if move:
+            self.index.assign(move,value)
+        else:
             self.index.save()
-            self.bucket=""
-            self.reload()
-        menu.addAction("移除分组并保留工作流",ungroup)
-        menu.exec(self.groups.viewport().mapToGlobal(pos))
+        self.choose(value)
 
-    def move_menu(self):
-        menu = QMenu(self)
-        for group in ["",*self.index.folders]:
-            menu.addAction(group or "移出文件夹",lambda checked=False,g=group:self.assign(g))
-        menu.addSeparator()
-        menu.addAction("新建文件夹",self.create_folder)
-        menu.exec(self.move.mapToGlobal(self.move.rect().bottomLeft()))
+    def assign(self, name, group):
+        self.index.assign(name,group)
+        self.reload_rows()
 
-    def assign(self,group):
-        if self.picked:
-            self.index.assign(self.picked,group)
-            self.reload_rows()
-
-    def edit_name(self,duplicate):
-        source=self.picked
-        if not source:
+    def edit_name(self,source,duplicate):
+        if not self.shell.verify_editor():
             return
         if self.controls.manager.active_scripts():
             return self.info("请先停止运行，再处理工作流文件")
@@ -455,39 +451,48 @@ class LibraryPage(Board):
             self.host.rename_script(source,name)
             self.host._rename_script_in_ui(source,name)
             self.index.rename(source,name)
-        self.picked=name
+        self.search.clear()
+        self.shell.refresh()
         self.reload()
+        for item in self.rows.findItems(name,Qt.MatchExactly):
+            self.rows.scrollToItem(item)
 
-    def rename_selected(self):
-        guarded(self,lambda:self.edit_name(False))
-
-    def copy_selected(self):
-        guarded(self,lambda:self.edit_name(True))
-
-    def show_menu(self):
-        self.row_menu(self.rows.viewport().mapFromGlobal(self.more.mapToGlobal(self.more.rect().bottomLeft())))
+    def eventFilter(self, obj, event):
+        if (obj is self.rows.viewport() and event.type()==QEvent.MouseButtonPress
+                and event.button()==Qt.LeftButton and event.position().x()>=obj.width()-31):
+            self.row_menu(event.position().toPoint())
+            return True
+        return super().eventFilter(obj,event)
 
     def row_menu(self,pos):
         item = self.rows.itemAt(pos)
-        if item:
-            self.rows.setCurrentItem(item)
-        n = self.picked
-        if not n:
+        if not item:
             return
-        menu = QMenu(self)
-        menu.addAction("打开",lambda:self.open_selected())
-        menu.addAction("移除收藏" if n in self.index.stars else "收藏",self.favorite)
-        menu.addAction("移入文件夹",self.move_menu)
-        menu.addAction("复制",self.copy_selected)
-        menu.addAction("重命名",self.rename_selected)
+        n = item.text()
+        menu = self.shell.menu(self.rows)
+        menu.addAction("打开",lambda:self.open_selected(n))
+        menu.addAction("移除收藏" if n in self.index.stars else "收藏",lambda:self.favorite(n))
+        move = menu.addMenu("移入文件夹")
+        for group in self.index.folders:
+            move.addAction(group.replace("&","&&"),lambda checked=False,g=group:self.assign(n,g))
+        move.addAction("新建文件夹",lambda:self.create_folder(move=n))
+        if any(n in names for names in self.index.folders.values()):
+            move.addAction("移出文件夹",lambda:self.assign(n,""))
+        menu.addSeparator()
+        menu.addAction("复制",lambda:guarded(self,lambda:self.edit_name(n,True)))
+        menu.addAction("重命名",lambda:guarded(self,lambda:self.edit_name(n,False)))
         menu.addAction("打包",lambda:self.host.script_list._pack_script_to_exe(n))
-        def remove():
-            if self.controls.manager.active_scripts():
-                return self.info("请先停止工作流")
-            if QMessageBox.question(self,"删除工作流",f"删除「{n}」与工作流目录内的资源？",
-                                    QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
-                self.host.delete_script(n)
-                self.index.rename(n)
-                self.reload()
-        menu.addAction("删除…",remove)
-        menu.exec(self.rows.viewport().mapToGlobal(pos))
+        menu.addAction("删除…",lambda:self.remove(n))
+        menu.popup(self.rows.viewport().mapToGlobal(pos))
+
+    def remove(self,n):
+        if self.controls.manager.active_scripts():
+            return self.info("请先停止工作流")
+        if not self.shell.verify_editor():
+            return
+        if QMessageBox.question(self,"删除工作流",f"删除「{n}」与工作流目录内的资源？",
+                                QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
+            self.host.delete_script(n)
+            self.index.rename(n)
+            self.shell.refresh()
+            self.reload()

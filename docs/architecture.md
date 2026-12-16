@@ -1,6 +1,6 @@
-# XM v3.4.0 架构
+# XM v3.4.1 架构
 
-[模块索引](module-index.md) · [开发与回归](development.md) · [本版验收](v3.4-acceptance.md)
+[模块索引](module-index.md) · [开发与回归](development.md) · [本版验收](v3.4.1-acceptance.md)
 
 XM 在本机完成工作流编辑、保存、识别和执行。桌面程序不依赖 XM 账号或计费服务。用户主动下载的模型、安装包和外部 AI 客户端各有自己的网络行为。接入 MCP 时，编辑器仍对本机操作、观察窗口、录制与历史访问分别授权。
 

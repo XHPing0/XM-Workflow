@@ -19,7 +19,7 @@ STYLE = """
 #pixelBar QPushButton#tryOnce {border:1px solid #6979ff;color:#3749ee;}
 #pixelBar QPushButton#tryOnce:disabled {color:#8a94ae;border-color:#dbe0ec;}
 #pixelFoot #keyHint {color:#5b6579;}
-#pixelBar QComboBox {background:white;border:none;}
+#pixelBar QComboBox {background:white;border:none;padding:0 0 0 4px;}
 #fusionPage #pixelDock QScrollArea {border:none;background:white;border-radius:0;}
 #fusionPage #pixelDock QScrollBar:vertical {width:6px;}
 #fusionPage #pixelDock QSpinBox {padding:0 0 0 5px;}
@@ -123,11 +123,12 @@ class PixelPage(Draft):
         self.image=PixelView(self)
         self.minus=tool(self.header,"",lambda:self.step(False),"minus","缩小 · Alt")
         self.plus=tool(self.header,"",lambda:self.step(True),"plus","放大 · Ctrl")
-        self.zoom=select(self.header,[("适应",0.)]+[(f"{int(z*100)}%",z) for z in STEPS])
+        self.zoom=select(self.header,[("适应",0.)]+[(f"{z*100:g}%",z) for z in STEPS])
         self.zoom.setFixedSize(92,34)
         self.zoom.setFont(font(14))
         self.zoom.setFocusPolicy(Qt.ClickFocus)
         self.zoom.currentIndexChanged.connect(self.zoom_view)
+        self.zoom.activated.connect(self.recenter_fit)
         self.full=tool(self.header,"",self.fullscreen,"scan","全屏 · F11")
         for b in (self.minus,self.zoom,self.plus,self.full):
             bar.addWidget(b)
@@ -144,7 +145,7 @@ class PixelPage(Draft):
         self.picked_info=text(self.footer,"",13,True,ACCENT)
         bottom.addWidget(self.picked_info)
         bottom.addStretch()
-        self.hint=text(self.footer,"Ctrl  放大　　 Alt  缩小　　 方向键  微调 1 px",13,color=MUTED)
+        self.hint=text(self.footer,"滚轮缩放　右键拖动画面　方向键微调 1 px",13,color=MUTED)
         self.hint.setObjectName("keyHint")
         bottom.addWidget(self.hint)
         bottom.addStretch()
@@ -279,13 +280,21 @@ class PixelPage(Draft):
 
     def zoom_status(self):
         with QSignalBlocker(self.zoom):
-            i=self.zoom.findData(self.image.zoom)
+            value=self.image.zoom
+            i=self.zoom.findData(value)
+            # Reuse one entry for the current wheel zoom, without collecting a history.
+            custom=1+len(STEPS)
             if i<0:
-                self.zoom.addItem(f"{self.image.zoom:.1%}",self.image.zoom)
-                i=self.zoom.count()-1
+                i=custom
+                if self.zoom.count()==custom:
+                    self.zoom.addItem("")
+                self.zoom.setItemText(i,f"{value:.1%}" if value<1 else f"{value:.0%}")
+                self.zoom.setItemData(i,value)
+            elif i<custom and self.zoom.count()>custom:
+                self.zoom.removeItem(custom)
             self.zoom.setCurrentIndex(i)
         self.zoom.setToolTip(f"当前显示比例 {self.image.ratio()*self.image.devicePixelRatioF():.1%} · 原始像素 100%")
-        self.plus.setEnabled(self.image.zoom<32.)
+        self.plus.setEnabled(self.image.zoom<STEPS[-1])
 
     def step(self,up):
         self.image.step_zoom(up)
@@ -294,6 +303,11 @@ class PixelPage(Draft):
     def zoom_view(self,*_):
         self.image.change_zoom(self.zoom.currentData())
         self.image.setFocus()
+
+    def recenter_fit(self,index):
+        # Choosing Fit again after panning doesn't change the combo index.
+        if index==0 and not self.image.pan.isNull():
+            self.zoom_view()
 
     def choose_source(self):
         pass

@@ -70,6 +70,9 @@ class WorkflowLibraryWidget(QWidget):
 
     def add_new_workflow(self):
         name = self._pick_new_workflow_name(L(_afd('R7/JDHE9ovIVYIzUbg==')))
+        self.main.edit_script(name)
+        if self.main.active_script != name:
+            return
 
         root = QTreeWidgetItem([name])
         root.setFlags(root.flags() & ~Qt.ItemIsEditable)
@@ -79,10 +82,7 @@ class WorkflowLibraryWidget(QWidget):
             self.tree.setCurrentItem(root)
         except Exception:
             pass
-        try:
-            self.main.edit_script(root.text(0))
-        except Exception:
-            pass
+        return name
 
     def add_workflow_with_name(self, name):
         name = str(name or "").strip()

@@ -21,14 +21,14 @@ class WorkflowManager:
             k += 1
 
     def on_new(self):
-        self.script_list.add_new_workflow()
+        name = self.script_list.add_new_workflow()
+        if not name:
+            return
         # 新建出来的是**新脚本**: 它还没有盘上文件, 按"未保存"对待 —— 这样切走/关软件
         # 时该提示保存, 也不会被"跟磁盘同步"当成旧脚本清掉。
         try:
-            name = str(self.active_script or "").strip()
-            if name:
-                self.script_dirty.add(name)
-                self.script_on_disk.discard(name)
+            self.script_dirty.add(name)
+            self.script_on_disk.discard(name)
         except Exception:
             pass
         self._update_new_btn_glow_state()
@@ -170,10 +170,10 @@ class WorkflowManager:
             return
         self._do_save(name)
 
-    def _do_save(self, name: str):
+    def _do_save(self, name: str) -> bool:
         name = str(name or "").strip()
         if not name:
-            return
+            return False
         try:
             self._ensure_script_folder(name)
 
@@ -206,8 +206,10 @@ class WorkflowManager:
                 self.view.show_toast(L(_afd('RbrJEXU8mOUpfY4=')))
             except Exception:
                 pass
+            return True
         except Exception as e:
             QMessageBox.critical(self, L(_afd('RbrJB2Y4kvM=')), str(e))
+            return False
 
     def on_save_as(self):
         shell=getattr(self,"fusion",None)
@@ -403,7 +405,8 @@ class WorkflowManager:
                 if action == _afd('U7L4AXEm'):
                     return
                 elif action == _afd('Q7LgBw=='):
-                    self._do_save(self.active_script)
+                    if not self._do_save(self.active_script):
+                        return
                 elif action == _afd('VLrlAXU4mQ=='):
                     self._discard_script_changes(self.active_script)
             else:
@@ -548,8 +551,7 @@ class WorkflowManager:
         if action == _afd('U7L4AXEm'):
             return False
         elif action == _afd('Q7LgBw=='):
-            self._do_save(self.active_script)
-            return True
+            return self._do_save(self.active_script)
         elif action == _afd('VLrlAXU4mQ=='):
             self._discard_script_changes(self.active_script)
             return True

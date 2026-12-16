@@ -1,5 +1,6 @@
 """Floating library and inspector around the native XM Qt Quick canvas."""
 from PySide6.QtCore import Qt, QEvent, QPoint, QSize, QTimer
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QDialog, QFrame, QLabel, QLineEdit, QMenu, QPushButton,
                                QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
@@ -7,6 +8,7 @@ from mainapp import ui
 from mainapp.qml_canvas.quick_view import SCALE_BASE
 from .fusion_style import ACCENT, INK, MUTED, button, font, icon, shadow
 from .fusion_inspector import Inspector
+from .fusion_library import WorkflowList
 from .fusion_motion import Tween, Button
 
 GROUPS = (
@@ -98,7 +100,8 @@ class Library(QFrame):
         page.setObjectName("xmCardTab")
         page.setStyleSheet("#xmCardTab{background:white;}")
         self.stack.addWidget(page)
-        self.stack.addWidget(self.host.script_list)
+        self.workflows = WorkflowList(self)
+        self.stack.addWidget(self.workflows)
         self.query = QLineEdit(page)
         self.query.setObjectName("query")
         self.query.setClearButtonEnabled(True)
@@ -188,16 +191,18 @@ class Library(QFrame):
                 return
 
     def select(self, index):
-        if index == 1:
-            self.tabs[1].setChecked(False)
-            self.host.fusion.open("library")
+        if index == 1 and self.parentWidget() is not self.editor and not self.host.fusion.switch(0):
+            self.tabs[1].setChecked(self.stack.currentIndex()==1)
             return
-        if self.rail and self.collapsed:
+        if self.collapsed and self.rail is not None:
             self.toggle()
-        self.stack.setCurrentIndex(0)
+        if index == 1:
+            # A document can open before the shell's first periodic refresh.
+            self.host.fusion.refresh()
+        self.stack.setCurrentIndex(index)
         for i, b in enumerate(self.tabs):
-            b.setChecked(i == 0)
-            b.setIcon(icon(("layers","workflow")[i], ACCENT if i==0 else MUTED,18))
+            b.setChecked(i == index)
+            b.setIcon(icon(("layers","workflow")[i], ACCENT if i==index else MUTED,18))
 
     def resizeEvent(self, event):
         self.arrange()
@@ -207,7 +212,7 @@ class Library(QFrame):
         mini=width < 160
         self.fold.setGeometry(8,6,36,34)
         self.fold.setIcon(icon("chevrons-right" if self.collapsed else "chevrons-left",INK,19))
-        self.fold.setToolTip("展开卡片库" if self.collapsed else "收起卡片库")
+        self.fold.setToolTip(("展开" if self.collapsed else "收起")+"侧栏 (Ctrl+B)")
         self.fold.setAccessibleName(self.fold.toolTip())
         self.rail=mini
         for i,b in enumerate(self.tabs):
@@ -332,6 +337,9 @@ class FusionEditor(QWidget):
         super().__init__()
         self.controls, self.navigate = controls, navigate
         self.host = w = controls.window
+        self.save_shortcut = QShortcut(QKeySequence("Ctrl+S"), self)
+        self.save_shortcut.setAutoRepeat(False)
+        self.save_shortcut.activated.connect(w.fusion.save_document)
         self.view = w.view
         self.view.setParent(self)
         self.view.set_fusion(True)
@@ -413,6 +421,7 @@ class FusionEditor(QWidget):
 
     def refresh(self):
         w = self.host
+        self.library.workflows.refresh()
         if self.view._empty_overlay is not None and not self.view._empty_overlay.isHidden():
             self.view._empty_overlay.hide()
         self.welcome.setVisible(not w.active_script)

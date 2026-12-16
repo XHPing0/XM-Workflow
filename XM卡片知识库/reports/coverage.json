@@ -258,7 +258,7 @@
     "XM源码/mainapp/ui_parts/scene_connections.py": "7f3282ba7bdd0e1f580c30017a8c6c9756068842db9cc4973cb61e675d552ef1",
     "XM源码/mainapp/ui_parts/scene_merge.py": "63202f1b1a3fee45b8b47bb4e8a21b8ab13d5be72ddba4cfba47c1d1ace4ba12",
     "XM源码/mainapp/ui_parts/theme.py": "3dbc8fc8681214c7a8e147d28a732bf69f881839a744638bada64b65ce1c064c",
-    "XM源码/mainapp/ui_parts/workflow_manager.py": "508c3e1eae0407d7589df47332c029c4ef702f83a4077ba6e635937c615a6607",
+    "XM源码/mainapp/ui_parts/workflow_manager.py": "b468619f53aabcee7860e0226cde2752b481972e4a4c4ba49f3f691ea0150d10",
     "XM源码/mainapp/ui_parts/workflow_storage.py": "04636a258826b549988af22d7e42acaea349576313c3601b5acbe3cf6ded049e",
     "XM源码/mainapp/xm_control/center.py": "c6c385a87b29f91f422f4f768a46036ecffba68cbd90f625bd565c77a60f017a",
     "XM源码/mainapp/xm_control/fusion_vision_fields.py": "995646b5daf72af2c3470d6351c0db118daeee2375d1309ea2342e4819ff87a9",

@@ -2,9 +2,6 @@
 
 
 def create(shell, page, **kwargs):
-    if page == "library":
-        from .fusion_library import LibraryPage
-        return LibraryPage(shell), 0
     if page == "detail":
         from .fusion_node import Detail
         return Detail(shell, **kwargs), 0

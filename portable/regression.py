@@ -36,7 +36,7 @@ def main():
         print(f"OK {time.monotonic()-start:.1f}s {label}", *counts, flush=True)
 
     def desktop():
-        for name in ("fusion", "workspaces", "pixels", "center_layout", "player_watchdog", "yolo_install"):
+        for name in ("fusion", "workspaces", "pixels", "recording_panel", "center_layout", "player_watchdog", "yolo_install"):
             run(py, "portable/test_"+name+".py")
         if args.live:
             run(py, "portable/test_pixels.py", "--live")

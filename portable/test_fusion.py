@@ -259,8 +259,9 @@ def run(source=None, output=None):
             shell.switch(0)
             library = shell.editor.library
             library.select(1)
-            assert shell.page_id() == "library"
-            shell.back()
+            assert shell.page_id()=="editor" and library.workflows.isVisible() and w.view.isVisible()
+            assert library.workflows.rows.count()==1
+            assert not shell.stack
             library.select(0)
             library.query.setText("延迟")
             assert library.cards["延迟"].isVisible() and not library.cards["图片"].isVisible()
@@ -273,9 +274,26 @@ def run(source=None, output=None):
             library.first()
             QTest.qWait(110)
             assert len(w.scene.nodes) == 5
-            shell.bar.save.click()
+            w.activateWindow()
+            QTest.qWait(40)
+            spin=shell.editor.inspector.controls["时长"]
+            spin.setFocus()
+            assert spin.hasFocus()
+            spin.selectAll()
+            QTest.keyClicks(spin,"178")
+            with patch.object(w,"_do_save",wraps=w._do_save) as save:
+                QTest.keyClick(spin,Qt.Key_S,Qt.ControlModifier)
+                save.assert_called_once_with(name)
             QTest.qWait(70)
-            assert len(documents.read(controls.root, name).graph["nodes"]) == 5
+            saved=documents.read(controls.root,name).graph["nodes"]
+            assert len(saved)==5 and saved[-1]["params"]["时长"]==178
+            assert not shell.status()["pending_edits"] and name not in w.script_dirty
+            w.view.setFocus()
+            with patch.object(w,"_do_save",wraps=w._do_save) as save:
+                QTest.keyClick(w.view,Qt.Key_S,Qt.ControlModifier)
+                save.assert_called_once_with(name)
+                shell.bar.save.click()
+                assert save.call_count==2
             shell.editor.create.click()
             QTest.qWait(160)
             assert w.active_script and w.active_script != name

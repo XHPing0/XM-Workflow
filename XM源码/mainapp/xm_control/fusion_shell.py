@@ -379,6 +379,11 @@ class FusionShell(QWidget):
         return self.visit(slug,session=sid)
 
     def open(self, page, **args):
+        if page=="library":
+            if self.page_id()=="editor" or self.switch(0):
+                self.editor.library.select(1)
+                return self.editor.library.workflows
+            return None
         from .fusion_pages import create
         if self.stack and self.page_id()==page and not args:
             return self.pages.currentWidget()
@@ -698,7 +703,7 @@ class FusionShell(QWidget):
         empty.setEnabled(False)
         menu.addSeparator()
         menu.addAction("新建工作流",lambda:self.switch(0) and w.act_new.trigger())
-        menu.addAction("管理工作流", lambda:self.switch(0) and self.open("library"))
+        menu.addAction("管理工作流", lambda:self.open("library"))
         def filter_rows(raw=""):
             seen = 0
             for name,action in records:

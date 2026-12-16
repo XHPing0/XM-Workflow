@@ -19,8 +19,8 @@ if LIVE:
 else:
     os.environ["QT_QPA_PLATFORM"]="offscreen"
 from PySide6.QtCore import Qt,QPoint,QPointF
-from PySide6.QtGui import QImage,QColor
-from PySide6.QtTest import QTest
+from PySide6.QtGui import QImage,QColor,QWheelEvent
+from PySide6.QtTest import QSignalSpy,QTest
 from PySide6.QtWidgets import QApplication
 import numpy as np
 from mainapp.xm_control import frames,recorder,probe,history
@@ -47,6 +47,64 @@ def surface(w,h):
     return QImage(data.data,w,h,w*4,QImage.Format_RGB32).copy()
 
 
+def check_navigation(c):
+    pos=QPoint(800,540)
+    def wheel(angle,pixels=0):
+        event=QWheelEvent(QPointF(pos),QPointF(c.mapToGlobal(pos)),QPoint(0,pixels),QPoint(0,angle),
+                          Qt.NoButton,Qt.NoModifier,Qt.NoScrollPhase,False)
+        QApplication.sendEvent(c,event)
+
+    region=c.region
+    pixel=c.local(QPointF(pos))
+    initial=c.ratio()
+    wheel(120)
+    assert abs(c.ratio()/initial-1.05)<1e-8 and c.local(QPointF(pos))==pixel
+    wheel(-120)
+    assert abs(c.ratio()-initial)<1e-8
+    for _ in range(8):
+        wheel(15)
+    assert abs(c.ratio()/initial-1.05)<1e-8
+    wheel(-120)
+    wheel(0,6)
+    assert 1<c.ratio()/initial<1.01
+    wheel(0,-6)
+    assert c.local(QPointF(pos))==pixel and c.region==region
+
+    edits=QSignalSpy(c.editing)
+    offset=QPoint(-65,32)
+    for mode in ("area","template","point","color","view"):
+        c.set_mode(mode,region,pixel if mode in ("point","color") else ())
+        before=(c.region,c.point,c.grip,c.zoom)
+        start=c.target().topLeft()
+        QTest.mousePress(c,Qt.RightButton,pos=pos)
+        assert c.cursor().shape()==Qt.ClosedHandCursor
+        QTest.mouseMove(c,pos+offset)
+        wheel(120)
+        QTest.mouseRelease(c,Qt.RightButton,pos=pos+offset)
+        assert (c.target().topLeft()-start-QPointF(offset)).manhattanLength()<1e-6
+        assert c.local(QPointF(pos+offset))==pixel
+        assert edits.count()==0 and (c.region,c.point,c.grip,c.zoom)==before
+        c.change_zoom(0)
+    c.set_mode("area",region)
+    QTest.mousePress(c,Qt.RightButton,pos=pos)
+    QTest.mouseMove(c,pos+offset)
+    assert not c.pan.isNull()
+    QTest.keyClick(c,Qt.Key_Escape)
+    QTest.mouseRelease(c,Qt.RightButton,pos=pos+offset)
+    assert c.pan.isNull() and c.region==region
+
+    size=c.size()
+    c.resize(320,180)
+    c.change_zoom(c.minimum_zoom())
+    low=c.zoom
+    c.resize(size)
+    wheel(-120)
+    assert c.zoom==low
+    wheel(120)
+    assert abs(c.zoom/low-1.05)<1e-8
+    c.change_zoom(0)
+
+
 def check_gestures(app):
     c=PixelView(None)
     f=frames.Frame(surface(2560,1440),[0,0,2560,1440],"手势")
@@ -56,6 +114,7 @@ def check_gestures(app):
     c.setFocus()
     app.processEvents()
     c.set_mode("area",(960,880,640,200))
+    check_navigation(c)
     QTest.mouseClick(c,Qt.LeftButton,pos=QPoint(800,540))
     assert c.grip=="se"
     QTest.keyClick(c,Qt.Key_Left)

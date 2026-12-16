@@ -12,7 +12,7 @@ os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_
 from PySide6.QtCore import Qt, QSize, QTimer, QRect, QPoint, QEvent
 from PySide6.QtGui import QFont, QFontDatabase, QImage
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QInputDialog, QDialog
+from PySide6.QtWidgets import QApplication, QInputDialog, QDialog, QMessageBox
 from test_fusion import Window, isolated_window, Controls, FusionShell, texture
 from mainapp.xm_control import documents
 from mainapp.qml_canvas.fusion_graph import sample_graph, position_sample
@@ -78,10 +78,12 @@ class Case:
         def check_numeric_widths():
             from mainapp.xm_control.fusion_kit import Spin
             page=self.shell.pages.currentWidget()
-            if self.shell.page_id()=="library":
-                assert page.side.geometry().right()<page.middle.x()
-                assert page.middle.geometry().right()<page.right.x()
-                assert page.rect().contains(page.right.geometry())
+            library=self.shell.editor.library
+            if library.workflows.isVisible():
+                flows=library.workflows
+                assert self.shell.pages.currentWidget() is self.shell.editor and self.window.view.isVisible()
+                assert flows.rect().contains(flows.rows.geometry())
+                assert not flows.create.geometry().intersects(flows.rows.geometry())
             if self.shell.page_id()=="settings":
                 assert page.aside.geometry().right()<page.panel.x() and page.rect().contains(page.panel.geometry())
                 for ctrl in page.live.values():
@@ -140,44 +142,96 @@ class Case:
         index = self.shell.index
         index.folders={"每日任务":names[:],"识别工具":[],"公共流程":[]}
         index.save()
-        self.shell.editor.library.tabs[1].click()
-        page=self.shell.pages.currentWidget()
-        assert self.shell.page_id()=="library"
+        library=self.shell.editor.library
+        w=self.window
+        before=self.controls.canvas.snapshot(False)
+        library.tabs[1].click()
+        page=library.workflows
+        assert self.shell.page_id()=="editor" and not self.shell.stack
+        assert page.isVisible() and w.view.isVisible() and library.tabs[1].isChecked()
         page.choose("每日任务")
-        page.groups.setCurrentRow(0)
-        before = self.controls.canvas.snapshot(False)
         self.snap(3)
-        anchor=page.fold.mapTo(self.window,QPoint(0,0))
-        page.fold.click()
-        self.wait(lambda:page.side.width()==52)
-        assert page.fold.mapTo(self.window,QPoint(0,0))==anchor
-        assert page.fold.isVisible() and page.recent.isVisible() and page.stars.isVisible()
-        page.fold.click()
-        self.wait(lambda:page.side.width()==240)
-        assert page.rows.rowCount()==5
+        anchor=library.fold.mapTo(w,QPoint(0,0))
+        library.fold.click()
+        self.wait(lambda:library.width()==52)
+        assert library.fold.mapTo(w,QPoint(0,0))==anchor
+        assert library.fold.isVisible() and library.tabs[1].isVisible()
+        library.tabs[1].click()
+        self.wait(lambda:library.width()==240)
+        assert page.rows.count()==5
         page.search.setText("签到")
-        assert page.picked=="每日签到" and page.rows.rowCount()==1
+        assert page.rows.count()==1 and page.rows.item(0).text()=="每日签到"
         assert self.controls.canvas.snapshot(False)==before
-        page.star.click()
+
+        def click(name,more=False):
+            row=page.rows.findItems(name,Qt.MatchExactly)[0]
+            page.rows.scrollToItem(row)
+            rect=page.rows.visualItemRect(row)
+            pos=QPoint(rect.right()-12,rect.center().y()) if more else rect.center()
+            QTest.mouseClick(page.rows.viewport(),Qt.LeftButton,pos=pos)
+            QTest.qWait(160)
+            self.check()
+
+        click("每日签到",more=True)
+        menu=self.app.activePopupWidget()
+        assert menu and w.active_script==self.name
+        favorite=next(a for a in menu.actions() if a.text()=="收藏")
+        favorite.trigger()
+        menu.close()
         page.search.clear()
-        page.stars.click()
-        assert page.picked=="每日签到" and page.rows.rowCount()==1
-        page.assign("公共流程")
+        page.choose("@stars")
+        assert page.rows.count()==1 and page.rows.item(0).text()=="每日签到"
+        page.assign("每日签到","公共流程")
         page.choose("公共流程")
-        assert page.rows.rowCount()==1
+        assert page.rows.count()==1
         with patch.object(QInputDialog,"getText",return_value=("周末签到",True)):
-            page.copy_button.click()
+            page.edit_name("每日签到",True)
         assert documents.read(self.root,"周末签到").graph["nodes"][0]["workflow"]=="周末签到"
         with patch.object(QInputDialog,"getText",return_value=("周末签到记录",True)):
-            page.rename_button.click()
+            page.edit_name("周末签到",False)
         assert (self.root/"周末签到记录"/"周末签到记录.af").is_file()
         assert (self.root/"每日签到"/"每日签到.af").is_file()
-        page.choose("每日任务")
-        page.rows.choose(self.name)
-        page.open_button.click()
-        assert self.shell.tab()==0 and self.shell.page_id()=="editor"
+        assert self.controls.canvas.snapshot(False)==before
+        w.activateWindow()
+        QTest.qWait(40)
+        with patch.object(w,"_prompt_save_before_leave",return_value="save"):
+            click("每日签到")
+        assert w.active_script=="每日签到" and len(w.scene.nodes)==12
+        assert self.shell.pages.currentWidget() is self.shell.editor and page.isVisible()
+        assert self.shell.index.recent[0]=="每日签到"
+        page.choose("")
+        w.scene.add_node("延迟",w.scene._get_fast_place_position(w.active_script,w.view),w.active_script)
+        edited=self.controls.canvas.snapshot(False)
+        assert len(w.scene.nodes)==13 and w._script_needs_save(w.active_script)
+        with patch.object(w,"_prompt_save_before_leave",return_value="cancel") as prompt:
+            click("每日签到")
+            prompt.assert_not_called()
+            click(self.name)
+            prompt.assert_called_once_with("每日签到")
+            existing=w._tree_script_names()
+            page.create.click()
+            assert w._tree_script_names()==existing and w.active_script in w.script_on_disk
+        with patch.object(w,"_prompt_save_before_leave",return_value="save"), \
+                patch.object(w,"_workflow_file_path",return_value=str(self.root)), \
+                patch.object(QMessageBox,"critical") as error:
+            click(self.name)
+            error.assert_called_once()
+        assert self.controls.canvas.snapshot(False)==edited and w.active_script=="每日签到"
+        assert page.rows.currentItem().text()==w.active_script
+        page.search.setFocus()
+        assert page.search.hasFocus()
+        QTest.keyClick(page.search,Qt.Key_S,Qt.ControlModifier)
+        assert len(documents.read(self.root,"每日签到").graph["nodes"])==13
+        page.search.setText("奖励")
+        with patch.object(w,"_prompt_save_before_leave",return_value="cancel") as prompt:
+            QTest.keyClick(page.search,Qt.Key_Return)
+            prompt.assert_not_called()
+        assert w.active_script==self.name and len(w.scene.nodes)==4
+        library.tabs[0].click()
+        assert self.shell.page_id()=="editor" and library.query.isVisible()
         assert self.controls.canvas.snapshot(False)["canvas_revision"]==before["canvas_revision"]
         self.check()
+        print("PASS inline workflow list, search, folders, file actions, click, unsaved cancellation and Ctrl+S")
 
 
     def properties(self):
@@ -346,7 +400,18 @@ class Case:
         lab.scope.setCurrentIndex(1)
         lab.scope_action(1)
         lab.pick('template')
-        lab.image.change_zoom(2)
+        center=lab.image.rect().center()
+        QTest.mousePress(lab.image,Qt.RightButton,pos=center)
+        QTest.mouseRelease(lab.image,Qt.RightButton,pos=center+QPoint(40,16))
+        assert not lab.image.pan.isNull() and lab.zoom.currentIndex()==0
+        lab.zoom.activated.emit(0)
+        assert lab.image.pan.isNull()
+        presets=lab.zoom.count()
+        for z in (0.525,0.55125,1.05,1.1025):
+            lab.image.change_zoom(z)
+            assert lab.zoom.count()==presets+1 and lab.zoom.currentData()==z
+        lab.zoom.setCurrentIndex(lab.zoom.findData(2.))
+        assert lab.zoom.count()==presets
         lab.panel_button.click()
         QTest.qWait(300)
         assert lab.image.zoom==2 and lab.image.region==(315,215,198,64) and lab.dock.isVisible()

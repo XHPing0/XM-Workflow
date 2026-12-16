@@ -1,4 +1,4 @@
-# XM v3.4.0 模块索引
+# XM v3.4.1 模块索引
 
 [架构与数据流](architecture.md) · [开发与回归](development.md) · [图文使用说明](../使用说明.md)
 
@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 顶栏、工作区切换、页面返回 | [xm_control/fusion_shell.py](../XM源码/mainapp/xm_control/fusion_shell.py) 的 `TitleBar`、`FusionShell` | `fusion_pages.create` 构建功能页，`fusion_motion.py` 管理过渡 |
 | 卡片库、画布工具栏、鼠标选择和平移 | `xm_control/fusion_editor.py`、`fusion_library.py`、`fusion_mouse.py` | `qml_canvas/quick_camera.py` 负责缩放和平移的坐标变换 |
+| 工作流侧栏与快捷保存 | `fusion_library.WorkflowList`、`fusion_editor.FusionEditor` | `fusion_shell.py` 切换工作流，`fusion_inspector.py` 提交输入，`ui_parts/workflow_manager.py` 处理保存失败与取消 |
 | 方形卡片、状态和端口标签 | [qml_canvas/FusionFace.qml](../XM源码/mainapp/qml_canvas/FusionFace.qml)、`NodeCard.qml` | `fusion_graph.py` 生成显示数据，`quick_models.py` 提供模型角色，`quick_style.py` 管理颜色和图标 |
 | 端口面板、拖线吸附、布线 | [qml_canvas/fusion_ports.py](../XM源码/mainapp/qml_canvas/fusion_ports.py)、`quick_connections.py` | `quick_geometry.py` 处理几何，`ui_parts/scene_connections.py` 检查能否连接 |
 | 卡片拖动、编组、框选、快捷键 | `qml_canvas/quick_node_drag.py`、`quick_group_drag.py`、`quick_commands.py` | `quick_menus.py` 处理菜单，`quick_refresh.py` 负责刷新，`quick_overlays.py` 负责提示和覆盖层 |
@@ -29,6 +30,7 @@
 | 测试和执行判断不同 | [xm_control/fusion_recognition.py](../XM源码/mainapp/xm_control/fusion_recognition.py)、`fusion_lab.py` | 对照 `xm_control/probe.py` 与 `script_engine/services/recognition.py`，检查 `visual.py` 和 `color_match.py` |
 | 图片模板管理或批量截取 | [zujian/image_recognition.py](../XM源码/mainapp/zujian/image_recognition.py) 保留设置和读写入口 | `zujian/image_parts/` 下的 `templates.py`、`capture.py`、`batch.py`、`preview.py` 分管模板、采集、批量和预览 |
 | 录制、字幕或回看 | `xm_control/fusion_demo.py`、`fusion_history.py` | `recording_control.py`、`recorder.py`、`history.py`、`narration.py`、`clips.py` 分管授权、编码、存储、讲解和片段 |
+| 录制设置、历史筛选与片段导出 | `xm_control/recording_panel.py`、`history_actions.py` | `portable/test_recording_panel.py` 验证滚轮、下拉列表、悬停说明和时间输入 |
 | 寻路定位和回放 | `xm_control/fusion_routes.py`、`script_engine/services/pathfinding.py` | `zujian/navigation/` 下的 `matching.py`、`localizer.py`、`route_planner.py`、`following.py`、`runner.py`。原 `pathfinder_core.py` 和 `pathfinder_playback.py` 保留导入兼容 |
 
 ## 执行、诊断和运行中心
