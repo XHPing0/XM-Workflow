@@ -1,4 +1,4 @@
-"""Run in a separate editor process; workers and account services are simulated."""
+"""Run in a separate editor process; workers are simulated."""
 import importlib.util
 import json
 from pathlib import Path
@@ -69,11 +69,7 @@ class Job:
 def checks():
     from mainapp.zujian import app_settings, yolo_kit
     from mainapp.script_engine.hotkeys import GlobalInputMonitor
-    from diaoyong.auth_client import AuthClient
-    import diaoyong.huodong
     GlobalInputMonitor.start = lambda self: None
-    AuthClient._ensure_connected = lambda self: (_ for _ in ()).throw(RuntimeError('isolated test'))
-    diaoyong.huodong.check_huodong = lambda parent=None: None
     directory = Path(tempfile.mkdtemp(prefix='yolo_parallel_', dir=ROOT / '.xm_analysis'))
     app_settings.settings_path = lambda: str(directory / 'settings.ini')
     from mainapp.ui import MainWindow
@@ -118,7 +114,6 @@ def checks():
         dialog.kit_state = {'python': 'test-python'}
         dialog.refresh_steps = lambda: None
         page._build_job = lambda: {'task': 'train'}
-        page._consume_points = lambda: (True, {})
         successes = []
         page._on_success = successes.append
         dialog.steps.blockSignals(True)
@@ -251,7 +246,6 @@ def checks():
         fresh_dialog.kit_state = {'python': 'test-python'}
         fresh_dialog.refresh_steps = lambda: None
         fresh_page._build_job = lambda: {'task': 'train'}
-        fresh_page._consume_points = lambda: (True, {})
         fresh_page._start()
         final_job = fresh_page.runner
         fresh_dialog.showMinimized()

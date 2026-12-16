@@ -27,6 +27,8 @@ def relative(p):
     return p.relative_to(PROJECT).as_posix()
 
 def ref(p, line):
+    if isinstance(line,str):
+        line=source_line(p,line)
     return f'{relative(p)}:{line}'
 
 def panel(m):
@@ -68,6 +70,37 @@ def assignments(t):
 
 def named(p,key):
     return next(b for a,b in assignments(tree(p)) if isinstance(a,ast.Name) and a.id==key)
+
+def source_line(p,anchor):
+    """Resolve a qualified definition, optionally narrowed to one statement prefix."""
+    scope,sep,prefix=anchor.partition(':')
+    node=tree(p)
+    for name in scope.split('.'):
+        choices=[]
+        for child in node.body:
+            if isinstance(child,(ast.ClassDef,ast.FunctionDef,ast.AsyncFunctionDef)):
+                if child.name==name:
+                    choices.append(child)
+            elif isinstance(child,(ast.Assign,ast.AnnAssign)):
+                targets=child.targets if isinstance(child,ast.Assign) else [child.target]
+                if any(isinstance(t,ast.Name) and t.id==name for t in targets):
+                    choices.append(child)
+        if len(choices)!=1:
+            raise ValueError(f'请复核 {p.name} 的定义 {scope}，匹配 {len(choices)} 处')
+        node=choices[0]
+    if not sep:
+        return node.lineno
+    # Restrict matches to real syntax nodes, excluding comments and docstring text.
+    lines=source_lines(p)
+    matches={n.lineno for n in ast.walk(node) if isinstance(n,(ast.stmt,ast.expr))
+             and lines[n.lineno-1].lstrip().startswith(prefix)}
+    if len(matches)!=1:
+        raise ValueError(f'请复核 {p.name} 的语句 {anchor}，匹配 {len(matches)} 处')
+    return matches.pop()
+
+@functools.cache
+def source_lines(p):
+    return p.read_text(encoding='utf-8-sig').splitlines()
 
 def table(p,key):
     return ast.literal_eval(named(p,key))
@@ -119,10 +152,8 @@ def stores(p,methods=None):
                 if kw.arg:
                     yield kw.arg,ref(p,n.lineno)
 
-def reads(p,methods=None,bounds=None):
+def reads(p,methods=None):
     for n in nodes(p,methods):
-        if bounds and not bounds[0]<=getattr(n,'lineno',0)<=bounds[1]:
-            continue
         if not (isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='get'
                 and is_params(n.func.value) and n.args):
             continue
@@ -155,8 +186,7 @@ def runtime(t):
             '变化':('_recognize_change','_recognize_change_appear','_recognize_direction')}
         yield from reads(sd/'recognition.py',fs[t])
         if t=='图片':
-            yield from reads(sd/'recognition.py',bounds=(140,265))
-            yield from reads(sd/'recognition.py',['_x2d38'])
+            yield from reads(sd/'recognition.py',['_xc21c','_xa112','_yolo_match_region','_x2d38'])
         if t=='OCR':
             yield from reads(sd/'recognition.py',['_x3a21'])
         if t in ('OCR','图片'):

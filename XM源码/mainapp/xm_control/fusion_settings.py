@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt, QSignalBlocker, QTimer, QSize
 from PySide6.QtWidgets import (QWidget, QStackedWidget, QMessageBox, QFileDialog,
                                QFrame, QComboBox, QSpinBox, QLineEdit, QSizePolicy)
 from mainapp.zujian import app_settings, settings_dialog as native
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 from .fusion_motion import Tween,reveal
 from .fusion_kit import (Board, Switch, INK, ACCENT, MUTED, font, icon, line_edit, select, integer,
                          text, label_icon, btn, row_layout, scroll_content, recolor, guarded, ellipsis)

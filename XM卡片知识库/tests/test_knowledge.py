@@ -1,4 +1,5 @@
 """Offline regression tests. Use tools/run.py to select XM's Python environment."""
+import ast
 import hashlib
 import json
 import re
@@ -13,6 +14,7 @@ from jsonschema import Draft202012Validator as Validator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import build
+import extract
 import manual
 import rules
 from extract import read, PROJECT, PANELS, scan
@@ -109,7 +111,30 @@ class KnowledgeTests(unittest.TestCase):
             for link in re.findall(r'\]\(([^)]+)\)',file.read_text('utf-8')):
                 self.assertTrue((file.parent/link).is_file(),link)
         for name,h in COV['sources'].items():
+            self.assertIn(Path(name).parts[0],{'XM源码','XM工作流编辑器','xm_mcp'},name)
             self.assertEqual(h,hashlib.sha256((PROJECT/name).read_bytes()).hexdigest(),name)
+
+    def test_rule_anchors(self):
+        # Only the requested method is eligible. Moving it recalculates the line.
+        body='class A:\n    def save(self):\n        return 1\nclass B:\n    def save(self):\n        return 2\n'
+        def resolve(text,site):
+            file=Path('anchor_fixture.py')
+            with patch.object(extract,'tree',return_value=ast.parse(text)), \
+                    patch.object(extract,'source_lines',return_value=text.splitlines()):
+                return extract.source_line(file,site)
+        self.assertEqual(resolve(body,'B.save:return'),6)
+        self.assertEqual(resolve('\n\n'+body,'B.save:return'),8)
+        with self.assertRaises(ValueError):
+            resolve(body,'B.renamed')
+        with self.assertRaises(ValueError):
+            resolve(body+'        return 3\n','B.save:return')
+        with self.assertRaises(ValueError):
+            resolve(body+body,'B.save')
+        for item in M['rules']:
+            sites=read(item['file'])['sources']
+            self.assertEqual(len(sites),len(set(sites)),item['file'])
+            for site in sites:
+                self.assertIn(site.rsplit(':',1)[0],COV['sources'],site)
 
     def params(self,t,p):
         fields=CARDS[t]['fields']

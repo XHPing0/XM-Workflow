@@ -75,7 +75,7 @@ def from_runtime(archive_path, target):
 def install_source(target):
     runtime = target / "runtime"
     # Source modules and QML are kept together so __file__-relative resources resolve.
-    for folder in ("mainapp", "diaoyong", "player"):
+    for folder in ("mainapp", "player"):
         src = ROOT / "XM源码" / folder
         for f in src.rglob("*"):
             if f.name in ("fusion_run_test.py", "fusion_graph_test.py"):

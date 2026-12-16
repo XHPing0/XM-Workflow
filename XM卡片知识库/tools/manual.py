@@ -121,7 +121,7 @@ def render():
         '## 更新与复验',
         '在知识库目录打开 PowerShell。第一条命令只核对现有数据和源文件指纹，第二条附加复验模拟场景与剪贴板往返，第三条重新运行离屏验证并重建本目录的生成物。',
         '```powershell\npy -3.11 -B tools/run.py --check\npy -3.11 -B tools/run.py --verify\npy -3.11 -B tools/run.py --rebuild\n```',
-        '依赖同级 XM源码、.xm_analysis/decoded、XM工作流编辑器/启动器 和 yolo/compile_env/python。运行器默认使用项目的 Python 3.11、PySide6 和 jsonschema，也可以通过环境变量 XM_PYTHON 指定该解释器的完整路径。只查资料或让 AI 读取时无需这些依赖。',
+        '从同级 XM源码、XM工作流编辑器/启动器 和 xm_mcp 读取当前版本的定义。规则按类、函数、常量和指定范围内的唯一语句定位，来源找不到或出现歧义时停止生成。默认使用 yolo/compile_env/python 下的解释器，也可用 XM_PYTHON 指定已安装 PySide6 和 jsonschema 的 Python 3.11。仅查阅已生成的知识库无需运行提取工具。',
         '更新版本时先核对 tools/catalog.py 中的语义和 tools/rules.py 中的来源行号，再重建。新增卡片、未知字段或跨版本差异须复核。生成的 JSON 和手册会被重写。测试使用独立临时目录，所有样例均为合成数据，不加载个人工作流。']
     write('README.md','\n\n'.join(out)+'\n')
     rules=['# 连线、参数与工作流规则','[返回目录](../README.md) · [编译诊断](编译诊断.md)']

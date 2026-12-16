@@ -74,7 +74,7 @@ def main():
     args = parser.parse_args()
     app = QApplication([sys.argv[0]])
     app.setApplicationName("XM 工作流编辑器")
-    from diaoyong.server_config import APP_VERSION
+    from mainapp.version import APP_VERSION
     app.setApplicationVersion(APP_VERSION)
     app.setWindowIcon(QIcon(str(ROOT / "XM工作流编辑器/icons/软件图标.ico")))
     # EngineManager normally registers a global input listener at construction.

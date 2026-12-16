@@ -49,9 +49,9 @@
   "sources": [
     "XM源码/mainapp/ui.py:609",
     "XM源码/mainapp/script_engine/models.py:80",
-    "XM源码/mainapp/script_engine/services/recognition.py:170",
+    "XM源码/mainapp/script_engine/services/recognition.py:245",
     "XM源码/mainapp/script_engine/services/recognition.py:1144",
-    "XM源码/mainapp/zujian/image_recognition.py:4095",
+    "XM源码/mainapp/zujian/image_recognition.py:4094",
     "XM源码/mainapp/script_engine/executors/default.py:188"
   ],
   "status": "已验证",
@@ -626,9 +626,16 @@
             "source": "XM源码/mainapp/zujian/image_recognition.py:2634",
             "fallback": ""
           }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:268",
+            "fallback": ""
+          }
         ]
       },
       "observedIn": "截图模式=YOLO模型",
+      "engineDefault": "模板匹配",
       "enum": [
         "模板匹配",
         "YOLO模型"
@@ -637,8 +644,7 @@
       "onModeSwitch": {
         "mode": "截图模式=YOLO模型",
         "value": "YOLO模型"
-      },
-      "engineDefault": "模板匹配"
+      }
     },
     "YOLO模型": {
       "status": "已验证",
@@ -653,9 +659,16 @@
             "source": "XM源码/mainapp/zujian/image_recognition.py:2647",
             "fallback": ""
           }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:308",
+            "fallback": ""
+          }
         ]
       },
       "observedIn": "截图模式=YOLO模型",
+      "engineDefault": "",
       "when": "截图模式=YOLO模型",
       "requiredWhen": "使用 YOLO 识别",
       "onModeSwitch": {
@@ -676,9 +689,16 @@
             "source": "XM源码/mainapp/zujian/image_recognition.py:2656",
             "fallback": []
           }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:327",
+            "fallback": []
+          }
         ]
       },
       "observedIn": "截图模式=YOLO模型",
+      "engineDefault": [],
       "when": "截图模式=YOLO模型",
       "meaning": "模型类别名列表，空列表不筛选。",
       "onModeSwitch": {
@@ -697,6 +717,12 @@
         "uiRead": [
           {
             "source": "XM源码/mainapp/zujian/image_recognition.py:2650",
+            "fallback": null
+          }
+        ],
+        "engineRead": [
+          {
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:321",
             "fallback": null
           }
         ],

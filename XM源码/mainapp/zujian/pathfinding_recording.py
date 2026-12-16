@@ -444,12 +444,6 @@ def _x4287(img, shape: str = "rect"):
 class _x4dca(QGraphicsView):
     
 
-
-
-
-
-
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
@@ -529,7 +523,6 @@ class PathfindingRecordingDialog(QDialog):
         self._rec_icon_quads: dict = {}
         # 空 dict = 还没量过。生成库时要么写成检测结果, 要么写成失败的说明。
 
-        self._record_points: dict = {}
         self._rec_icon = None
         self._rec_icon_prior = None
         self._last_render = 0.0
@@ -588,9 +581,6 @@ class PathfindingRecordingDialog(QDialog):
         self._preview_timer.setInterval(150)
         self._preview_timer.timeout.connect(self._refresh_capture_preview)
         self._preview_timer.start()
-
-
-
 
     def _apply_theme(self):
         bg, panel, text, border = _xcead()
@@ -1203,9 +1193,6 @@ class PathfindingRecordingDialog(QDialog):
         lay.addLayout(right, 3)
         return w
 
-
-
-
     def set_node_item(self, node_item):
         self._node_item = node_item
         try:
@@ -1462,9 +1449,6 @@ class PathfindingRecordingDialog(QDialog):
             mark_dirty(self)
         except Exception:
             pass
-
-
-
 
     def _mark_dirty_now(self):
         try:
@@ -1771,9 +1755,6 @@ class PathfindingRecordingDialog(QDialog):
                     self._cap_box.set_offset((r.x(), r.y(), r.width(), r.height()))
                 self._cap_box.set_hwnd(0)
         self._update_bound_label()
-
-
-
 
     def _grab_icon_frame(self):
         
@@ -2346,10 +2327,6 @@ class PathfindingRecordingDialog(QDialog):
                     self._last_window_rect = QRect(wr)
         return r
 
-
-
-
-
     def _capture_hwnd(self) -> int:
         
         if self._cap_box is not None:
@@ -2385,9 +2362,6 @@ class PathfindingRecordingDialog(QDialog):
             except Exception:
                 pass
         return _grab_region_image(rect)
-
-
-
 
     def _fps(self):
         try:
@@ -2709,9 +2683,6 @@ class PathfindingRecordingDialog(QDialog):
             self._lost_frames += 1
             if self._lost_frames % 30 == 1:
                 self.lbl_rec_status.setText(L('pf_status_grab_err').format(e))
-
-
-
 
     def _rec_worker_loop(self):
         q = self._rec_queue
@@ -3419,8 +3390,6 @@ class PathfindingRecordingDialog(QDialog):
         except Exception:
             pass
         return True
-
-
 
     def _on_play_pick_route(self):
         """「选择路线…」: 选一个 .pfz 载入 (纯 UI)。"""
@@ -4360,35 +4329,17 @@ class PathfindingRecordingDialog(QDialog):
         except Exception:
             pass
 
-        from mainapp.zujian import point_consume as _pc
-        _pts_ok, _pts_data = _pc.consume(self, _pc.FEATURE_RECORD)
-        if not _pts_ok:
-            return
-        self._record_points = dict(_pts_data or {})
 
         png_path = os.path.join(base_dir, safe + '.png')
         if not img.save(png_path, 'PNG'):
             QMessageBox.warning(self, L('pf_tip'), L('pf_map_save_fail'))
-            self._report_record_points(False)
             return
         self._write_node_params(safe, png_path)
         self.lbl_rec_status.setText(
             L('pf_status_saved_map') % os.path.basename(png_path))
         self.btn_rec_save.setEnabled(False)
         self._notify_saved(png_path, img.width(), img.height())
-        self._report_record_points(True)
 
-    def _report_record_points(self, ok: bool):
-        
-        data = dict(getattr(self, _afd('izs/ejovW3EV52WEPgs='), None) or {})
-        if not data:
-            return
-        self._record_points = {}
-        try:
-            from mainapp.zujian import point_consume as _pc
-            _pc.show_result(self, _pc.FEATURE_RECORD, data, ok=ok)
-        except Exception:
-            pass
 
     def _notify_saved(self, png_path, w: int = 0, h: int = 0):
         """存完给一句可执行的下一步: 这张图要在 ③ 地图编辑页导入。"""

@@ -38,7 +38,7 @@
     "XM源码/mainapp/script_engine/services/recognition.py:1452",
     "XM源码/mainapp/script_engine/services/recognition.py:3046",
     "XM源码/mainapp/script_engine/executors/default.py:188",
-    "XM源码/mainapp/script_engine/time_parameters.py:234"
+    "XM源码/mainapp/script_engine/time_parameters.py:240"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",

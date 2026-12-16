@@ -1,6 +1,5 @@
 """Reviewed semantics. Dictionaries use the spelling of *stored* XM parameters."""
-import ast
-from extract import tree, PATCH, SRC, table, panel, nav_fields, ref
+from extract import PATCH, SRC, table, panel, nav_fields, ref
 
 P = '前台模式'
 B = '后台模式'
@@ -16,14 +15,9 @@ TIMER = dict(操作类型='构建计时器',计时时长=3)
 PROFILES = {}
 
 def profile(name,category,aka,purpose,logic,packet,resources,minimum,typical,bad,why,src):
-    def source(f, n):
-        path=SRC/(f+'.py')
-        if isinstance(n, str):
-            n=next(m.lineno for m in ast.walk(tree(path)) if isinstance(m,ast.FunctionDef) and m.name==n)
-        return ref(path,n)
     PROFILES[name]=dict(category=category,aliases=aka.split(),purpose=purpose,behavior=logic,
         transfer=packet,resources=resources,examples=dict(minimal=minimum,typical=typical,
-        invalid={'params':bad,'reason':why}),sources=[source(f,n) for f,n in src])
+        invalid={'params':bad,'reason':why}),sources=[ref(SRC/(f+'.py'),site) for f,site in src])
 
 REC='script_engine/services/recognition'
 ACT='script_engine/services/input_actions'
@@ -31,55 +25,55 @@ EX='script_engine/executors/default'
 profile('启停','流程控制','起点 开始 启动 热键','建立唯一的流程起点，支持立即启动和热键控制。',
  '完整流程恰有一个启停。从启动口连入第一张执行卡的入口，直接启动时面板移除热键专用字段。','无参数输入或输出。','热键方式需配置有效且不冲突的触发键。',
  {'启停控制':'直接启动'},dict(启停控制='热键控制',启停热键='键盘单键',启停模式='点击',启停按键='F8'),
- dict(启停控制='热键控制',启停热键='键盘单键',启停按键=''),'键盘触发没有指定按键。',[('script_engine/manager',102),('script_engine/hotkeys',229)])
+ dict(启停控制='热键控制',启停热键='键盘单键',启停按键=''),'键盘触发没有指定按键。',[('script_engine/manager','EngineManager.run_script'),('script_engine/hotkeys','HotkeySpec.from_params')])
 profile('中转','数据','参数中转 计算 转换 偏移','对传入范围、坐标、文本或数值进行一次变换，可串联。',
  '下游消费参数时才求值。按字段类型应用变换，时间转换附加元数据，数值模式支持数字和纯数字文本。','参数 → 参数。需由上游识别卡输出对应字段，消费卡另接流程线。','无外部文件。',
  dict(传入参数类型='文本',数据处理方式='文本前缀',文本前缀='编号'),dict(传入参数类型='数值',数据处理方式='算式计算',计算算式='(x+10)/2'),
- dict(传入参数类型='数值',数据处理方式='时间转换'),'时间转换要求文本输入。',[('script_engine/parameters',115),('script_engine/session',849),('script_engine/number_parameters',105),('script_engine/time_parameters',197)])
+ dict(传入参数类型='数值',数据处理方式='时间转换'),'时间转换要求文本输入。',[('script_engine/parameters','validate_relay_params'),('script_engine/session','ScriptSession._resolve_input'),('script_engine/number_parameters','install_engine.validate'),('script_engine/time_parameters','install_engine.relay')])
 profile('OCR','识别','文字识别 读字 文本判断 文字提取','读取矩形内的文字，按内容分支、传出结果或点击区域中心。',
  '判断结果模式按比较器和反向判断选择正则或负则。提取文字模式清空识别文本，使用版本扩展的提取语义。正则点击在命中且有中心时执行。',
  '启用传入参数时要求恰好一个矩形。可输出 recognition_rect、range_center、text。中心取整个识别区域中心，不能定位到单个词。','OCR 模型与可用画面。后台识别需有效的窗口绑定。',
- TEXT,CLK,dict(使用传入参数=True,操作模式='判断结果',识别文本='确定'),'未接入唯一的矩形参数时失败。',[(REC,'_recognize_ocr'),(REC,'_x3a21'),(EX,'_regex_click_if_enabled'),('script_engine/time_parameters',234)])
+ TEXT,CLK,dict(使用传入参数=True,操作模式='判断结果',识别文本='确定'),'未接入唯一的矩形参数时失败。',[(REC,'RecognitionService._recognize_ocr'),(REC,'_x3a21'),(EX,'DefaultNodeExecutor._regex_click_if_enabled'),('script_engine/time_parameters','install_engine.match')])
 profile('图片','识别','找图 图像识别 模板匹配 原图精确匹配 视觉工作台 YOLO','用模板或已配置的 YOLO 模型识别目标并分支。',
  '模板匹配可启用原图精确匹配，按原始大小比较彩色像素。单张新模板默认相似度 90，批量截图阈值控制采集帧变化量。','可输出识别矩形、结果矩形、结果中心。给 OCR 传输时只选一个矩形，给鼠标传输时选择中心。',
  '模板需指向实际图片，YOLO 需要可载入的模型及对应类别。示例路径仅作占位。',
  dict(识别范围=RECT,图片列表=[SAMPLE]),dict(识别范围=RECT,截图模式='YOLO模型',识别引擎='YOLO模型',YOLO模型='示例模型',YOLO目标类别=['按钮'],YOLO置信度=35,参数传出=True,传出结果图片中心位置=True),
- dict(截图模式='YOLO模型',YOLO模型=''),'缺少模型。',[(REC,170),(REC,'_recognize_image'),('zujian/image_recognition',4095),(EX,'_regex_click_if_enabled')])
+ dict(截图模式='YOLO模型',YOLO模型=''),'缺少模型。',[(REC,'_xa112'),(REC,'RecognitionService._recognize_image'),('zujian/image_recognition','ImageRecognitionSettingsDialog._with_default_single_shot_similarity'),(EX,'DefaultNodeExecutor._regex_click_if_enabled')])
 profile('颜色','识别','找色 比色 单点 多点 多次取色','按坐标或区域检查颜色，应用 RGB 容差。',
  '有有效识别范围时走区域识别，否则逐点匹配。多点颜色用 丨 分组，多次取色可在一组内以逗号列候选色。','输出正则、负则、条件。内部结果包含点位也不代表有参数输出端口。','需要与画面坐标系一致的色值及位置。',
  dict(坐标='120,90',颜色='#12AB34'),dict(取色模式='多点取色',坐标='120,90丨125,95',颜色='#12AB34丨#FFFFFF',R容差=5,G容差=5,B容差=5),
- dict(坐标='',颜色='#123456'),'未提供坐标或有效范围。',[(REC,'_recognize_color'),(REC,'_parse_color_groups')])
+ dict(坐标='',颜色='#123456'),'未提供坐标或有效范围。',[(REC,'RecognitionService._recognize_color'),(REC,'_parse_color_groups')])
 profile('变化','识别','侦测 变化检测 方向检测 状态变化','在轮询窗口中判断状态迁移、目标消失或移动方向。',
  '出现只用目标条件，目标消失只用基础条件，新状态使用两者。方向侦测使用可定位的目标，位移按相邻有效帧计算。',
  '方向侦测开启输出中心坐标后，可用参数线传出一个已确认的当前点。消失、超时或无有效坐标时跳过依赖该点的动作。','按侦测类型准备颜色、文字、模板或模型。方向侦测不支持文字。',
  dict(侦测模式='变化侦测',侦测类型='文字',识别范围=RECT,目标状态='目标消失',基础条件={'判断模式':'包含','识别文本':'加载中'},超时模式='限时',超时秒数=5),
  dict(侦测模式='变化侦测',侦测类型='文字',识别范围=RECT,目标状态='新状态',基础条件={'判断模式':'包含','识别文本':'加载中'},目标条件={'判断模式':'包含','识别文本':'已完成'},轮询间隔ms=200,确认帧数=2,超时模式='限时',超时秒数=10),
- dict(侦测模式='方向侦测',侦测类型='文字'),'方向侦测无法使用文字定位，界面会改回图片。',[(REC,'_recognize_change'),(REC,'_recognize_direction'),('zujian/change_recognition',1048)])
+ dict(侦测模式='方向侦测',侦测类型='文字'),'方向侦测无法使用文字定位，界面会改回图片。',[(REC,'RecognitionService._recognize_change'),(REC,'RecognitionService._recognize_direction'),('zujian/change_recognition','ChangeRecognitionSettingsDialog._sync_ui_visibility')])
 profile('键盘','操作','按键 热键组合 打字 文本输入','发送单键、组合键或输入文本。',
  '输入文本保存文本和参数开关，清除按键与按键计时字段。组合按键不保存单键执行方式。条件口可约束执行。','文本模式消费一个 TextValue，未传递时使用静态文本。无参数输出。','依赖输入模式、目标窗口及所选输入通道。',
- dict(按键='F'),dict(按键类型='输入文本',使用传入参数=True,文本=''),dict(按键类型='组合按键',按键=''),'空字符串不是组合键。',[(ACT,471),('zujian/keyboard_actions',1795)])
+ dict(按键='F'),dict(按键类型='输入文本',使用传入参数=True,文本=''),dict(按键类型='组合按键',按键=''),'空字符串不是组合键。',[(ACT,'InputActionService._run_keyboard'),('zujian/keyboard_actions','KeyboardActionsSettingsDialog._save_to_node')])
 profile('鼠标','操作','单击 双击 移动 滚轮 拖动','执行鼠标按键、定位、滚动或视角平移。',
  '非视角操作可使用移动坐标或输入点。平滑和闪现选项的取值与转动模式不同。按住和松开需考虑配对。','接入一个 PointValue 后使用点坐标。普通控制线只决定执行顺序。','后台模式需窗口绑定。平滑速度依赖当前环境。',
  dict(执行方式='移动',移动坐标='120,90'),dict(执行方式='单击',按键='左键',使用传入参数=True,移动方式='平滑',移动平滑度=60),
- dict(执行方式='移动',移动坐标='120'),'坐标缺少 Y 值且无上游点，可能回退到 (0,0)。',[(ACT,795),('zujian/mouse_actions',1989)])
+ dict(执行方式='移动',移动坐标='120'),'坐标缺少 Y 值且无上游点，可能回退到 (0,0)。',[(ACT,'InputActionService._run_mouse'),('zujian/mouse_actions','MouseActionsSettingsDialog._save_to_node')])
 profile('延迟','时间','等待 间隔 暂停 倒计时','按固定时长、随机范围、当天时间或传入的时间结果等待。',
  '指定时间已过立即继续。参数延迟在卡片开始时读取一次，转换无效时依次取备用时长、时长、1000 毫秒。0 有效。','只有参数延迟消费 time_conversion 元数据。仍需入口线，未连接参数与转换失败的处理不同。','指定时间使用运行电脑本地时钟。',
- dict(延迟模式='固定延迟',时长=500),dict(延迟模式='参数延迟',使用传入参数=True,备用时长=1000),dict(延迟模式='随机延迟',抖动最小值=800,抖动最大值=500),'下限超过上限。',[(EX,'_delay'),('script_engine/time_parameters',132),('script_engine/time_parameters',215)])
+ dict(延迟模式='固定延迟',时长=500),dict(延迟模式='参数延迟',使用传入参数=True,备用时长=1000),dict(延迟模式='随机延迟',抖动最小值=800,抖动最大值=500),'下限超过上限。',[(EX,'DefaultNodeExecutor._delay'),('script_engine/time_parameters','execute_time_delay'),('script_engine/time_parameters','install_engine.compile_params')])
 profile('录制','操作','回放 键鼠录制 寻路 3D寻路录制','根据现有键鼠录制或寻路路线资源回放。',
  '普通录制按数据名及工作流资源目录定位 .jslz。寻路录制区分大地图与路线，回放配置由默认表叠加卡片设定。','支持流程、条件与循环入口，不提供通用参数口。','需要真实录制资源。寻路依赖路线、捕捉区域、图标或模型等，2D 设置还需导航盘。',
  dict(录制数据名='示例片段'),dict(录制数据名='示例片段',录制配置={'mode':'仅键盘','scope':'屏幕全局','coord':'相对屏幕'},注入模型='普通键鼠'),
- dict(录制类型='3D寻路录制',寻路录制路径=''),'没有可回放的路线文件。',[('script_engine/services/recording',175),('script_engine/services/pathfinding',31),('zujian/pathfinding_recording',1439)])
+ dict(录制类型='3D寻路录制',寻路录制路径=''),'没有可回放的路线文件。',[('script_engine/services/recording','_resolve_jslz_path'),('script_engine/services/pathfinding','run_pathfinding_recording'),('zujian/pathfinding_recording','PathfindingRecordingDialog._write_node_params')])
 profile('系统','操作','系统操作 计时器 播报','选择计时器、音频播报、程序管理或电源操作。',
  '六种操作互斥。计时时长用秒计，提前连出会缩短等待。程序、进程、电源操作具有外部副作用，必须明确用户意图，测试不执行。','支持条件口和流程入口，无参数输入。','程序、音频必须可访问，进程目标来自当前设备。',TIMER,dict(**TIMER,计时方式='倒计时',提示音播报=False,到时连出=True,连出秒=2),
- dict(操作类型='语音播报',音频文件=''),'缺少音频文件。',[('script_engine/services/system',41),('zujian/system_actions',1218)])
+ dict(操作类型='语音播报',音频文件=''),'缺少音频文件。',[('script_engine/services/system','SystemActionService.execute_system'),('zujian/system_actions','SystemActionsSettingsDialog._save_to_node')])
 profile('组合','容器','并行识别 多条件 全部 任一 至少N项 取反 时序 连续命中','同一轮判断多项条件，默认全部满足，支持任一、计数、持续和时序。',
  '组合支持图片、颜色、OCR、变化。变化成员按轮采样，建议设置限时。','动态输入输出按成员从 1 编号。参数端口依成员实际能力产生。','继承每个成员的图片、模型或识别区域需求。',
  dict(成员=['OCR','颜色'],成员设置=[TEXT,{'颜色':'#FFFFFF','坐标':'1,2'}]),dict(成员=['OCR','图片'],成员设置=[TEXT,{'图片列表':[SAMPLE],'识别范围':RECT}],成员ID=['A001','A002']),
- dict(成员=['OCR','键盘'],成员设置=[TEXT,{'按键':'A'}]),'组合只接受识别条件。',[(EX,'_composite'),(EX,'_output_packet'),('script_engine/compiler',408)])
+ dict(成员=['OCR','键盘'],成员设置=[TEXT,{'按键':'A'}]),'组合只接受识别条件。',[(EX,'DefaultNodeExecutor._composite'),(EX,'DefaultNodeExecutor._output_packet'),('script_engine/compiler','_x14d8')])
 profile('顺序','容器','顺序编组 动作序列','按成员顺序执行键盘、鼠标、延迟、系统操作。',
  '可对整组或指定成员设置条件。成员设置和成员列表按下标对齐，执行完毕走出口。','整组条件与 #N 条件不同，参数通过 #N 参数传给指定成员。','继承成员的窗口、输入设备或文件依赖。',
  dict(成员=['延迟','延迟'],成员设置=[{'时长':100},{'时长':200}]),dict(成员=['键盘','延迟','键盘'],成员设置=[{'按键':'A'},{'时长':500},{'按键':'B'}]),
- dict(成员=['键盘','延迟'],成员设置=[{}]),'成员设置长度与成员数量不同。',[(EX,'_sequence'),(EX,'_members'),('script_engine/compiler',408)])
+ dict(成员=['键盘','延迟'],成员设置=[{}]),'成员设置长度与成员数量不同。',[(EX,'DefaultNodeExecutor._sequence'),(EX,'DefaultNodeExecutor._members'),('script_engine/compiler','_x1903')])
 
 profile('稳定','流程控制','等待画面稳定 等待变化 连续出现 目标消失 加载完成','在指定区域等待变化、稳定或目标状态。',
  '默认先变化后稳定。变化对比基线，稳定对比相邻有效帧。忽略区剔除，同帧不累计。仅稳定不保证目标存在。',
@@ -110,7 +104,7 @@ profile('返回','流程控制','返回工作流结果 结束调用 输出参数
 profile('进度','流程控制','记录任务进度 检查点 完成次数','记录已验证的业务进度和恢复检查点。',
  '仅在本次运行中有效。可要求最近确认的场景。确认失败时走未验证，不改变计数。','返回值映射可按 progress 字段读取当前计数。',
  '请接到任务完成信号之后，防止无效操作重复计数。',dict(key='完成次数'),dict(key='完成次数',operation='increment',amount=1,checkpoint_id='下一步'),
- dict(key='完成次数',operation='increment',amount=0),'增量必须为正。',[('script_engine/contracts','progress_options'),('script_engine/call_state','advance')])
+ dict(key='完成次数',operation='increment',amount=0),'增量必须为正。',[('script_engine/contracts','progress_options'),('script_engine/call_state','Group.advance')])
 
 
 def annotate(t,fields,probe):

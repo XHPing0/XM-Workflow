@@ -35,8 +35,8 @@
     "XM源码/mainapp/ui.py:615",
     "XM源码/mainapp/script_engine/models.py:86",
     "XM源码/mainapp/script_engine/executors/default.py:137",
-    "XM源码/mainapp/script_engine/time_parameters.py:132",
-    "XM源码/mainapp/script_engine/time_parameters.py:215"
+    "XM源码/mainapp/script_engine/time_parameters.py:128",
+    "XM源码/mainapp/script_engine/time_parameters.py:221"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",

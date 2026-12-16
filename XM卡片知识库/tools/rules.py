@@ -1,43 +1,38 @@
-"""从 XM 2.0.0 源码快照提取跨卡片规则，结合当前编辑器扩展写入 rules/。
+"""从 XM 当前源码和编辑器扩展提取跨卡片规则，写入 rules/。
 
 在知识库目录执行 py -3.11 -B tools/rules.py。只解析文本和 Python 语法树，
-不导入 XM，不启动工作流。源码变动后须重新核对人工解释及其行号。
+不导入 XM，不启动工作流。源码变动后须复核人工解释，定位器重新计算行号。
 """
 from __future__ import annotations
 
 import ast
 import json
-from functools import cache
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
-SNAPSHOT = ".xm_analysis/decoded/mainapp/"
-ENGINE = SNAPSHOT + "script_engine/"
-UI = SNAPSHOT + "ui.py"
-MODEL = "XM源码/mainapp/script_engine/models.py"
+sys.path.insert(0, str(ROOT / "tools"))
+try:
+    from extract import globals_index, ref, source_lines, tree
+finally:
+    sys.path.pop(0)
+
+APP = "XM源码/mainapp/"
+ENGINE = APP + "script_engine/"
+UI = APP + "ui.py"
+MODEL = ENGINE + "models.py"
 COMPILER = ENGINE + "compiler.py"
 SESSION = ENGINE + "session.py"
 EXECUTOR = ENGINE + "executors/default.py"
 SERVICES = ENGINE + "services/"
 RECOGNITION = SERVICES + "recognition.py"
 INPUT = SERVICES + "input_actions.py"
-PANEL = SNAPSHOT + "zujian/"
-ALT = "XM源码/mainapp/"
+PANEL = APP + "zujian/"
 EXT = "XM工作流编辑器/启动器/"
 TIME = EXT + "time_parameters.py"
 NUMBER = EXT + "number_parameters.py"
 CLIP = EXT + "workflow_clipboard.py"
-
-
-@cache
-def source(path):
-    return (PROJECT / path).read_text(encoding="utf-8-sig")
-
-
-@cache
-def tree(path):
-    return ast.parse(source(path), filename=path)
 
 
 def assignment(module, name):
@@ -55,11 +50,7 @@ def assignment(module, name):
 
 
 def refs(*groups):
-    def number(path, anchor):
-        if isinstance(anchor, int):
-            return anchor
-        return next(i for i, line in enumerate(source_lines(path), 1) if line.strip().startswith(anchor))
-    return [f"{path}:{number(path,n)}" for path, *lines in groups for n in lines]
+    return [ref(PROJECT / path, anchor) for path, *anchors in groups for anchor in anchors]
 
 
 def section(title, *items):
@@ -72,13 +63,7 @@ def document(title, summary, sources, sections, *, status="仅源码确认", **d
 
 
 def ports():
-    import sys
-    sys.path.insert(0, str(ROOT / "tools"))
-    try:
-        from extract import globals_index
-        ui, engine, _, _ = globals_index()
-    finally:
-        sys.path.pop(0)
+    ui, engine, _, _ = globals_index()
     for specs in (ui, engine):
         for spec in specs.values():
             spec.pop("source", None)
@@ -86,7 +71,7 @@ def ports():
         raise ValueError("卡片清单已改变，请复核端口表和容器规则")
     # 当前扩展会同时更新两个注册表。要求两份赋值都在，再覆盖原始声明。
     for token in ["inputs=('入口', '参数')", "ui.NODE_SPECS['延迟'].inputs = ['入口', '参数']"]:
-        if token not in source(TIME):
+        if not any(token in line for line in source_lines(PROJECT / TIME)):
             raise ValueError("延迟端口扩展已变化，请复核")
     ui["延迟"]["inputs"] = engine["延迟"]["inputs"] = ["入口", "参数"]
     if ui != engine:
@@ -100,9 +85,13 @@ def ports():
     return document(
         "端口名称与双端声明",
         "流程、条件与数据端口。生成连线前检查画布与引擎的共同声明，再按成员和设置展开端口。",
-        refs((UI, 591, 3022, 6023, 9736), (MODEL, "class NodeType:", "_x4860:", "class PortKind:", "def strip_member_prefix(", "def resolve_node_ports("),
-             (MODEL, "(NodeType.CHANGE,", "(NodeType.STABILITY,"), (TIME, "models.NODE_SPECS['延迟']", "ui.NODE_SPECS['延迟']"),
-             (EXT + "test_time_parameters.py", 78), (EXECUTOR, 157), (COMPILER, 669)),
+        refs((UI, "NODE_SPECS", "NodeItem.build_ports", "GraphScene._can_connect_ports",
+              "ComponentLibraryWidget.__init__:self.display_to_spec ="),
+             (MODEL, "NodeType", "_x4860", "PortKind", "strip_member_prefix", "resolve_node_ports",
+              "_x4860:(NodeType.CHANGE,", "_x4860:(NodeType.STABILITY,"),
+             (TIME, "install_engine:models.NODE_SPECS['延迟']", "install_editor:ui.NODE_SPECS['延迟']"),
+             (EXT + "test_time_parameters.py", "runtime_checks:assert ui.NODE_SPECS['延迟'].inputs"),
+             (EXECUTOR, "DefaultNodeExecutor._output_packet"), (COMPILER, "compile_workflow:if tgt_port not in")),
         [
             section("按方向选择端口",
                     "启停从「启动」发出流程信号。普通步骤由「入口」接收，动作完成后由「出口」继续。",
@@ -176,14 +165,8 @@ FIXES = {
 
 def diagnostics():
     result = {}
-    import sys
-    sys.path.insert(0, str(ROOT / "tools"))
-    try:
-        from extract import tree as current_tree
-    finally:
-        sys.path.pop(0)
-    for path in (ALT+"script_engine/compiler.py", TIME):
-        for node in sorted((n for n in ast.walk(current_tree(PROJECT/path)) if isinstance(n, ast.Call)),
+    for path in (COMPILER, TIME):
+        for node in sorted((n for n in ast.walk(tree(PROJECT/path)) if isinstance(n, ast.Call)),
                            key=lambda n: n.lineno):
             if not (isinstance(node.func, ast.Name) and node.func.id == "make_issue"
                     or isinstance(node.func, ast.Attribute) and node.func.attr == "make_issue"):
@@ -207,8 +190,15 @@ def connections():
     return document(
         "连接约束和编译诊断",
         f"流程、参数、条件各自连线。收录编译器和延迟扩展声明的 {counts['error']} 种错误、{counts['warning']} 种警告及修复建议。",
-        refs((UI, 6023, 8174), (MODEL, "class PortKind:", "def resolve_node_ports("), (COMPILER, 85, 109, 595, 623, 667, 728, 823, 1095),
-             (ALT + "script_engine/compiler.py", 520), (TIME, "issues.append(models.make_issue('invalid_delay_mode'"), (CLIP, 209, 222), (SESSION, 653)),
+        refs((UI, "GraphScene._can_connect_ports", "GraphScene.deserialize:def pick("),
+             (MODEL, "PortKind", "resolve_node_ports"),
+             (COMPILER, "_x090d", "_x1d2e", "compile_workflow:if len(start_ids) == 0",
+              "compile_workflow:if signature in seen_edge_signatures", "compile_workflow:if src_port not in",
+              "compile_workflow:inc = data_in_map.get", "compile_workflow:outgoing_start =",
+              "compile_workflow:error_issues =", "_xf2c8:data_in_ports ="),
+             (TIME, "install_engine.compile_params:issues.append(models.make_issue('invalid_delay_mode'"),
+             (CLIP, "install_editor.paste:for node in created", "install_editor.paste:raise ValueError('无效端点')"),
+             (SESSION, "ScriptSession._run_activation:self_loop_key =")),
         [
             section("连接顺序",
                     "完整工作流恰有一个启停，启动至少接一个入口。复制的局部卡片可以不含启停，需放入完整画布后再检查。",
@@ -231,12 +221,21 @@ def parameters():
     return document(
         "参数的生产、转换和消费",
         "参数线按需传递一个数据包。连接同名端口后仍要确认包内字段、数量、来源和坐标空间都符合下游要求。",
-        refs((MODEL, "def resolve_node_ports("), (COMPILER, 507, 728, 748, 1003, 1164, 1219),
-             (SESSION, 39, 818, 851), (EXECUTOR, 138, 220, 382),
-             (ENGINE + "values.py", 155, 280), (ENGINE + "parameters.py", 103, 115, 136, 189),
-             (RECOGNITION, 1109, 1468, 1511, 1586, 1613), (INPUT, 485, 832),
-             (SERVICES + "base.py", 414), (NUMBER, 10, 29, 67, 105), (TIME, 15, 46, "def execute_time_delay(", "def validate(params)", "def compile_params("),
-             (EXT + "test_time_parameters.py", 136), (EXT + "test_editor_extensions.py", 457)),
+        refs((MODEL, "resolve_node_ports"),
+             (COMPILER, "_xf2c8:data_in_ports =", "compile_workflow:inc = data_in_map.get",
+              "compile_workflow:member_param_checks:", "compile_workflow:data_node_ids =", "_x4a2b", "_x995e"),
+             (SESSION, "_xc4e3", "ScriptSession._resolve_input", "ScriptSession._resolve_input:packet = context.get_packet"),
+             (EXECUTOR, "DefaultNodeExecutor._recognize", "DefaultNodeExecutor._action",
+              "DefaultNodeExecutor._sequence:if param_port in"),
+             (ENGINE + "values.py", "ParameterPacket", "is_negative_parameter_source"),
+             (ENGINE + "parameters.py", "_x166d", "validate_relay_params", "apply_relay", "RuntimeContext"),
+             (RECOGNITION, "RecognitionService._recognize_image:data_transfer =", "RecognitionService._recognize_image:if transfer_result_rect",
+              "RecognitionService._recognize_ocr:use_param =", "RecognitionService._recognize_ocr:if transfer_range:",
+              "RecognitionService._recognize_ocr:details['matched_result_center'] ="),
+             (INPUT, "InputActionService._run_keyboard:if key_type ==", "InputActionService._run_mouse:if not is_pan_mode and input_packet"),
+             (SERVICES + "base.py", "unique_point_from_packet"), (NUMBER, "PROCESSES", "parse_formula", "apply_numeric", "install_engine.validate"),
+             (TIME, "RULES", "parse_time_text", "execute_time_delay", "install_engine.validate", "install_engine.compile_params"),
+             (EXT + "test_time_parameters.py", "runtime_checks.snapshot"), (EXT + "test_editor_extensions.py", "debug_checks:chain_specs =")),
         [
             section("接线与取值",
                     "发起动作需要控制路径。图片和 OCR 设置「参数传出」并选择字段，方向侦测直接勾选「输出中心坐标」。中转只接参数线，由消费者取值时触发。",
@@ -264,10 +263,10 @@ def parameters():
                 "传出识别范围": {"field": "recognition_rect", "type": "RectValue"},
                 "传出结果图片范围": {"field": "matched_image_rect", "type": "RectValue"},
                 "传出结果图片中心位置": {"field": "matched_image_center", "type": "PointValue"}}},
-        relay_processes=ast.literal_eval(assignment(tree(NUMBER), "PROCESSES")),
-        reshape_modes=ast.literal_eval(assignment(tree(ENGINE + "parameters.py"), "_x166d")),
-        time_rules=ast.literal_eval(assignment(tree(TIME), "RULES")),
-        delay_modes=ast.literal_eval(assignment(tree(TIME), "MODES")),
+        relay_processes=ast.literal_eval(assignment(tree(PROJECT / NUMBER), "PROCESSES")),
+        reshape_modes=ast.literal_eval(assignment(tree(PROJECT / ENGINE / "parameters.py"), "_x166d")),
+        time_rules=ast.literal_eval(assignment(tree(PROJECT / TIME), "RULES")),
+        delay_modes=ast.literal_eval(assignment(tree(PROJECT / TIME), "MODES")),
         example={"control": ["启停.启动 → OCR.入口", "OCR.正则 → 延迟.入口"],
                  "data": ["OCR.参数 → 中转.参数", "中转.参数 → 延迟.参数"],
                  "params": {"OCR": {"操作模式": "提取文字", "参数传出": True, "传输结果文本": True},
@@ -280,9 +279,17 @@ def conditions():
     return document(
         "识别分支与条件输入",
         "用正则和负则选择接下来的路径，用条件口决定是否执行已被流程触发的动作。同一条件口接多个来源时任一命中即通过。",
-        refs((MODEL, "_x4860:", "def resolve_node_ports("), (UI, 3831), (SESSION, 30, 439, 891, 915, 951, 972),
-             (EXECUTOR, 88, 138, 166, 320, 353, 373), (RECOGNITION, 1613),
-             (EXT + "test_editor_extensions.py", 480, 533), (EXT + "test_runtime_debug.py", 384)),
+        refs((MODEL, "_x4860", "resolve_node_ports"), (UI, "NodeItem._show_decision_controls"),
+             (SESSION, "_xd3c4", "ScriptSession._run_activation:if node.node_type in _xd3c4",
+              "ScriptSession._evaluate_one_condition", "ScriptSession._evaluate_conditions",
+              "ScriptSession._evaluate_conditions:pending.cancel()", "ScriptSession._evaluate_conditions:if errors:"),
+             (EXECUTOR, "DefaultNodeExecutor.evaluate_condition", "DefaultNodeExecutor._recognize",
+              "DefaultNodeExecutor._regex_click_if_enabled", "DefaultNodeExecutor._composite:result = group.step",
+              "DefaultNodeExecutor._sequence:passed, _packet = request.evaluate_condition_port(_",
+              "DefaultNodeExecutor._sequence:if condition_port in"),
+             (RECOGNITION, "RecognitionService._recognize_ocr:details['matched_result_center'] ="),
+             (EXT + "test_editor_extensions.py", "debug_checks:until(lambda: paused(gate, 2), '识别后停在动作前'", "debug_checks:session, services, gate = run([(1, 'OCR'"),
+             (EXT + "test_runtime_debug.py", "run_checks:condition = workflow")),
         [
             section("先确认想要的行为",
                     "需要成功和失败时分别走不同步骤，用识别卡的正则、负则输出接下游入口。无需创建名为「判断」的卡，旧界面的真、假控件已禁用。",
@@ -305,10 +312,20 @@ def loops():
     return document(
         "循环回边、次数与终止",
         "循环设置由有效的回边配置优先决定，缺失时读取循环头节点。时长以秒计，次数按回跳判断计数。",
-        refs((PANEL + "loop_settings_dialog.py", 47, 84, 152, 162, 214),
-             (UI, 6682, 6697, 6783), (COMPILER, 294, 779, 834, 876, 951),
-             (SESSION, 418, 473, 491, 542, 600, 653, 790, 1010, 1064, 1099, 1166),
-             (EXECUTOR, 364), (CLIP, 193), (EXT + "test_runtime_debug.py", 446)),
+        refs((PANEL + "loop_settings_dialog.py", "LOOP_MODES", "save_loop_settings",
+              "_x027c.__init__:self.spin_count.setRange", "_x027c.__init__:self.spin_duration.setRange", "_x027c.result"),
+             (UI, "GraphScene._loop_term_candidates:if tname not in", "GraphScene._loop_term_candidates:out.append((nid, label))",
+              "GraphScene._open_loop_settings"),
+             (COMPILER, "_xdbea", "compile_workflow:if ce.source_node != ce.target_node", "compile_workflow:control_cycles =",
+              "compile_workflow:loop_spec_map:", "compile_workflow:_term_source_types ="),
+             (SESSION, "ScriptSession._run_activation:spec = self.plan.loop_specs.get(via_loop)",
+              "ScriptSession._run_activation:self._reset_node_loop_state(", "ScriptSession._run_activation:if (not self_specs",
+              "ScriptSession._run_activation:body_union:", "ScriptSession._run_activation:force_key:",
+              "ScriptSession._run_activation:self_loop_key =", "ScriptSession._request:loop_deadline = _s + _val",
+              "ScriptSession._loop_continue", "ScriptSession._dispatch_loop_exits", "ScriptSession._ensure_term_watcher",
+              "ScriptSession._reset_node_loop_state"),
+             (EXECUTOR, "DefaultNodeExecutor._sequence:_deadline ="), (CLIP, "install_editor.paste:failed ="),
+             (EXT + "test_runtime_debug.py", "run_checks:loop = workflow")),
         [
             section("配置位置和回路",
                     "首次从入口进入，重试用出口、正则、负则、超时或采集失败回到循环输入。可以是自环，也可从下游返回上游。连到循环口但未形成回路会报错。",
@@ -335,14 +352,23 @@ def loops():
 
 
 def containers():
-    limit = ast.literal_eval(assignment(tree(EXECUTOR), "_MAX_COMPOSITE_MEMBERS"))
+    limit = ast.literal_eval(assignment(tree(PROJECT / EXECUTOR), "_MAX_COMPOSITE_MEMBERS"))
     return document(
         "组合、顺序与成员端口",
         "组合在同一轮识别，默认全部满足。顺序逐个执行动作。成员序号从 1 开始，传参和条件连线按序号展开。",
-        refs((UI, 1656, 3022, 5201, 6110, 8010, 10139, 10406), (MODEL, "NODE_SPECS:", "def strip_member_prefix(", "def resolve_node_ports("),
-             (COMPILER, 226, 408, 477, 748), (ALT + "script_engine/compiler.py", 408),
-             (EXECUTOR, 28, 235, 271, 320, 343, 396, 420),
-             (EXT + "test_editor_extensions.py", 561, 573), (EXT + "test_time_parameters.py", 136, 230)),
+        refs((UI, "MemberRowItem.contextMenuEvent:settings[idx0], settings[j] =", "NodeItem.build_ports",
+              "GraphScene.paste_card_clipboard:ids = list(p.get", "GraphScene.merge_recognition_nodes:member_ids =",
+              "GraphScene.serialize:rows = list(getattr(node,", "CompositeNodeSettingsDialog._allowed_members",
+              "CompositeNodeSettingsDialog._on_move:self._settings[idx],"),
+             (MODEL, "NODE_SPECS", "strip_member_prefix", "resolve_node_ports"),
+             (COMPILER, "_x8319", "_x14d8", "_xf2c8:validate(params, len(cleaned_members))",
+              "compile_workflow:member_param_checks:", "_x1903"),
+             (EXECUTOR, "_x645a", "_MAX_COMPOSITE_MEMBERS", "DefaultNodeExecutor._composite",
+              "DefaultNodeExecutor._composite.evaluate", "DefaultNodeExecutor._composite:result = group.step",
+              "DefaultNodeExecutor._sequence", "DefaultNodeExecutor._sequence:member = NodePlan(", "DefaultNodeExecutor._members"),
+             (ENGINE + "combination.py", "validate", "Combination.step"),
+             (EXT + "test_editor_extensions.py", "debug_checks:for kind, params in [('顺序'", "debug_checks:composite_specs ="),
+             (EXT + "test_time_parameters.py", "runtime_checks.snapshot", "runtime_checks:assert compiler.compile_workflow(json.loads(encoded)")),
         [
             section("成员身份",
                     f"成员和成员设置是等长数组，每个成员设置都是对象。编译器要求至少 1 项，执行器最多支持 {limit} 项。录制与容器自身均不在可用成员表。",
@@ -374,15 +400,27 @@ def resources():
     return document(
         "坐标、窗口与本地资源",
         "先确定屏幕或客户区坐标、制作和运行环境，再核对模板、模型、录制与寻路文件。图能编译不能保证这些资源可用。",
-        refs((ENGINE + "values.py", 21, 44, 67), (SERVICES + "capture.py", 226),
-             (SERVICES + "base.py", 40, 159), (PANEL + "window_target_store.py", 34, 305),
-             (PANEL + "window_target_selector.py", 301), (PANEL + "window_binding.py", 577),
-             (PANEL + "run_prechecks.py", 120, 218), (RECOGNITION, 223, 1217, 1438, 1517, 1559, 1586),
-             (INPUT, 832, 856), (ENGINE + "coord_scale.py", 84, 103, 114),
-             (".xm_analysis/decoded/player/player_main.py", 2137, 2198),
-             (UI, 5270, 5286, 6512, 11422, 12410, 16381), (PANEL + "image_recognition.py", 99, 113),
-             (PANEL + "yolo_dataset.py", 1022), (SERVICES + "recording.py", 48, 176, 193),
-             (SERVICES + "pathfinding.py", 34, 39, 76, 194), (CLIP, 78, 106)),
+        refs((ENGINE + "values.py", "CoordinateSpace", "PointValue", "RectValue"), (SERVICES + "capture.py", "parse_text_rect"),
+             (SERVICES + "base.py", "ensure_bound_window", "RuntimeEnvironment.with_target_window"),
+             (PANEL + "window_target_store.py", "PARAM_ENABLED", "card_target_window"),
+             (PANEL + "window_target_selector.py", "WindowTargetSelector.save_to_params"),
+             (PANEL + "window_binding.py", "resolve_bound_hwnd"),
+             (PANEL + "run_prechecks.py", "collect_window_problems", "collect_all_problems"),
+             (RECOGNITION, "_yolo_match_region", "RecognitionService._recognize_image:if engine !=",
+              "RecognitionService._recognize_image:workspace_screen_rect = RectValue(",
+              "RecognitionService._recognize_ocr:rects = input_packet.rects()", "RecognitionService._recognize_ocr:screen_rect = to_rect(int(cx)",
+              "RecognitionService._recognize_ocr:if transfer_range:"),
+             (INPUT, "InputActionService._run_mouse:if not is_pan_mode and input_packet",
+              "InputActionService._run_mouse:point = PointValue(ws_space, x, y)"),
+             (ENGINE + "coord_scale.py", "clear", "scale_point", "scale_rect"),
+             ("XM源码/player/player_main.py", "PlayerWindow._env_mismatch_text", "PlayerWindow._apply_resolution_policy"),
+             (UI, "GraphScene._copy_card_local_files", "GraphScene._copy_image_card_files", "GraphScene.add_node:from mainapp.zujian.image_recognition",
+              "MainWindow.__init__:coord_scale.clear()", "MainWindow._ensure_script_folder", "MainWindow.on_open"),
+             (PANEL + "image_recognition.py", "card_image_base_dir", "card_folder_name"),
+             (PANEL + "yolo_dataset.py", "resolve_model_reference"),
+             (SERVICES + "recording.py", "RecordingService.play_recording", "_xefa7", "_resolve_jslz_path"),
+             (SERVICES + "pathfinding.py", "PARAM_ROUTE", "ROUTE_EXT", "_capture_geometry", "run_pathfinding_recording"),
+             (CLIP, "_relocate", "paste_workflow:for filename in payload['files']")),
         [
             section("坐标与分辨率",
                     "画布 x、y 只定位卡片。真实识别范围按左上角 x,y,宽,高填写，宽高必须为正。鼠标移动坐标按 x,y 填写。",
@@ -416,15 +454,22 @@ def workflow_format():
     return document(
         "工作流图、卡片剪贴板和整工作流复制",
         "完整图的连线引用节点 id，卡片剪贴板的连线引用从 0 开始的数组下标，整工作流剪贴板还携带源目录和文件清单。",
-        refs((ALT+"script_engine/capture_profile.py","def normalize(","def resolve("),
-             (ALT+"xm_control/fusion_vision_fields.py","def window_fields("),
-             (UI, 5055, 5165, 5207, 5755, 7998, 8117, 8152, 8166, 8330, 8369, 12029),
-             (ALT + "ui.py", "def serialize(self, workflow_name", "def deserialize(self, data"), (SNAPSHOT + "group_frame.py", 1666),
-             (COMPILER, 38, 85, 520), (CLIP, 8, 20, 46, 78, 95, 148, 166, 193, 209, 222),
-             (EXT + "test_workflow_clipboard.py", 100, 132, 146, 160),
-             (ALT + "xm_control/run_overview.py", "class RunIndex", "def read(self, controls"),
-             (ALT + "xm_control/center.py", "class RunCenter", "def focus_node(self)"),
-             ("xm_mcp/watchdog_tools.py", "def xm_run_overview(")),
+        refs((ENGINE + "capture_profile.py", "normalize", "resolve"),
+             (APP + "xm_control/fusion_vision_fields.py", "window_fields"),
+             (UI, "GraphScene.build_card_clipboard", "GraphScene.paste_card_clipboard",
+              "GraphScene.paste_card_clipboard:ids = list(p.get", "GraphScene.generate_card_id",
+              "GraphScene.serialize", "GraphScene.deserialize", "GraphScene.deserialize:saved_id =",
+              "GraphScene.deserialize:for e in data.get", "copy_nodes_to_clipboard", "paste_cards_from_clipboard",
+              "MainWindow.encode_workflow"), (APP + "group_frame.py", "GroupFrameItem.serialize"),
+             (COMPILER, "_xdea7", "_x090d", "compile_workflow"),
+             (CLIP, "WORKFLOW_MIME", "_workflow_payload", "copy_workflow", "_relocate", "paste_workflow",
+              "install_editor:original_paste =", "install_editor.build:return json.dumps", "install_editor.paste:failed =",
+              "install_editor.paste:for node in created", "install_editor.paste:raise ValueError('无效端点')"),
+             (EXT + "test_workflow_clipboard.py", "checks:recording = source /", "checks:existing = target.add_node(",
+              "checks:partial = json.loads", "checks:term_data = json.loads"),
+             (APP + "xm_control/run_overview.py", "RunIndex", "RunIndex.read"),
+             (APP + "xm_control/center.py", "RunCenter", "RunCenter.focus_node"),
+             ("xm_mcp/watchdog_tools.py", "xm_run_overview")),
         [
             section("完整工作流图",
                     "nodes 记录卡片类型、参数和绝对画布坐标。edges 使用 from 和 to 两个端点，各含 node 和 port。边的 params 可保存循环设置。",
@@ -495,15 +540,10 @@ def build():
     for doc in docs.values():
         for ref in doc["sources"]:
             path, number = ref.rsplit(":", 1)
-            lines = source_lines(path)
+            lines = source_lines(PROJECT / path)
             if not 1 <= int(number) <= len(lines) or not lines[int(number) - 1].strip():
                 raise ValueError(f"来源位置失效 {ref}")
     return docs
-
-
-@cache
-def source_lines(path):
-    return source(path).splitlines()
 
 
 def main():

@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget, QStyledItemDelegate, QFileDialog
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 from .fusion_kit import (Segments, Table, label_icon, ACCENT, INK, MUTED, font, icon, guarded)
 from .fusion_session import SessionBoard
 from .fusion_diagram import node_title, CARD_ICONS

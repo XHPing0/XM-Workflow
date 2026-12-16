@@ -26,8 +26,7 @@ __pycache__/
 /dist/
 /yolo/
 /.xm-mcp-venv/
-/.xm_analysis/*
-!/.xm_analysis/decoded/
+/.xm_analysis/
 网络诊断日志.txt
 *启动日志.txt
 

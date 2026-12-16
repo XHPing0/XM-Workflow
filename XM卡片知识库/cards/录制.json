@@ -36,9 +36,9 @@
   "sources": [
     "XM源码/mainapp/ui.py:621",
     "XM源码/mainapp/script_engine/models.py:92",
-    "XM源码/mainapp/script_engine/services/recording.py:175",
-    "XM源码/mainapp/script_engine/services/pathfinding.py:31",
-    "XM源码/mainapp/zujian/pathfinding_recording.py:1439"
+    "XM源码/mainapp/script_engine/services/recording.py:193",
+    "XM源码/mainapp/script_engine/services/pathfinding.py:180",
+    "XM源码/mainapp/zujian/pathfinding_recording.py:1419"
   ],
   "status": "已验证",
   "verificationScope": "界面端口、默认写回、报告中列出的模式和正例图编译。字段和模式单独标记，未实测外部动作。",
@@ -191,8 +191,8 @@
         "save": [
           "XM源码/mainapp/zujian/script_recording.py:4515",
           "XM源码/mainapp/zujian/script_recording.py:3779",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1440",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:4494"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1427",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:4445"
         ],
         "uiRead": [
           {
@@ -219,7 +219,7 @@
         "save": [
           "XM源码/mainapp/zujian/script_recording.py:3784",
           "XM源码/mainapp/zujian/script_recording.py:4518",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:2031"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:2012"
         ],
         "engineRead": [
           {
@@ -251,8 +251,8 @@
           }
         ],
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1439",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:4493"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1426",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:4444"
         ]
       },
       "enum": [
@@ -267,11 +267,11 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1023",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1705",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:2063",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:3948",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:3953"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1013",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1689",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:2044",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:3917",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:3922"
         ]
       },
       "when": "录制类型=3D寻路录制",
@@ -2246,7 +2246,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1443"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1430"
         ]
       },
       "when": "录制类型=3D寻路录制",
@@ -2258,9 +2258,9 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1449",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:3802",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:3781"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1436",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:3771",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:3750"
         ]
       },
       "when": "录制类型=3D寻路录制",
@@ -2313,7 +2313,7 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:2057"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:2038"
         ]
       },
       "when": "录制类型=3D寻路录制",
@@ -2352,8 +2352,8 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:2112",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1453"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:2093",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1440"
         ]
       },
       "when": "录制类型=3D寻路录制",
@@ -2365,7 +2365,7 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:2259"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:2240"
         ]
       },
       "when": "录制类型=3D寻路录制"
@@ -2376,8 +2376,8 @@
       "type": "string",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:4495",
-          "XM源码/mainapp/zujian/pathfinding_recording.py:3412"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:4446",
+          "XM源码/mainapp/zujian/pathfinding_recording.py:3383"
         ]
       },
       "when": "录制类型=3D寻路录制",
@@ -2389,7 +2389,7 @@
       "type": "object",
       "evidence": {
         "save": [
-          "XM源码/mainapp/zujian/pathfinding_recording.py:1888"
+          "XM源码/mainapp/zujian/pathfinding_recording.py:1869"
         ]
       },
       "when": "录制类型=3D寻路录制",

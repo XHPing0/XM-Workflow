@@ -257,7 +257,7 @@ def _af_prune_missing_includes(args: List[str], roots: tuple,
     编译之前直接 FATAL: Error, failed to locate module 'mainapp.zujian.xxx' 整段
     中止 —— 用户端只看到"构建失败", 完全无从下手 (2026-10 的 pf_icon_deform、
     pf_selfcheck 都是这一类)。这里在调用 Nuitka 之前按源码根校验一遍。
-    只判定 mainapp./player./diaoyong. 这些"源码树里的模块": rapidocr / onnxruntime
+    只判定 mainapp./player. 这些"源码树里的模块": rapidocr / onnxruntime
     这类第三方条目不在源码树里, 不能按文件存在性判断。
     """
     kept: List[str] = []
@@ -265,7 +265,7 @@ def _af_prune_missing_includes(args: List[str], roots: tuple,
         m = _afinc_re.fullmatch(str(item or ""))
         if m:
             mod = str(m.group(1))
-            if mod.split(".")[0] in ("mainapp", "player", "diaoyong"):
+            if mod.split(".")[0] in ("mainapp", "player"):
                 parts = mod.split(".")
                 found = False
                 for root in roots or ():

@@ -52,7 +52,7 @@ def main():
 
     app = QApplication([sys.argv[0]])
     app.setApplicationName(PRODUCT)
-    from diaoyong.server_config import APP_VERSION
+    from mainapp.version import APP_VERSION
     app.setApplicationVersion(APP_VERSION)
     app.setWindowIcon(QIcon(str(HOME / "icons/软件图标.ico")))
     if not CHECK:
@@ -88,7 +88,7 @@ def main():
             app.sendPostedEvents(self, QEvent.DeferredDelete)
             app._af_main_window = None
 
-        # The standalone editor does not need the account announcement dialog.
+        # Self-test and normal startup have separate driver refresh schedules.
         def showEvent(self, event):
             QMainWindow.showEvent(self, event)
             if not CHECK and not hasattr(self, "_driver_indicator_timer"):

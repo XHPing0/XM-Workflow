@@ -11261,14 +11261,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         app = QApplication.instance()
         ver = app.applicationVersion() if app else ""
-        # "预览版" 字样由 diaoyong/server_config.py 的「标题后缀」控制:
-        # 预览版 = "_预览版", 正式版 = ""。
-        try:
-            from diaoyong import server_config as _cfg
-            _title_suffix = str(getattr(_cfg, "标题后缀", "") or "")
-        except Exception:
-            _title_suffix = ""
-        self.setWindowTitle(L(_afd('RLriDnE=')) + (f" v{ver}" if ver else "") + _title_suffix)
+        self.setWindowTitle(L(_afd('RLriDnE=')) + (f" v{ver}" if ver else ""))
         self.resize(1600, 900)
         self.scene = GraphScene()
         self.scene._dirty_callback = self._mark_dirty
@@ -15094,19 +15087,6 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
-
-
-
-
-        try:
-            if not getattr(self, _afd('b7vjDXAlk+YpcY3BeZ5P7A=='), False):
-                self._huodong_checked = True
-                from diaoyong.huodong import check_huodong
-                check_huodong(self)
-        except Exception:
-            pass
-
-
 
         try:
             QTimer.singleShot(50, self._refresh_driver_status_indicator)

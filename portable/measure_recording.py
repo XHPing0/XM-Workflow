@@ -21,7 +21,7 @@ from mainapp.xm_control.history import Library, options
 from mainapp.xm_control.probe import Probe
 from mainapp.xm_control.frames import Frame
 from mainapp.script_engine.events import EngineEvent
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 
 
 def main(args, path):

@@ -60,15 +60,6 @@ class OfflineStart(QObject):
     @Slot()
     def start(self):
         try:
-            import diaoyong.huodong
-            from diaoyong.auth_client import AuthClient
-
-            def account_connection_disabled(self):
-                raise RuntimeError("便携版不连接账号服务器")
-
-            AuthClient._ensure_connected = account_connection_disabled
-            diaoyong.huodong.check_huodong = lambda parent=None: None
-
             app = QApplication.instance()
             # Keep the original startup dialog's nested event loop alive, without modality.
             for window in app.topLevelWidgets():
@@ -99,19 +90,9 @@ class OfflineStart(QObject):
 
             from mainapp.zujian import lang_table
             configure_product(app, Path(sys.executable).resolve().parent / "icons" / "软件图标.ico", lang_table)
-            from diaoyong import server_config
-            server_config.软件版本号 = server_config.APP_VERSION = VERSION
-            server_config.标题后缀 = ""
-            if isinstance(getattr(server_config, "版本", None), dict):
-                server_config.版本["version"] = VERSION
-                if hasattr(server_config, "版本号转数值"):
-                    server_config.版本["version_code"] = server_config.版本号转数值(VERSION)
             from mainapp.ui import MainWindow
-            from mainapp.zujian import point_consume
             from mainapp.worker.shibiecesi.driver_init import initialize_all_drivers
 
-            point_consume.consume = lambda parent, key, action_text="": (True, {})
-            point_consume.show_result = lambda parent, key, data, ok=True: None
 
             capture_path = Path(sys.executable).resolve().parent / "启动器" / "hotkey_capture.py"
             capture_spec = importlib.util.spec_from_file_location("af_hotkey_capture", capture_path)

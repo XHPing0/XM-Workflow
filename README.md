@@ -1,13 +1,13 @@
-# XM 工作流编辑器 v3.3.2
+# XM 工作流编辑器 v3.3.3
 
-**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.2/XM-Workflow-v3.3.2.zip)** · [编辑器发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.3.2) · [SHA-256 校验值](SHA256SUMS.txt) · [MCP v3.3.2](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.2/XM-Workflow-MCP-v3.3.2.zip)
-**本版变化**　[输入保护、识别异常与运行诊断](docs/releases/v3.3.2.md)
+**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.3/XM-Workflow-v3.3.3.zip)** · [编辑器发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.3.3) · [SHA-256 校验值](SHA256SUMS.txt) · [MCP v3.3.3](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.3/XM-Workflow-MCP-v3.3.3.zip)
+**本版变化**　[本地运行与卡片知识库迁移](docs/releases/v3.3.3.md)
 
 **方形卡片与端口**　拖动空白处平移画布，单击卡片在右侧编辑属性。组合、顺序和多场景卡片可展开端口或分支，按成员名称查找并连线。收起后保留连线和原有布局。[查看连线操作](使用说明.md#在画布上选择和连线)
 
 **视觉工作台**　在同一张原图上框选、截取模板、取色和测试图片、OCR 或颜色识别。方向键可逐像素调整。图片卡可选“原图精确匹配”，历史录制可选“无损 PNG”。[绑定窗口和框选范围](使用说明.md#让识别只看框选区域) · [大图快捷键](使用说明.md#大图快捷键)
 
-**MCP v3.3.2**　保留 62 个工具，支持从同一帧查看局部、核对录制画质和查询视觉工作台状态。AI 把条件、循环、参数和动作留在画布。发现值得加入 XM 的原生能力时，会先说明替代方案和局限，再询问你是否加入。[白盒规则和程序启动检查](xm_mcp/README.md#白盒编排与功能确认)
+**MCP v3.3.3**　保留 62 个工具，支持从同一帧查看局部、核对录制画质和查询视觉工作台状态。AI 把条件、循环、参数和动作留在画布。发现值得加入 XM 的原生能力时，会先说明替代方案和局限，再询问你是否加入。[白盒规则和程序启动检查](xm_mcp/README.md#白盒编排与功能确认)
 
 **运行中心**　顶栏选择会话，左侧切换运行概览、实时调试、性能分析、异常记录、历史回放等页面。按 `Ctrl+B` 收起或展开导航。拖动时间轴只改变查看位置。暂停或停止任务请使用顶栏按钮。
 
@@ -19,7 +19,7 @@
 
 首次打开时可新建工作流，或从左侧“工作流”进入自己的库。画面录制默认关闭。[查看运行中心](docs/images/fusion-run.png) · [查看工具箱](使用说明.md#工具与权限)
 
-请同时更新便携版和 MCP。在 Git 源码目录运行 `git pull --ff-only` 和 `py -3.11 .\install_mcp.py`，然后新开对话。也可解压 [MCP 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.2/XM-Workflow-MCP-v3.3.2.zip) 并运行安装脚本。个人工作流不会自动改写。
+请同时更新便携版和 MCP。在 Git 源码目录运行 `git pull --ff-only` 和 `py -3.11 .\install_mcp.py`，然后新开对话。也可解压 [MCP 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.3/XM-Workflow-MCP-v3.3.3.zip) 并运行安装脚本。个人工作流不会自动改写。
 
 编辑器支持[选择目录直接安装 YOLO 训练套件](#安装-yolo-训练套件)。优先从 GitHub 下载，失败时自动切换至 Gitee。只需要这项训练功能的 v2.3.0 用户可单独更新编辑器。
 
@@ -32,7 +32,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 
 > [!IMPORTANT]
 > **便携 ZIP 只包含编辑器。** 想用 AI 管理工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
 
-**自己安装**　已有 MCP v3.3.2 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+**自己安装**　已有 MCP v3.3.3 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
 
 ```powershell
 gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
@@ -48,7 +48,7 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 ## 启动编辑器
 
-1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v3.3.2.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.2/XM-Workflow-v3.3.2.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
+1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v3.3.3.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.3/XM-Workflow-v3.3.3.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
 2. 在 Windows 10 或 11 64 位系统上把 ZIP 完整解压到新的可写目录，保留 `runtime`。升级时先保存并退出旧窗口，避免把新旧运行库混在一起。
 3. 双击 `XM_Workflow\XM工作流编辑器.exe`。工作流列表沿用系统文档目录下的 `AF自动化工作流`，已有工作流无需迁移。
 

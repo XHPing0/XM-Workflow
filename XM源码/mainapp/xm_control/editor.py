@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import QMenu, QToolButton
 
 from mainapp.zujian import run_prechecks
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 from . import channel, documents
 from .canvas import Canvas
 from .stepping import StepGate

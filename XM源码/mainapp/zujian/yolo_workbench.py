@@ -435,10 +435,6 @@ class _xf85d(QWidget):
     def status_text(self) -> str:
         return ""
 
-
-
-
-
     def has_running_job(self) -> bool:
         
         return False
@@ -536,8 +532,6 @@ class PageCapture(_xf85d):
         row.addWidget(btn_clear)
         root.addLayout(row)
 
-
-
     def _pick_region(self):
         try:
             self._stop_pick_session()
@@ -578,8 +572,6 @@ class PageCapture(_xf85d):
     def _reset_region(self):
         self._region = None
         self.lbl_region.setText(L(_afd('+IAQ3HLj0geSisb2Sw==')) + _afd('u8w=') + L(_afd('+IAQ3HLj0geSisb2S9EHXNEt')))
-
-
 
     def _capture(self) -> bool:
         ds = self.wb.ds
@@ -668,8 +660,6 @@ class PageCapture(_xf85d):
         if self._burst_left <= 0:
             self._burst_timer.stop()
             self.btn_burst.setText(L(_afd('+IAQ3HLj0heCn9zt')))
-
-
 
     def _add_thumb(self, path: str, name: str):
         pm = _x309b(path, 96, 96)
@@ -808,8 +798,6 @@ class AnnotationEditorDialog(QDialog):
         self.canvas.boxesChanged.connect(self._on_boxes_changed)
         self._load()
 
-
-
     def _on_classes_edited(self, names: list):
         
         names = [str(n) for n in (names or [])]
@@ -880,8 +868,6 @@ class AnnotationEditorDialog(QDialog):
         self.panel.set_classes(classes, active=active)
         self.panel.set_class_colors(colors)
         self.canvas.set_active_class(max(0, active))
-
-
 
     def _load(self):
         self._loading = True
@@ -1194,7 +1180,6 @@ class _PageTrain(_xf85d):
         self.runner: Optional[yolo_kit.KitJob] = None
         self._finished = False
 
-        self._points_data: dict = {}
         self._bridge = _xa475()
         self._bridge.log.connect(self._on_log)
         self._bridge.event.connect(self._on_event)
@@ -1267,8 +1252,6 @@ class _PageTrain(_xf85d):
         rr.addStretch(1)
         rr.addWidget(self.btn_cancel)
         r.addLayout(rr)
-
-
 
     def _apply_progress_style(self):
         
@@ -1349,8 +1332,6 @@ class _PageTrain(_xf85d):
     def _copy_model_path(self):
         pass
 
-
-
     def _start(self):
         if self.runner is not None:
             return
@@ -1368,10 +1349,6 @@ class _PageTrain(_xf85d):
 
 
 
-        _pts_ok, _pts_data = self._consume_points()
-        if not _pts_ok:
-            return
-        self._points_data = dict(_pts_data or {})
 
         py = self.wb.kit_state.get(_afd('8ZU713z9'), "")
         self.runner = yolo_kit.KitJob(py)
@@ -1431,8 +1408,6 @@ class _PageTrain(_xf85d):
             self.lbl_stage.setText(L(_afd('+IAQ3HL97hCbssv2TOAG')))
         except Exception:
             pass
-
-
 
     def has_running_job(self) -> bool:
         return self.runner is not None
@@ -1541,26 +1516,7 @@ class _PageTrain(_xf85d):
                     self.logw.appendPlainText("")
                     self.logw.appendPlainText(err)
 
-        self._report_points(bool(res.get(_afd('7oc='))))
         self.wb.refresh_steps()
-
-
-
-    def _consume_points(self):
-        
-        return True, {}
-
-    def _report_points(self, ok: bool):
-        
-        data = dict(getattr(self, _afd('3pwg1n3n/iqTjNv4'), None) or {})
-        if not data:
-            return
-        self._points_data = {}
-        try:
-            from mainapp.zujian import point_consume as _pc
-            _pc.show_result(self, _pc.FEATURE_YOLO, data, ok=ok)
-        except Exception:
-            pass
 
     def _kit_need_msg(self) -> str:
         return L(_afd('+IAQz2fM4xCSifDyTPo='))
@@ -1582,8 +1538,6 @@ class _PageTrain(_xf85d):
 
     def _refresh_state(self):
         pass
-
-
 
     def _add_spin(self, label: str, lo: int, hi: int, val: int) -> QSpinBox:
         sp = QSpinBox()
@@ -1822,8 +1776,6 @@ class PageAutoAnnotate(_xf85d):
         self.lbl_count.setText(L(_afd('+IAQ3nLM6RqZiPD/SPo=')).format(done=done, total=total))
         self.btn_start.setEnabled(self._thread is None and self._runner is None)
         self.wb.refresh_steps()
-
-
 
     def has_running_job(self) -> bool:
         return self._runner is not None or self._thread is not None
@@ -2346,8 +2298,6 @@ class YoloWorkbenchDialog(QDialog):
         self._theme_dark = None
         self._apply_theme_now()
 
-
-
     def _reload_datasets(self, select: str = ""):
         self.cmb_ds.blockSignals(True)
         self.cmb_ds.clear()
@@ -2416,8 +2366,6 @@ class YoloWorkbenchDialog(QDialog):
         self.ds.delete_self()
         self._reload_datasets()
 
-
-
     def kit_path(self) -> str:
         return yolo_kit.load_kit_path()
 
@@ -2475,8 +2423,6 @@ class YoloWorkbenchDialog(QDialog):
         for p in self.pages:
             if isinstance(p, _PageTrain):
                 p.btn_start.setEnabled(bool(res.get(_afd('7oc='))))
-
-
 
     def refresh_all(self):
 
@@ -2559,11 +2505,6 @@ class YoloWorkbenchDialog(QDialog):
         if not self.pages[row].is_complete():
             return
         self.steps.setCurrentRow(row + 1)
-
-
-
-
-
 
     def _running_pages(self) -> list:
         out = []

@@ -133,7 +133,6 @@ class PackageExeDialog(QDialog):
         self._worker_kind = ""
         self._open_dir_path = ""
 
-        self._pack_points: dict = {}
         self._elapsed = QElapsedTimer()
         self._tick = QTimer(self)
         self._tick.setInterval(1000)
@@ -357,8 +356,6 @@ class PackageExeDialog(QDialog):
             self._env_checked_on_show = True
             QTimer.singleShot(300, self._check_env_async)
 
-
-
     def _init_values(self):
         names = []
         try:
@@ -418,8 +415,6 @@ class PackageExeDialog(QDialog):
             saved_env = ""
         self.edit_env_path.setText(saved_env)
 
-
-
     def _on_script_changed(self, name: str):
         stem = package_builder.sanitize_stem(name)
         self.edit_exe_name.setText(stem or _afd('s7503CA8VZM='))
@@ -430,8 +425,6 @@ class PackageExeDialog(QDialog):
         path = self.mw._workflow_file_path(name)
         with open(path, _afd('gJo=')) as fp:
             return MainWindow.decode_workflow(fp.read())
-
-
 
     def _on_multi_toggled(self, on: bool):
         if on:
@@ -485,8 +478,6 @@ class PackageExeDialog(QDialog):
             return []
         return [lw.item(i).text() for i in range(lw.count())
                 if lw.item(i).checkState() == Qt.Checked]
-
-
 
     def _env_path(self) -> str:
         try:
@@ -625,8 +616,6 @@ class PackageExeDialog(QDialog):
         if not ok:
             QMessageBox.warning(self, L(_afd('n4tA4CY8VQ==')), L(_afd('gpN40zs7Trj8s6mU')))
 
-
-
     def _deploy_kami(self):
         try:
             from mainapp.zujian import build_kit
@@ -642,24 +631,6 @@ class PackageExeDialog(QDialog):
         if d:
             self.edit_outdir.setText(d)
 
-    def _consume_pack_points(self):
-        
-
-
-
-
-
-
-
-
-
-
-
-
-        from mainapp.zujian import point_consume as _pc
-        ok, data = _pc.consume(self, _pc.FEATURE_PACK)
-        self._pack_points = dict(data or {}) if ok else {}
-        return ok
 
     def _start_build(self):
 
@@ -699,8 +670,6 @@ class PackageExeDialog(QDialog):
 
         self._save_env_path()
 
-        if not self._consume_pack_points():
-            return
 
         self._cancel_requested = False
         self._worker_kind = _afd('kI1O0zY=')
@@ -741,8 +710,6 @@ class PackageExeDialog(QDialog):
 
         self._thread = threading.Thread(target=_worker, daemon=True)
         self._thread.start()
-
-
 
     def _on_log(self, text: str):
 
@@ -810,20 +777,6 @@ class PackageExeDialog(QDialog):
             self.run_log.appendPlainText(err)
             self.btn_cancel_run.setText(L(_afd('kIxJ4DE5SpT/')))
             self._check_env_async()
-
-        self._report_pack_points(ok)
-
-    def _report_pack_points(self, ok: bool):
-        
-        data = dict(getattr(self, _afd('rYhG3DkKVYjzvLSL'), None) or {})
-        if not data:
-            return
-        self._pack_points = {}
-        try:
-            from mainapp.zujian import point_consume as _pc
-            _pc.show_result(self, _pc.FEATURE_PACK, data, ok=ok)
-        except Exception:
-            pass
 
     def _open_dir(self):
         if self._open_dir_path and os.path.isdir(self._open_dir_path):

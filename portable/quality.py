@@ -54,10 +54,9 @@ def verify_zip(path, version, source):
                     and "\\" not in name and ":" not in name and item.suffix.lower() not in
                     {".af", ".jslz", ".pfz", ".log", ".pyc", ".key", ".pem", ".env", ".xmr"},
                     f"非发布文件 {item}")
-            if not source or not (ROOT / ".xm_analysis/decoded").is_dir():
-                require(".xm_analysis" not in item.parts, name)
-            if not (SRC / "diaoyong").is_dir():
-                require("diaoyong" not in item.parts and item.name != "point_consume.py", name)
+            require(".xm_analysis" not in item.parts, name)
+            require("diaoyong" not in item.parts and item.name not in
+                    {"point_consume.py", "auth_client.py", "server_config.py"}, name)
         if source:
             for name in names:
                 if name.endswith("/"):
@@ -84,6 +83,9 @@ def verify_zip(path, version, source):
 def check():
     old = json.loads(BASE.read_text("utf8"))
     version = runpy.run_path(str(ROOT/"xm_mcp/toolset.py"))["VERSION"]
+    require(runpy.run_path(str(SRC/"mainapp/version.py"))["APP_VERSION"] == version, "本地版本不一致")
+    for retired in (ROOT/".xm_analysis"/"decoded", SRC/"diaoyong", SRC/"mainapp/zujian/point_consume.py"):
+        require(not retired.exists(), f"存在已退役的目录或模块 {retired.name}")
     require(re.fullmatch(r"\d+\.\d+\.\d+", version), "版本号格式错误")
     require(f'AssemblyInformationalVersion("{version}")' in (ROOT/"portable/Entry.cs").read_text("utf8"),
             "启动器版本与 MCP 不一致")

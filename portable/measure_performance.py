@@ -16,7 +16,7 @@ from mainapp.script_engine.events import EngineEvent
 from mainapp.xm_control.frames import Frame
 from mainapp.xm_control.performance import Performance, statistics
 from mainapp.xm_control.probe import Probe
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 
 
 def run(args):

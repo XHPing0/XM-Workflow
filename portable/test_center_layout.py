@@ -9,7 +9,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 from mainapp.script_engine import EngineEvent
 from mainapp.xm_control.center import RunCenter
 from mainapp.xm_control.performance import Performance

@@ -25,7 +25,7 @@ if TEST_SOURCE:
 
 from PySide6 import __version__ as qt_version
 from PySide6.QtGui import QImage,QColor
-from diaoyong.server_config import APP_VERSION
+from mainapp.version import APP_VERSION
 from mainapp.script_engine import DefaultNodeExecutor,ScriptSession,compile_workflow
 from mainapp.script_engine.framehub import Source
 from mainapp.script_engine.services import shared

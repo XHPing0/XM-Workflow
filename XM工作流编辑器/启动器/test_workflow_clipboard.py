@@ -55,9 +55,6 @@ def checks(directory):
         if isinstance(widget, QDialog):
             widget.setModal(False)
             widget.setWindowModality(Qt.NonModal)
-    import diaoyong.huodong
-    diaoyong.huodong.check_huodong = lambda parent=None: None
-    diaoyong.huodong._xeb4e = lambda *args: None
     from mainapp.zujian import app_settings
     from mainapp.script_engine.hotkeys import GlobalInputMonitor
     GlobalInputMonitor.start = lambda self: None
