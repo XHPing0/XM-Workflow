@@ -170,6 +170,8 @@ def check_exact(root):
 
 
 def live(app,root):
+    import ctypes
+    from ctypes import wintypes
     from mainapp.xm_control.fusion_capture import Source
     from mainapp.xm_control import targets
     from mainapp.zujian import window_binding as wb
@@ -184,11 +186,19 @@ def live(app,root):
             s.show()
             app.processEvents()
             hwnd=int(s.winId())
+            # A logical Qt width of 1707 at 150% becomes 2561 physical pixels.
+            # Size only our frameless test window in physical pixels, then check the
+            # actual client rect independently. Never resize the sample or capture.
+            no_move_zorder_activate=0x0002|0x0004|0x0010
+            if not ctypes.windll.user32.SetWindowPos(wintypes.HWND(hwnd),None,0,0,w,h,no_move_zorder_activate):
+                raise ctypes.WinError()
+            app.processEvents()
             item=dict(hwnd=hwnd,pid=os.getpid(),title=s.windowTitle(),class_name=wb._xcdde(hwnd),
                       process_path=sys.executable)
             details=targets._same_window(item)
             size=details["client_rect"][2:]
             assert size==[w,h],(size,s.devicePixelRatioF())
+            print("Physical client",size,"Qt scale",s.devicePixelRatioF(),"DPI",details["dpi"])
             src=Source(item,size,details["dpi"],"PrintWindow",(0,0,w,h))
             s.repaint()
             app.processEvents()

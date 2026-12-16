@@ -1,24 +1,24 @@
-# XM 工作流编辑器 v3.2.1
+# XM 工作流编辑器 v3.3.0
 
-**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.1/XM-Workflow-v3.2.1.zip)** · [编辑器发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.2.1) · [便携版 SHA-256](SHA256SUMS.txt) · [MCP v3.2.1](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.1/XM-Workflow-MCP-v3.2.1.zip)
+**[下载 Windows x64 便携版](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.0/XM-Workflow-v3.3.0.zip)** · [编辑器发布说明](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.3.0) · [SHA-256 校验值](SHA256SUMS.txt) · [MCP v3.3.0](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.0/XM-Workflow-MCP-v3.3.0.zip)
 
-**v3.2.1 修复连续拖放时卡片样式变化的问题。** 图片条件、启停、鼠标和返回卡片会按新版尺寸预留空间。旧工作流的坐标和连线保持不变。
+**方形卡片与端口**　拖动空白处平移画布，单击卡片在右侧编辑属性。组合、顺序和多场景卡片可展开端口或分支，按成员名称查找并连线。收起后保留连线和原有布局。[查看连线操作](使用说明.md#在画布上选择和连线)
 
-**MCP v3.2.1 默认白盒编排。** AI 把条件、循环、参数和动作留在画布。发现值得加入 XM 的原生能力时，先说明替代方案和局限，再询问你是否加入。新版本检查工作流中的程序启动项，包括顺序卡成员。[查看白盒规则和确认流程](xm_mcp/README.md#白盒编排与功能确认)
+**视觉工作台**　在同一张原图上框选、截取模板、取色和测试图片、OCR 或颜色识别。方向键可逐像素调整。图片卡可选“原图精确匹配”，历史录制可选“无损 PNG”。[绑定窗口和框选范围](使用说明.md#让识别只看框选区域) · [大图快捷键](使用说明.md#大图快捷键)
 
-**卡片属性与识别选区**　选中卡片，直接在右侧改参数。图片、OCR 和颜色卡可以在原位测试。用“工具箱 → 窗口绑定”框选区域，保存为工作流默认窗口，新识别卡就能沿用这块区域。[查看框选和测试步骤](使用说明.md#让识别只看框选区域)
+**MCP v3.3.0**　保留 62 个工具，支持从同一帧查看局部、核对录制画质和查询视觉工作台状态。AI 把条件、循环、参数和动作留在画布。发现值得加入 XM 的原生能力时，会先说明替代方案和局限，再询问你是否加入。[白盒规则和程序启动检查](xm_mcp/README.md#白盒编排与功能确认)
 
 **运行中心**　顶栏选择会话，左侧切换运行概览、实时调试、性能分析、异常记录、历史回放等页面。按 `Ctrl+B` 收起或展开导航。拖动时间轴只改变查看位置。暂停或停止任务请使用顶栏按钮。
 
-[新版入口与时间轴](使用说明.md) · [v3.2 验收](docs/v3.2-acceptance.md) · [MCP 查询示例](docs/mcp-v3.md) · [每日任务与异常定位](docs/monitoring.md) · [v3.0 验收](docs/v3-acceptance.md)
+[使用说明](使用说明.md) · [v3.3 验收](docs/v3.3-acceptance.md) · [MCP 查询示例](docs/mcp-v3.md) · [每日任务与异常定位](docs/monitoring.md)
 
-![XM 编排页中的图片条件、鼠标操作和分支](docs/images/fusion-editor.png)
+![方形卡片与右侧属性栏](docs/images/v3.3-editor.png)
 
-![运行中心中的画面、事件详情和时间轴](docs/images/fusion-run.png)
+![视觉工作台中的原图、选区和测试面板](docs/images/v3.3-visual.png)
 
-截图来自隔离测试工作流。首次打开时可新建工作流，或从左侧“工作流”进入自己的库。画面录制默认关闭。[查看工具箱](docs/images/fusion-tools.png)
+首次打开时可新建工作流，或从左侧“工作流”进入自己的库。画面录制默认关闭。[查看运行中心](docs/images/fusion-run.png) · [查看工具箱](使用说明.md#工具与权限)
 
-请同时更新便携版和 MCP。在 Git 源码目录运行 `git pull --ff-only` 和 `py -3.11 .\install_mcp.py`，然后新开对话。也可解压 [MCP 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.1/XM-Workflow-MCP-v3.2.1.zip) 并运行安装脚本。个人工作流不会自动改写。
+请同时更新便携版和 MCP。在 Git 源码目录运行 `git pull --ff-only` 和 `py -3.11 .\install_mcp.py`，然后新开对话。也可解压 [MCP 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.0/XM-Workflow-MCP-v3.3.0.zip) 并运行安装脚本。个人工作流不会自动改写。
 
 编辑器支持[选择目录直接安装 YOLO 训练套件](#安装-yolo-训练套件)。优先从 GitHub 下载，失败时自动切换至 Gitee。只需要这项训练功能的 v2.3.0 用户可单独更新编辑器。
 
@@ -31,7 +31,7 @@ XM 支持在画布上编排卡片、连接分支并运行工作流。安装 MCP 
 > [!IMPORTANT]
 > **便携 ZIP 只包含编辑器。** 想用 AI 管理工作流，请用下面任一种方式单独安装 MCP。只用编辑器可直接看[启动编辑器](#启动编辑器)。
 
-**自己安装**　已有 MCP v3.2.1 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
+**自己安装**　已有 MCP v3.3.0 源码可直接运行 `py -3.11 .\install_mcp.py`。首次从仓库安装时，在 PowerShell 复制运行下面一行。需要 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和已登录且有仓库权限的 GitHub CLI。
 
 ```powershell
 gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME\XM-Workflow\install_mcp.py" }
@@ -47,7 +47,7 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 ## 启动编辑器
 
-1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v3.2.1.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.1/XM-Workflow-v3.2.1.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
+1. 使用有仓库权限的 GitHub 账号下载 [XM-Workflow-v3.3.0.zip](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.0/XM-Workflow-v3.3.0.zip)，或按照[便携版说明](portable/修复说明.md)从源码构建。
 2. 在 Windows 10 或 11 64 位系统上把 ZIP 完整解压到新的可写目录，保留 `runtime`。升级时先保存并退出旧窗口，避免把新旧运行库混在一起。
 3. 双击 `XM_Workflow\XM工作流编辑器.exe`。工作流列表沿用系统文档目录下的 `AF自动化工作流`，已有工作流无需迁移。
 
@@ -105,9 +105,9 @@ gh repo clone XHPing0/XM-Workflow "$HOME\XM-Workflow"; if ($?) { py -3.11 "$HOME
 
 ## 文档与开发
 
-- [v3.0 运行中心与验收记录](docs/v3-acceptance.md) · [运行监护与异常回放图解](docs/monitoring.md) · [v2.5 至 v2.14 的验证记录](docs/v2-acceptance.md)
+- [v3.2 验收](docs/v3.2-acceptance.md) · [v3.0 运行中心与验收记录](docs/v3-acceptance.md) · [运行监护与异常回放图解](docs/monitoring.md) · [v2.5 至 v2.14 的验证记录](docs/v2-acceptance.md)
 - [使用说明](使用说明.md) · [启动修复、自检与重建](portable/修复说明.md) · [MCP 工具](xm_mcp/README.md)
 - [卡片知识库](XM卡片知识库/README.md) · [20 个场景](XM卡片知识库/docs/场景手册.md) · [连线和参数](XM卡片知识库/docs/规则.md) · [AI 索引](XM卡片知识库/manifest.json)
 - [编辑器源码](XM源码/mainapp/) · [便携入口](portable/xm_app.py) · [打包脚本](portable/package.py) · [验证边界](XM卡片知识库/reports/differences.json)
 
-旧版 `build_portable.py` 和旧启动器仅供历史对照。当前打包脚本可从校验过的 v3.1.0、v3.0.0、v2.3.0、v2.2.0 或 v2.0.0 便携包提取 Python、Qt 和运行资源。
+旧版 `build_portable.py` 和旧启动器仅供历史对照。当前打包脚本可从校验过的 v3.2.1、v3.1.0、v3.0.0、v2.3.0、v2.2.0 或 v2.0.0 便携包提取 Python、Qt 和运行资源。

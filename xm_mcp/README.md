@@ -4,7 +4,7 @@ MCP 服务随仓库源码提供，Windows 便携 ZIP 用于运行编辑器。MCP
 
 ## 一键安装到 Codex
 
-**升级到 MCP v3.2.1**　保存并退出旧编辑器，完整解压 [v3.2.1 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.2.1)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.2.1 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.2.1/XM-Workflow-MCP-v3.2.1.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
+**升级到 MCP v3.3.0**　保存并退出旧编辑器，完整解压 [v3.3.0 便携版](https://github.com/XHPing0/XM-Workflow/releases/tag/v3.3.0)。在 Git 源码目录执行 `git pull --ff-only`，或解压 [MCP v3.3.0 源码](https://github.com/XHPing0/XM-Workflow/releases/download/v3.3.0/XM-Workflow-MCP-v3.3.0.zip)。运行 `py -3.11 .\install_mcp.py` 并新开对话。不会自动迁移个人工作流。
 
 **首次安装**　在 Windows x64 的 PowerShell 中运行下面一行。请先安装 64 位 Python 3.11（含 `py`）、Codex CLI、Git 和 GitHub CLI，用有仓库权限的账号登录 `gh`。
 
@@ -41,15 +41,21 @@ py -3.11 .\install_mcp.py
 
 ## 工作流工具使用示例
 
-[v3.2 工作区与运行中心查询](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.2 联调验收](../docs/v3.2-acceptance.md) · [工具列表](#能力和边界)
+[v3.3 视觉工作台与运行中心查询](../docs/mcp-v3.md) · [v2 系列新增 18 个工具、参数定义与示例](../docs/mcp-v2.md) · [监护与异常回放图解](../docs/monitoring.md) · [v3.3 联调验收](../docs/v3.3-acceptance.md) · [工具列表](#能力和边界)
 
 ### 当前工作流的捕获区域
 
 v3.2 新增可选的 `settings.capture_default`。在用户已选定并授权观察的窗口上，读取 `xm_bind_window` 返回的同名对象。只在用户要求设置默认窗口时才写入。单次测试不会自动更改工作流。图片、OCR、颜色卡可使用 `{"窗口来源":"工作流","范围来源":"跟随捕获"}`，手动框选请使用客户区坐标。旧键鼠卡原有目标保留。[绑定、测试、调参和观察范围](观察与示范.md#从窗口到卡片)
 
+### 视觉工作台
+
+`xm_editor_status` 中的 `workspace.module` 为 `recognition` 或 `pixels` 时，查看 `workspace.visual` 了解当前工具、测试面板是否展开、是否已有样本和是否只读。工作台打开期间先检查 `pending_edits`，避免覆盖尚未应用的本机选区。查询界面状态不会取得样本，也不会授予观察权限。
+
+> 在我授权的窗口取一张图。用同一帧放大“领取”附近的区域，核对颜色，并用已有模板做一次原图精确匹配。只返回结果和预览，不保存、不点击。
+
 ### 运行中心
 
-v3.2.1 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和当前模块 `module`。当 `pending_edits` 为真时，右侧属性或子页面还有待处理的修改，请先确认本机编辑意图。另行检查画布保存状态。运行中心的 `navigation_module` 和 `navigation_collapsed` 表示当前导航和折叠状态。运行概览中的 `position_ms` 和 `following_live` 用于回看，暂停回看时流程仍可继续。工作区不提供画面、录音或草稿内容。旧版本可缺少这个字段。[字段和兼容性](../docs/mcp-v3.md)
+v3.3.0 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和当前模块 `module`。当 `pending_edits` 为真时，右侧属性或子页面还有待处理的修改，请先确认本机编辑意图。另行检查画布保存状态。运行中心的 `navigation_module` 和 `navigation_collapsed` 表示当前导航和折叠状态。运行概览中的 `position_ms` 和 `following_live` 用于回看，暂停回看时流程仍可继续。工作区不提供画面、录音或草稿内容。旧版本可缺少这个字段。[字段和兼容性](../docs/mcp-v3.md)
 
 通过 `xm_run_overview` 从同一次运行读取状态、进度、断点、性能、触发器、异常与录制摘要。建议先空参查看 `sessions`，确定编号后在后续查询中明确传 `session_id`。历史摘要只供查阅。待人工接管时先核对异常，禁止擅自补发操作。
 
@@ -77,11 +83,11 @@ v3.2.1 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和
 
 **稳定和讲解**　`xm_card("稳定")` 查看区域、遮罩、完成条件和阈值。鼠标、键盘的 `post_wait` 默认关闭。模拟可传 `{"frame_id":2,"t_ms":100,"change_ratio":0.3,"valid":true,"target_visible":true}`，按虚拟时间判定。对已授权的历史用 `xm_get_transcript` 读字幕，用 `xm_get_action_context` 传 recording_id 和 event_seq 查看前后各 2 秒，用 `xm_extract_key_frames` 分页定位关键事件。结合字幕时请确认操作意图，不能将未出现的场景当作已验证结果。MCP 不可开启麦克风、读取原始音频或导出音轨。
 
-**历史回放**　`xm_get_timeline` 例如 `{"recording_id":"<编号>","start_ms":0,"end_ms":3000,"tracks":["recognition"],"limit":50}`，用 next_cursor 翻页。默认摘要，详细操作需本机授权。用 `xm_get_recording_frame` 的 event_seq、stream_id 与 frame_id 组合、或 t_ms 三选一。source=evidence 只查真实证据，source=playback 的邻帧请核对 exact 和 delta_ms。FRAME_UNAVAILABLE 不得改用实机截图。
+**历史回放**　`xm_get_timeline` 例如 `{"recording_id":"<编号>","start_ms":0,"end_ms":3000,"tracks":["recognition"],"limit":50}`，用 next_cursor 翻页。默认摘要，详细操作需本机授权。用 `xm_get_recording_frame` 的 event_seq、stream_id 与 frame_id 组合、或 t_ms 三选一。source=evidence 只查真实证据，source=playback 的邻帧请核对 exact 和 delta_ms。FRAME_UNAVAILABLE 不得改用实机截图。 需要核对像素时，另查 `lossless`、`redacted` 和 `preview_scaled`。[如何区分帧定位和图像质量](../docs/mcp-v3.md#核对录制画质)
 
 `xm_export_clip` 传记录编号、start_ms 和 end_ms，需要单独导出授权。返回 job_id，传同一编号和 action=status 或 cancel。生成受保护的本地离线片段，返回 export_id 与 SHA-256。不会上传或向游戏发送输入。示范同步需本机勾选保存时间线，画面读取仍需授权。
 
-**录制**　选择运行会话和绑定窗口后，用户在编辑器 MCP 菜单单独允许录制。调用 `xm_recording_start` 如 `{"session_id":"<运行会话>","target_id":"<当前绑定>","mode":"incident","fps":10,"ring_seconds":30,"pre_seconds":20,"post_seconds":5,"redactions":[[0,0,80,40]]}`。返回 recording_id、status 和 effective_settings。只有同一请求幂等，授权只对当前绑定有效。断开后最多等待 15 秒停止采集。
+**录制**　选择运行会话和绑定窗口后，用户在编辑器 MCP 菜单单独允许录制。调用 `xm_recording_start` 如 `{"session_id":"<运行会话>","target_id":"<当前绑定>","mode":"incident","fps":10,"ring_seconds":30,"pre_seconds":20,"post_seconds":5,"redactions":[[0,0,80,40]]}`。返回 recording_id、status 和 effective_settings。只有同一请求幂等，授权只对当前绑定有效。断开后最多等待 15 秒停止采集。 默认 JPEG。可选 `"lossless":true` 保存原尺寸 PNG，此时 `quality` 不生效。区域、遮挡和磁盘配额仍生效。
 
 `xm_recording_stop` 传 session_id、recording_id。默认按模式封存，save_tail=false 会放弃未标记部分。用 `xm_editor_status` 查看进度，`xm_list_recordings` 按会话、状态或 has_incident 筛选脱敏摘要，cursor 从 0 开始，limit 默认 50 最大 200。客户端不能开启授权和清理。PERMISSION_DENIED 请由用户检查授权，SESSION_MISMATCH 请核对当前会话，RESOURCE_LIMIT 请在本机管理配额。
 
@@ -89,7 +95,9 @@ v3.2.1 的 `xm_editor_status` 返回可选的 `workspace`。先核对 `page` 和
 
 **同轮判断**　`xm_card("组合")` 可查 operator、min_hits、negate、confirm_frames、hold_ms、sequence_window_ms、interval_ms、timeout_ms。模拟例如 `{"2#1":[{"matched":true,"frame_id":7,"t_ms":0},{"matched":true,"frame_id":8,"t_ms":100}]}`，逐轮提供同帧成员，查看 report.combinations。无效采样传 valid=false，缩放后提供新 stream_id。
 
-**同帧复测**　`xm_capture_window` 省略 frame_id 取新帧，指定已授权的 frame_id 只回读原图。frame_number 为流内递增序号，引用仍用 frame_id。查看 stream_id、generation、原始尺寸、DPI、age_ms 与 cache_hit。目标变化或过期帧会报错，重新绑定取样。
+**同帧复测**　`xm_capture_window` 省略 `frame_id` 取新帧。传入已授权的 `frame_id` 和 `rect` 可在原图中查看局部，编号不变。`frame_rect` 是缓存范围，`rect` 是本次查看范围，均用客户区物理像素。`frame_number` 为流内递增序号。查看 `stream_id`、`generation`、原始尺寸、DPI、`age_ms` 与 `cache_hit`。目标变化或过期帧会报错，重新绑定取样。
+
+**模板与取色**　`xm_crop_template` 从缓存原图裁剪 PNG，`xm_sample_colors` 按原始坐标取色。图片卡使用 `{"识别引擎":"模板匹配","原图精确匹配":true}` 时，`xm_test_card` 按原尺寸比较彩色像素。请检查返回的 `match_mode` 是否为 `native_color`。
 
 **性能查询**　`xm_performance_status(session_id, window_ms)` 查询最近 10 秒、60 秒或本次（0）统计。用 `xm_performance_report` 指定节点、时间窗、排序和分页，`truncated` 表示窗口内有样本被淘汰。用 `xm_run_logs` 查看对应执行编号和帧引用。
 

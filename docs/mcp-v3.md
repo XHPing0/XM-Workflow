@@ -1,14 +1,15 @@
-# XM v3.2 工作区、运行中心与 MCP
+# XM v3.3 工作区、运行中心与 MCP
 
 编辑器顶部的 **运行中心** 和只读工具 `xm_run_overview` 共用会话索引。重启编辑器后，上次的索引会清空。跨重启查找异常用 `xm_list_incidents`，查找录制用 `xm_list_recordings`。
 
 ## 先读取当前工作区
 
-`xm_editor_status` 从 v3.1.0 起提供可选的 `workspace`。v3.2.0 保留全部 62 个工具，在工作流设置中增加可选的默认窗口和捕获区域。旧版编辑器可缺少 `workspace`，经典窗口只返回 `{"page":"classic"}`。暂停本机画布连接后，新界面不提供工作区详情。
+`xm_editor_status` 从 v3.1.0 起提供可选的 `workspace`。v3.3.0 保留全部 62 个工具，增加视觉工作台状态，并支持同帧局部预览和无损录制。旧版编辑器可缺少 `workspace`，经典窗口只返回 `{"page":"classic"}`。暂停本机画布连接后，新界面不提供工作区详情。
 
 | 字段 | 用法 |
 | --- | --- |
 | `page`、`module` | 顶部工作区为 `editor`、`run` 或 `tools`。模块表示实际打开的页面，如 `debug`、`history`、`settings`。 |
+| `visual` | 当 `module` 为 `recognition` 或 `pixels` 时，`mode` 对应框选（`area`）、模板（`template`）、取点（`point`）、取色（`color`）或查看（`view`）。`test_panel_open`、`has_sample` 和 `read_only` 分别表示测试面板展开、已有样本和只读状态。 |
 | `pending_edits` | 检查右侧属性栏尚未提交的文本和子页面标记的待处理修改。此字段不能说明画布已经保存。写入前请核对版本和画布状态。 |
 | `section` | 在软件设置内给出当前分区，如 `mcp`。 |
 | `session_id` | 在运行概览或有会话上下文的子页面给出。可能为空，控制任务前请核对实际运行编号。 |
@@ -22,6 +23,32 @@
 先取得用户授权的目标，再读取 `xm_bind_window` 的 `capture_default`。用户要将该窗口用于整个工作流时，可以把这个对象写入 `settings.capture_default`，其中 `xm_capture.region` 使用窗口内容左上角为原点的物理像素坐标。按指定版本编辑时可通过 `patch.settings.capture_default` 更新或传 `null` 清除。临时观察和保存默认设置是两个独立操作。
 
 图片、OCR、颜色卡支持 `{"窗口来源":"工作流","范围来源":"跟随捕获"}`。自定义识别区域必须在捕获区域之内。已有的独立窗口和屏幕坐标保留。键盘和鼠标需显式选择跟随工作流。旧程序无法保证按新选区判断，使用这些设置的工作流请在配套版本运行。[测试与调优](../xm_mcp/观察与示范.md#从窗口到卡片)
+
+## 同一帧检查细节
+
+在用户允许观察并绑定窗口后，第一次调用 `xm_capture_window` 获得临时 `frame_id`。第二次传回同一编号，`rect` 选取缓存的 `frame_rect` 内部区域。下例中的绑定编号和帧编号需要替换。
+
+```jsonl
+{"name":"xm_capture_window","arguments":{"target_id":"w1","rect":[200,100,1600,900]}}
+{"name":"xm_capture_window","arguments":{"target_id":"w1","frame_id":"f1","rect":[400,250,120,80]}}
+```
+
+两次都用客户区物理坐标。核对 `preview_scaled`、`source_size` 和 `preview_size`，从预览取坐标时使用 `client_px_per_preview_px` 和当次 `rect` 原点。`xm_sample_colors` 和 `xm_crop_template` 可直接复用同一帧的原始像素。[取色、模板与相似度](../xm_mcp/观察与示范.md#从窗口到卡片)
+
+## 核对录制画质
+
+录制前需要用户在本机单独授权观察和录制。默认 `lossless=false`，以 JPEG 保存，`quality` 为 20 至 100，默认 85。传入 `lossless=true` 则按原始尺寸保存 PNG，忽略 JPEG 质量。遮挡和配额仍生效。PNG 占用更多磁盘空间，可以缩小录制区域或降低帧率。保留识别证据另由 `keep_evidence` 控制。
+
+```jsonl
+{"name":"xm_recording_start","arguments":{"session_id":"s1","target_id":"w1","mode":"ring","fps":5,"ring_seconds":30,"lossless":true,"redactions":[[0,0,40,24]]}}
+{"name":"xm_get_recording_frame","arguments":{"recording_id":"r1","source":"playback","t_ms":1200,"overlay":false}}
+```
+
+取得历史读取授权后，使用实际录制编号查询。先看 `exact` 和 `delta_ms` 判断是否取到目标时刻，再检查画质。
+
+- `encoding` 是存储时的编码。`native_size` 表示保存尺寸与选区相同。原尺寸 PNG 且未叠加标记时 `lossless` 为真。另查 `redacted` 判断遮挡。
+- 返回给智能体的预览使用 PNG，原始录制仍可能是 JPEG。`preview_scaled` 为真时，预览经过缩放。
+- 如需核对当时识别所用的图，按事件查 `source="evidence"`。缺少证据时保留缺失结论，避免用其他时刻的画面代替。
 
 ## 核对运行会话
 
@@ -50,4 +77,4 @@
 - `recording.first_frame_ms` 是录制开始至首个视频样本成功入队的毫秒数。未收到首帧时为 null。缺帧仍计入 `dropped_frames`。切换录制后，旧录制请按运行编号查询本地历史。
 - 根据 `events[].recording_id` 和 `seq` 或 `incidents[].event_seq` 定位历史。附近画面只供参考。运行中心不授予画面、讲解、字幕或导出权限，不激活目标窗口，也不发送输入。
 
-v3.0 共 62 个工具。原有 61 个工具的输入定义不变。新增定义见 [v3.0 输入结构](mcp-inputs-v3.0.json)，前期扩展见 [v2.14 输入结构](mcp-inputs-v2.14.json)。
+v3.3.0 沿用 v3.0 的 62 个工具。`xm_recording_start` 新增可选布尔参数 `lossless`，默认关闭。历史输入定义见 [v3.0](mcp-inputs-v3.0.json) 和 [v2.14](mcp-inputs-v2.14.json)。
