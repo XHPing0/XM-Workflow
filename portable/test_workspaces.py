@@ -1553,10 +1553,12 @@ class Case:
                 assert p.folder.text()=="输出",p.folder.text()
                 p.filename.setText("示例.exe")
                 assert p.lines[0].text()=="示例.exe"
-                with patch.object(p.dlg,"_consume_pack_points",return_value=False) as gate:
+                # Stop at the local builder boundary after normal path and workflow checks.
+                from mainapp.zujian.package_dialog import PackageExeDialog
+                with patch.object(PackageExeDialog,"_start_build",autospec=True) as gate:
                     p.start.click()
                     self.check()
-                    gate.assert_called_once()
+                    gate.assert_called_once_with(p.dlg)
                     assert p.dlg.edit_exe_name.text()=="示例"
                     assert p.dlg.spin_w.value()==1920 and p.dlg.spin_h.value()==1080
                     assert p.dlg.cmb_mode.currentData()=="onefile"
