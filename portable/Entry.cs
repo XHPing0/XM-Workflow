@@ -6,8 +6,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("XM工作流编辑器")]
 [assembly: AssemblyProduct("XM工作流编辑器")]
 [assembly: AssemblyCompany("XM")]
-[assembly: AssemblyInformationalVersion("3.3.0")]
-[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyInformationalVersion("3.3.1")]
+[assembly: AssemblyVersion("3.3.1.0")]
 
 internal static class Entry {
     [STAThread]
