@@ -200,31 +200,57 @@ def _off_monitor(hwnd):
 
 def grab(item, size, dpi, *, preferred=""):
     current = _same_window(item)
-    w, h = size
-    if w * h > MAX_PIXELS or max(w, h) > 16384:
-        raise ValueError("窗口过大，请缩小客户区后重试。")
     if current["client_rect"][2:] != size or current["dpi"] != dpi:
         raise ValueError("窗口尺寸或 DPI 已变化，请重新绑定。")
-    if ct.windll.user32.IsHungAppWindow(wt.HWND(item["hwnd"])):
+
+    def verify():
+        after = _same_window(item)
+        if after["client_rect"] != current["client_rect"] or after["dpi"] != dpi:
+            raise ValueError("截图期间窗口发生移动或缩放，请重试。")
+
+    return grab_client(item["hwnd"], size, preferred=preferred, verify=verify)
+
+
+def grab_client(hwnd, size, *, verify, preferred="", use_wgc=True, use_print=True):
+    """Request fresh pixels from this window only. The caller checks target identity."""
+    from mainapp.script_engine import telemetry
+    from mainapp.script_engine.cancellation import CancelledError
+    w, h = size
+    if min(w, h) <= 0:
+        raise ValueError("目标窗口客户区为空。")
+    if w * h > MAX_PIXELS or max(w, h) > 16384:
+        raise ValueError("窗口过大，请缩小客户区后重试。")
+    if ct.windll.user32.IsHungAppWindow(wt.HWND(hwnd)):
         raise ValueError("目标窗口无响应。")
     failures = []
-    methods = (("WGC", _wgc), ("PrintWindow", _print_client))
-    if preferred == "PrintWindow" or (not preferred and _off_monitor(item["hwnd"])):
+    methods = []
+    if use_wgc:
+        methods.append(("WGC", _wgc))
+    if use_print:
+        methods.append(("PrintWindow", _print_client))
+    if not methods:
+        raise ValueError("没有启用窗口采集方式。")
+    if preferred == "PrintWindow" or (not preferred and _off_monitor(hwnd)):
         methods = methods[::-1]
     for name, fn in methods:
         try:
-            image = fn(item["hwnd"], w, h)
+            image = fn(hwnd, w, h)
+        except CancelledError:
+            raise
         except Exception as exc:
             failures.append(f"{name} {type(exc).__name__}")
             continue
         if image is None or image.isNull():
             failures.append(f"{name} 无图像")
             continue
+        if (image.width(), image.height()) != (w, h):
+            failures.append(f"{name} 画面尺寸不符")
+            continue
         if not _nonblack(image.constBits()):
             failures.append(f"{name} 全黑")
             continue
-        after = _same_window(item)
-        if after["client_rect"] != current["client_rect"] or after["dpi"] != dpi:
-            raise ValueError("截图期间窗口发生移动或缩放，请重试。")
+        verify()
+        if failures:
+            telemetry.fallback("capture", methods[0][0], name)
         return image, name
     raise ValueError("无法取得目标窗口客户区，未使用桌面截图。 " + " / ".join(failures))

@@ -7,7 +7,7 @@ from .fusion_kit import (Board, ImageView, ACCENT, MUTED, GREEN, RED, INK, selec
                          label_icon, line_edit, recolor, ellipsis, guarded)
 from .fusion_capture import Job
 from .fusion_archive import ListCards, incident_context, show_snapshot
-from .watchdog_panel import MEDIA, STATES, NAMES, summary, status_text
+from .watchdog_panel import MEDIA, STATES, INCIDENT_NAMES as NAMES, summary, status_text
 
 
 def stamp(row,full=False):
@@ -204,6 +204,7 @@ class IncidentsPage(Board):
         row=self.current()
         self.snapshot={}
         self.workflow.setEnabled(False)
+        self.workflow.setText("查看历史工作流")
         self.play.setEnabled(False)
         self.near.hide()
         self.update_stop()
@@ -217,6 +218,9 @@ class IncidentsPage(Board):
         if not row:
             return
         self.media.setText(MEDIA.get(row.get("evidence"),"无回放"))
+        if row.get("code") and str(row.get("node_id") or "").partition("/")[0].isdecimal():
+            self.workflow.setText("定位卡片")
+            self.workflow.setEnabled(True)
         self.frame.empty=self.media.text()
         hit=next((h for h in row["hits"] if h["rule_id"]==row["rule_id"]),{})
         metric=f'{hit["value"]} {hit["unit"]}' if hit else "—"
@@ -249,7 +253,9 @@ class IncidentsPage(Board):
                 self.near.setText(note)
                 self.near.setVisible(bool(note and image is not None))
                 self.play.setEnabled(True)
-                self.workflow.setEnabled(bool(self.snapshot.get("nodes")))
+                if self.snapshot.get("nodes"):
+                    self.workflow.setText("查看历史工作流")
+                    self.workflow.setEnabled(True)
             self.job.submit(incident_context,done,library,row)
 
     def enlarge(self):
@@ -280,6 +286,21 @@ class IncidentsPage(Board):
     def flow(self):
         if self.current() and self.snapshot.get("nodes"):
             show_snapshot(self,self.snapshot,self.current().get("node_id"))
+        elif self.current() and self.current().get("code"):
+            guarded(self, self.focus_failed_node)
+
+    def focus_failed_node(self):
+        from .documents import fingerprint
+        row=self.current()
+        canvas=self.controls.canvas
+        if canvas.name!=row["name"]:
+            raise ValueError("请先打开此异常对应的工作流。")
+        doc=canvas.snapshot(False)
+        rev=row["source_revision"]
+        if not rev or doc["dirty"] or rev not in (doc["revision"],fingerprint(canvas.graph())):
+            raise ValueError("工作流版本已变化，请通过历史回放查看原始卡片。")
+        canvas.focus(row["name"],[int(str(row["node_id"]).partition("/")[0])])
+        self.shell.switch(0)
 
     def jump(self):
         row=self.current()

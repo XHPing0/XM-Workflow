@@ -47,6 +47,7 @@ def _entry(raw, detailed):
         row["details"] = {k: details[k] for k in ("matched", "status", "result", "duration_ms", "node_type",
                                                "skipped","reason","role","output_port","incident_id","rule_id","rules",
                                                "phase","trigger_id","checkpoint_id","call_id","call_stack","frame_origin",
+                                               "code","severity","advice","stage","primary","secondary","suppressed",
                                                "recovery_result","attempts","action","event_seq") if k in details}
     return row
 

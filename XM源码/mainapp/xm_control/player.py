@@ -23,7 +23,7 @@ TRACKS = {
     "marker": ("标记", "#9569c8"), "incident": ("异常", "#d95353"),
     "gap": ("缺帧", "#dc8941"),
 }
-NAMES = {"frame":"取帧", "recognition.end":"识别完成", "node_started":"开始执行",
+NAMES = {"diagnostic.fallback":"已切换备用方式", "frame":"取帧", "recognition.end":"识别完成", "node_started":"开始执行",
          "node_finished":"执行结束", "condition_evaluated":"条件判断", "state":"运行状态",
          "node_elapsed":"节点耗时", "edge_traversed":"分支", "node_failed":"执行失败",
          "action.end":"动作已发送", "manual":"手动标记", "combination.sample":"组合判断",
@@ -72,6 +72,9 @@ def describe(row, spec):
     data = dict(row.get("details", {}))
     title = event_title(row)
     lines = [f"{title}　{clock(row['t_ms'])}"]
+    if data.get("code"):
+        from mainapp.script_engine.diagnostics import describe as describe_diagnostic
+        lines.append(describe_diagnostic(data))
     if row.get("node_id"):
         lines.append(f"节点 {row['node_id']}　{spec['type'] if spec else '历史卡片缺失'}"
                      f"　执行编号 {row.get('invocation_id') or '—'}")

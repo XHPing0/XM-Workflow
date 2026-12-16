@@ -55,6 +55,7 @@ def _front(capture, rect, hwnd):
     if info.get("occluded"):
         if not hwnd or alt is None or alt.isNull():
             raise Unavailable("识别范围被 XM 窗口挡住，无法取得有效帧。")
+        telemetry.fallback("capture", "screen", "window")
         return alt, "window_occluded"
     return capture.capture_screen_region(*rect), "screen"
 
@@ -151,11 +152,13 @@ def inference(model, image, preprocess, options, fn):
 def evidence(outcome):
     scope = telemetry.active.get()
     info = getattr(scope, "frame", None)
+    details = dict(outcome.details)
+    # A missing frame can itself be the failure, including with sharing disabled.
+    # Composite members use a third state so their parent can combine evidence.
+    if details.get("error") and getattr(scope, "role", None) != "member":
+        raise Unavailable(details.get("rect_error_message") or str(details["error"]))
     if not info:
         return outcome
-    details = dict(outcome.details)
-    if details.get("error") and scope.role != "member":
-        raise Unavailable(str(details["error"]))
     details.update(info)
     details["status"] = "error" if details.get("error") else "matched" if outcome.matched else "not_matched"
     scope.emit("recognition.end", result=details["status"], matched=outcome.matched,

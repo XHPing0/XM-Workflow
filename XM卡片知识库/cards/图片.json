@@ -50,7 +50,7 @@
     "XM源码/mainapp/ui.py:609",
     "XM源码/mainapp/script_engine/models.py:80",
     "XM源码/mainapp/script_engine/services/recognition.py:170",
-    "XM源码/mainapp/script_engine/services/recognition.py:1092",
+    "XM源码/mainapp/script_engine/services/recognition.py:1144",
     "XM源码/mainapp/zujian/image_recognition.py:4095",
     "XM源码/mainapp/script_engine/executors/default.py:188"
   ],
@@ -112,7 +112,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1105",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1157",
             "fallback": ""
           }
         ]
@@ -158,7 +158,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:151",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:237",
             "expression": "params.get('识别模式', '前台模式')"
           }
         ]
@@ -243,7 +243,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1101",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1153",
             "fallback": false
           }
         ]
@@ -268,7 +268,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1100",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1152",
             "fallback": false
           }
         ]
@@ -293,7 +293,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1102",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1154",
             "fallback": false
           }
         ]
@@ -318,7 +318,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1103",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1155",
             "fallback": false
           }
         ]
@@ -343,7 +343,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1104",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1156",
             "fallback": false
           }
         ]
@@ -457,7 +457,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3177",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2843",
             "fallback": []
           }
         ]
@@ -508,7 +508,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:3186",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:2852",
             "fallback": ""
           }
         ]
@@ -599,7 +599,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:173",
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:259",
             "fallback": ""
           }
         ]
@@ -626,16 +626,9 @@
             "source": "XM源码/mainapp/zujian/image_recognition.py:2634",
             "fallback": ""
           }
-        ],
-        "engineRead": [
-          {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:182",
-            "fallback": ""
-          }
         ]
       },
       "observedIn": "截图模式=YOLO模型",
-      "engineDefault": "模板匹配",
       "enum": [
         "模板匹配",
         "YOLO模型"
@@ -644,7 +637,8 @@
       "onModeSwitch": {
         "mode": "截图模式=YOLO模型",
         "value": "YOLO模型"
-      }
+      },
+      "engineDefault": "模板匹配"
     },
     "YOLO模型": {
       "status": "已验证",
@@ -659,16 +653,9 @@
             "source": "XM源码/mainapp/zujian/image_recognition.py:2647",
             "fallback": ""
           }
-        ],
-        "engineRead": [
-          {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:226",
-            "fallback": ""
-          }
         ]
       },
       "observedIn": "截图模式=YOLO模型",
-      "engineDefault": "",
       "when": "截图模式=YOLO模型",
       "requiredWhen": "使用 YOLO 识别",
       "onModeSwitch": {
@@ -689,16 +676,9 @@
             "source": "XM源码/mainapp/zujian/image_recognition.py:2656",
             "fallback": []
           }
-        ],
-        "engineRead": [
-          {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:245",
-            "fallback": []
-          }
         ]
       },
       "observedIn": "截图模式=YOLO模型",
-      "engineDefault": [],
       "when": "截图模式=YOLO模型",
       "meaning": "模型类别名列表，空列表不筛选。",
       "onModeSwitch": {
@@ -717,12 +697,6 @@
         "uiRead": [
           {
             "source": "XM源码/mainapp/zujian/image_recognition.py:2650",
-            "fallback": null
-          }
-        ],
-        "engineRead": [
-          {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:239",
             "fallback": null
           }
         ],
@@ -930,7 +904,7 @@
         ],
         "engineRead": [
           {
-            "source": "XM源码/mainapp/script_engine/services/recognition.py:1099"
+            "source": "XM源码/mainapp/script_engine/services/recognition.py:1151"
           }
         ]
       },
@@ -1012,7 +986,7 @@
     "识别模式": {
       "engineRead": [
         {
-          "source": "XM源码/mainapp/script_engine/services/recognition.py:151",
+          "source": "XM源码/mainapp/script_engine/services/recognition.py:237",
           "fallback": "前台模式"
         }
       ]

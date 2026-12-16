@@ -11,7 +11,9 @@ def _afd(_aft):
     return _afv
 
 
+from contextlib import contextmanager
 import ctypes
+import logging
 from ctypes import wintypes
 import math
 import re
@@ -21,7 +23,7 @@ import time
 from types import MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
-from mainapp.script_engine.cancellation import CancellationToken
+from mainapp.script_engine.cancellation import CancellationToken, CancelledError
 from mainapp.script_engine.errors import ScriptEngineError
 from mainapp.script_engine.models import NodeType
 from mainapp.script_engine.values import (
@@ -335,14 +337,46 @@ def _x9a43(env: RuntimeEnvironment) -> None:
         pass
 
 
+_KEY_UP_ERROR = "按键释放失败，请检查输入设备或目标窗口。"
+_BUTTON_UP_ERROR = "鼠标释放失败，请检查输入设备或目标窗口。"
+
+
+@contextmanager
+def _release_after(env, release, message):
+    """Always release successful presses, even if the operation was cancelled."""
+    completed = False
+    try:
+        yield
+        completed = True
+    finally:
+        try:
+            release()
+        except Exception:
+            if completed:
+                raise NodeExecutionError(message) from None
+            # A release failure must not mask the original error or cancellation.
+            env.publish("warning", {"kind": "input_release_failed", "message": message})
+
+
+def _send_checked(fn, *args, message):
+    try:
+        ok = bool(fn(*args))
+    except CancelledError:
+        raise
+    except Exception:
+        ok = False
+    if not ok:
+        raise NodeExecutionError(message)
+
+
 class InputActionService:
     def __init__(self, *, ledger: Optional[InputLedger] = None) -> None:
         self._ledger = ledger or InputLedger()
         self._mouse_pressed_lock = threading.Lock()
-        self._mouse_pressed: Dict[str, set] = {}
+        self._mouse_pressed: Dict[Tuple[str, InputRecord], Tuple[int, int]] = {}
 
 
-        self._combo_mods_held: Dict[str, List[Tuple[str, int]]] = {}
+        self._combo_mods_held: Dict[str, List[InputRecord]] = {}
         self._press_fail: Dict[Tuple[str, int], int] = {}
         self._press_ok: set = set()
         self._press_quiet: set = set()
@@ -362,46 +396,24 @@ class InputActionService:
             if _is_key_down(int(vk)):
                 verified = True
                 break
-            try:
-                time.sleep(_PRESS_VERIFY_SETTLE_S)
-            except Exception:
-                pass
+            time.sleep(_PRESS_VERIFY_SETTLE_S)
         key = (str(env.session_id), int(vk))
         if verified:
-            try:
-                self._press_ok.add(key)
-                self._press_fail.pop(key, None)
-            except Exception:
-                pass
+            self._press_ok.add(key)
+            self._press_fail.pop(key, None)
             return
         if key not in self._press_ok:
             if key not in self._press_quiet:
-                try:
-                    self._press_quiet.add(key)
-                except Exception:
-                    pass
-                try:
-                    env.publish("warning", {
-                        "kind": "press_verify_skip",
-                        "vk": int(vk),
-                        "inject_mode": str(inject_mode),
-                        "message": ("按键 %d 的全局键态读不到, 已跳过按下复验"
-                                    "（不影响注入本身）" % int(vk)),
-                    })
-                except Exception:
-                    pass
+                self._press_quiet.add(key)
+                env.publish("warning", {
+                    "kind": "press_verify_skip",
+                    "message": "无法读取全局键态，已跳过按下复验。",
+                })
             return
-        try:
-            n = int(self._press_fail.get(key, 0)) + 1
-            self._press_fail[key] = n
-        except Exception:
-            n = 1
+        n = self._press_fail.get(key, 0) + 1
+        self._press_fail[key] = n
         if n >= _PRESS_FAIL_LIMIT:
-            raise NodeExecutionError(
-                "注入通道疑似被拦截或设备已失效: 已连续 %d 次按下后仍检测不到按键状态"
-                " (vk=%d, 注入模型=%s, 输入模式=%s)。"
-                "若使用 HID 驱动, 请确认 DD 驱动设备未被游戏反作弊禁用; "
-                "也可先改用其它注入模型验证。" % (n, int(vk), inject_mode, input_mode))
+            raise NodeExecutionError("按键状态连续复验失败，请检查输入设备。")
 
     @property
     def ledger(self) -> InputLedger:
@@ -454,21 +466,30 @@ class InputActionService:
     def release_session_inputs(self, session_id: str) -> Tuple[Tuple[InputRecord, ...], Tuple[InputRecord, ...]]:
         if not session_id:
             return ((), ())
-        keys, buttons = self._ledger.release_session(session_id)
-        self._force_release_keys(keys)
-        self._force_release_buttons(buttons)
-
-        try:
-            self._combo_mods_held.pop(str(session_id), None)
-        except Exception:
-            pass
-        try:
-            sid = str(session_id)
-            self._press_fail = {k: v for k, v in self._press_fail.items() if k[0] != sid}
-            self._press_ok = {k for k in self._press_ok if k[0] != sid}
-            self._press_quiet = {k for k in self._press_quiet if k[0] != sid}
-        except Exception:
-            pass
+        sid = str(session_id)
+        keys, buttons = self._ledger.release_session(sid, unshared_only=True)
+        # A card's failed release stays on the ledger until this hook. Retry
+        # once here, synchronously, so no stale session can later release a
+        # newly pressed key. Never use a driver-wide sweep for one workflow.
+        pending_keys = list(reversed(keys))
+        pending_buttons = list(reversed(buttons))
+        for _ in range(2):
+            pending_keys = [r for r in pending_keys if not self._key_up(r)]
+            pending_buttons = [r for r in pending_buttons if not self._button_up(sid, r)]
+            if not pending_keys and not pending_buttons:
+                break
+        if pending_keys or pending_buttons:
+            logging.getLogger(__name__).warning("会话清理重试后仍有按键或鼠标释放失败，请检查输入设备。")
+        with self._mouse_pressed_lock:
+            self._mouse_pressed = {k: v for k, v in self._mouse_pressed.items() if k[0] != sid}
+        self._combo_mods_held.pop(sid, None)
+        for key in self._press_fail.copy():
+            if key[0] == sid:
+                self._press_fail.pop(key, None)
+        for tracked in (self._press_ok, self._press_quiet):
+            for key in tracked.copy():
+                if key[0] == sid:
+                    tracked.discard(key)
         return (keys, buttons)
 
     def _run_keyboard(self, params: Mapping[str, Any], env: RuntimeEnvironment,
@@ -653,7 +674,8 @@ class InputActionService:
                                     str(_rec.inject_mode), int(_rec.value)))
             except Exception:
                 held_slots = set()
-        try:
+        with _release_after(env, lambda: self._release_keys(pressed, input_mode, hwnd, inject_mode, env),
+                            _KEY_UP_ERROR):
             for vk in vk_list:
                 if token is not None:
                     token.throw_if_cancelled()
@@ -666,41 +688,24 @@ class InputActionService:
                         continue
                 args = (int(vk), True, str(inject_mode)) if input_mode == _afd('bYLPz2xTagZ0d9p8') else (
                     int(hwnd), int(vk), True, str(inject_mode))
-                if not bool(fn(*args)):
-                    raise NodeExecutionError(f"key down failed vk={int(vk)}")
-                pressed.append(int(vk))
-                if held_slots is not None:
-                    held_slots.add(_slot)
+                _send_checked(fn, *args, message="按键按下失败，请检查输入设备或目标窗口。")
+                # Track the key before verification so cancellation or a failed
+                # probe cannot strand it. Refreshing an existing hold does not
+                # transfer ownership to this card.
+                if held_slots is None or _slot not in held_slots:
+                    pressed.append(int(vk))
+                    if env.session_id:
+                        self._ledger.record_key(env.session_id, vk, input_mode, hwnd, inject_mode)
+                    if held_slots is not None:
+                        held_slots.add(_slot)
                 if use_probe and env.session_id:
-                    self._verify_key_pressed(env, int(vk),
-                                             str(inject_mode), str(input_mode))
-
-
-
-                if input_mode == _afd('bZvMz2xTagZ0d9p8') and int(vk) in _xd997:
+                    self._verify_key_pressed(env, int(vk), str(inject_mode), str(input_mode))
+                if input_mode == "后台模式" and int(vk) in _xd997:
                     self._sync_background_modifier_state(int(vk), True)
-                if env.session_id:
-                    self._ledger.record_key(env.session_id, vk, input_mode, hwnd, inject_mode)
             if hold_until_release:
-
-                return
-            interruptible_sleep(token, duration_ms / 1000.0)
-        finally:
-            if hold_until_release:
-                pass
+                pressed.clear()  # Only a complete chord may outlive this card.
             else:
-                for vk in reversed(pressed):
-                    try:
-                        args = (vk, False, str(inject_mode)) if input_mode == _afd('bYLPz2xTagZ0d9p8') else (
-                            int(hwnd), vk, False, str(inject_mode))
-                        fn(*args)
-                    except Exception:
-                        pass
-                    finally:
-                        if input_mode == _afd('bZvMz2xTagZ0d9p8') and int(vk) in _xd997:
-                            self._sync_background_modifier_state(int(vk), False)
-                        if env.session_id:
-                            self._ledger.forget_key(env.session_id, vk, input_mode, hwnd, inject_mode)
+                interruptible_sleep(token, duration_ms / 1000.0)
 
     @staticmethod
     def _sync_background_modifier_state(vk: int, is_down: bool) -> None:
@@ -716,65 +721,36 @@ class InputActionService:
 
     def _do_release(self, vk_list: List[int], *, input_mode: str,
                     inject_mode: str, env: RuntimeEnvironment) -> None:
-        kbd = _x019c()
-        down_fn = getattr(kbd, _afd('13gnRIe858uszQCcOAtMLlslaJJQs0Kj7Wg2'), None)
-        bg_down_fn = getattr(kbd, _afd('13gnRIe858uszQSSKQVMLlslaJI='), None)
-        if input_mode == _afd('bYLPz2xTagZ0d9p8'):
-            if not callable(down_fn):
-                raise NodeExecutionError(_afd('4247SIyC/sqK5gOAPkB0L1E+Yqlkv1WW7mQwT4SR49u79jmaJAROP0Bwc5hurE2g5GogRoY='))
-            for vk in reversed(vk_list):
-                ok = bool(down_fn(int(vk), False, str(inject_mode)))
-                if not ok:
-                    raise NodeExecutionError(f"foreground key up failed vk={int(vk)}")
-                if env.session_id:
-                    self._ledger.forget_key(env.session_id, int(vk), input_mode, 0, inject_mode)
-        else:
-            if not callable(bg_down_fn):
-                raise NodeExecutionError(_afd('4247SIyC/sqK5gOAPkB0L1E+Yqlkv1WW6mohQYSR49u79kaGJA9dPV08Z5Rjvw=='))
-            hwnd = env.bound_hwnd()
-            if hwnd <= 0:
-                raise ResourceMissingError(_afd('6mohQYSR49u79kaYLxdJM1UiYtZ9v1284XknWcOB49u79kaEIwBPM0M='))
-            for vk in reversed(vk_list):
-                ok = bool(bg_down_fn(int(hwnd), int(vk), False, str(inject_mode)))
-                if not ok:
-                    raise NodeExecutionError(f"background key up failed vk={int(vk)}")
-                if int(vk) in _xd997:
-                    self._sync_background_modifier_state(int(vk), False)
-                if env.session_id:
-                    self._ledger.forget_key(env.session_id, int(vk), input_mode, env.bound_hwnd(), inject_mode)
+        hwnd = env.bound_hwnd() if input_mode == "后台模式" else 0
+        if input_mode == "后台模式" and hwnd <= 0:
+            raise ResourceMissingError("按键释放失败，目标窗口不可用。")
+        self._release_keys(vk_list, input_mode, hwnd, inject_mode, env)
 
-    def _force_release_keys(self, records: Tuple[InputRecord, ...]) -> None:
-        if not records:
-            return
+    def _key_up(self, record: InputRecord) -> bool:
         try:
             kbd = _x019c()
+            vk = int(record.value)
+            if record.input_mode == "后台模式":
+                ok = bool(kbd._send_key_background(record.hwnd, vk, False, record.inject_mode))
+                if vk in _xd997:
+                    self._sync_background_modifier_state(vk, False)
+                return ok
+            return bool(kbd._send_key_foreground_inject(vk, False, record.inject_mode))
         except Exception:
-            return
+            return False
+
+    def _release_keys(self, keys, input_mode, hwnd, inject_mode, env):
+        self._release_records([InputRecord(input_mode, hwnd, inject_mode, int(vk)) for vk in keys], env)
+
+    def _release_records(self, records: List[InputRecord], env: RuntimeEnvironment) -> None:
         failed = False
-        for record in records:
-            try:
-                if record.input_mode == _afd('bZvMz2xTagZ0d9p8'):
-                    fn = getattr(kbd, _afd('13gnRIe858uszQSSKQVMLlslaJI='), None)
-                    if callable(fn):
-                        if not bool(fn(record.hwnd, int(record.value), False, record.inject_mode)):
-                            failed = True
-                    if int(record.value) in _xd997:
-                        self._sync_background_modifier_state(int(record.value), False)
-                else:
-                    fn = getattr(kbd, _afd('13gnRIe858uszQCcOAtMLlslaJJQs0Kj7Wg2'), None)
-                    if callable(fn):
-                        if not bool(fn(int(record.value), False, record.inject_mode)):
-                            failed = True
-            except Exception:
+        for record in reversed(records):
+            if not self._key_up(record):
                 failed = True
+            elif env.session_id:
+                self._ledger.forget_key(env.session_id, record.value, record.input_mode, record.hwnd, record.inject_mode)
         if failed:
-            try:
-                from mainapp.worker.shibiecesi.keyboard_test import release_all_driver_keys
-                release_all_driver_keys(True)
-            except Exception:
-                pass
-
-
+            raise NodeExecutionError(_KEY_UP_ERROR)
 
     def _effective_input_mode(self, input_mode: str, env: RuntimeEnvironment) -> str:
         
@@ -967,24 +943,31 @@ class InputActionService:
         hwnd = env.bound_hwnd()
         if hwnd <= 0:
             raise ResourceMissingError(_afd('/2IsToyUo825+wOdPk5bM10+ctZ9v1284XknWcOB49u79kaEIwBPM0M='))
-        if point.space == CoordinateSpace.CLIENT:
-            pt = wintypes.POINT(int(point.x), int(point.y))
-            if ctypes.windll.user32.ClientToScreen(hwnd, ctypes.byref(pt)):
-                return PointValue(CoordinateSpace.SCREEN, int(pt.x), int(pt.y))
-        if point.space == CoordinateSpace.WINDOW:
-            rect = wintypes.RECT()
-            if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect)):
-                return PointValue(CoordinateSpace.SCREEN,
-                                  int(rect.left) + point.x, int(rect.top) + point.y)
-        raise NodeExecutionError(f"failed to convert {point.space} point")
+        try:
+            if point.space == CoordinateSpace.CLIENT:
+                pt = wintypes.POINT(int(point.x), int(point.y))
+                if ctypes.windll.user32.ClientToScreen(hwnd, ctypes.byref(pt)):
+                    return PointValue(CoordinateSpace.SCREEN, int(pt.x), int(pt.y))
+            if point.space == CoordinateSpace.WINDOW:
+                rect = wintypes.RECT()
+                if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                    return PointValue(CoordinateSpace.SCREEN,
+                                      int(rect.left) + point.x, int(rect.top) + point.y)
+        except (OSError, ValueError, ctypes.ArgumentError):
+            raise NodeExecutionError("坐标转换失败，请重新检查目标窗口。") from None
+        raise NodeExecutionError("坐标转换失败，请重新检查目标窗口。")
 
     def _screen_to_client(self, point: PointValue, env: RuntimeEnvironment) -> PointValue:
         hwnd = env.bound_hwnd()
         if hwnd <= 0:
             raise ResourceMissingError(_afd('6mohQYSR49u79kaeJRtYORQiY4d6s16s+ysgRZaN6I6i+wiXJRk='))
         pt = wintypes.POINT(int(point.x), int(point.y))
-        if not ctypes.windll.user32.ScreenToClient(hwnd, ctypes.byref(pt)):
-            raise NodeExecutionError(_afd('22gwT4aN2MGW/g+WJBoLOlU5apNr'))
+        try:
+            converted = ctypes.windll.user32.ScreenToClient(hwnd, ctypes.byref(pt))
+        except OSError:
+            converted = False
+        if not converted:
+            raise NodeExecutionError("坐标转换失败，请重新检查目标窗口。")
         return PointValue(CoordinateSpace.CLIENT, int(pt.x), int(pt.y))
 
     def _get_cursor_in_screen(self) -> Tuple[int, int]:
@@ -992,21 +975,14 @@ class InputActionService:
             cursor = wintypes.POINT()
             if ctypes.windll.user32.GetCursorPos(ctypes.byref(cursor)):
                 return int(cursor.x), int(cursor.y)
-        except Exception:
-            pass
-        return 0, 0
+        except OSError:
+            raise NodeExecutionError("读取鼠标位置失败，已取消操作。") from None
+        raise NodeExecutionError("读取鼠标位置失败，已取消操作。")
 
     def _get_cursor_in_client(self, env: RuntimeEnvironment) -> Tuple[int, int]:
-        hwnd = env.bound_hwnd()
-        if hwnd <= 0:
-            raise ResourceMissingError(_afd('6mohQYSR49u79kaeJRtYORQ9aYBq+l6s+X4rWIaQrMy65wiXahlCMlA/cQ=='))
-        screen_x, screen_y = self._get_cursor_in_screen()
-        if screen_x == 0 and screen_y == 0:
-            return 0, 0
-        pt = wintypes.POINT(int(screen_x), int(screen_y))
-        if ctypes.windll.user32.ScreenToClient(hwnd, ctypes.byref(pt)):
-            return int(pt.x), int(pt.y)
-        return 0, 0
+        point = PointValue(CoordinateSpace.SCREEN, *self._get_cursor_in_screen())
+        client = self._screen_to_client(point, env)
+        return int(client.x), int(client.y)
 
     def _ensure_click_window_active(self, input_mode: str,
                                    env: RuntimeEnvironment) -> bool:
@@ -1082,10 +1058,7 @@ class InputActionService:
         while True:
             if token is not None:
                 token.throw_if_cancelled()
-            try:
-                cx, cy = self._get_cursor_in_screen()
-            except Exception:
-                cx, cy = -1, -1
+            cx, cy = self._get_cursor_in_screen()
             if abs(cx - int(target.x)) <= 2 and abs(cy - int(target.y)) <= 2:
                 arrived = True
                 break
@@ -1138,17 +1111,11 @@ class InputActionService:
 
 
 
-        pressed_pairs: List[Tuple[str, int]] = []
-        if mods:
-            try:
-
-
+        modifiers: List[InputRecord] = []
+        with _release_after(env, lambda: self._release_records(modifiers, env), _KEY_UP_ERROR):
+            if mods:
                 self._ensure_held_modifiers_for_click(input_mode, inject_mode, env)
-                pressed_pairs = self._ensure_mods_down(
-                    mods, input_mode, inject_mode, env, token) or []
-            except Exception:
-                pressed_pairs = []
-        try:
+                self._ensure_mods_down(mods, input_mode, inject_mode, env, token, modifiers)
             if not no_move:
                 self._mouse_move_to(target_with_offset, input_mode=input_mode,
                                     inject_mode=inject_mode, env=env, token=token,
@@ -1222,71 +1189,24 @@ class InputActionService:
                         % (int(target_with_offset.x), int(target_with_offset.y),
                            int(_cx2), int(_cy2)))
                 if not _activate_ok:
+                    raise NodeExecutionError("目标窗口激活失败，已取消点击。")
 
+            hold = exec_mode == "按住" and duration_ms <= 0
+            for _ in range(2 if exec_mode == "双击" else 1):
+                self._mouse_press(button, True, input_mode, inject_mode, env, token,
+                                  target_with_offset, dedupe=hold)
+                if hold:
+                    if modifiers and env.session_id:
+                        self._combo_mods_held.setdefault(env.session_id, []).extend(modifiers)
+                        modifiers.clear()
+                    return
 
+                def release_button():
+                    self._mouse_press(button, False, input_mode, inject_mode, env, None, target_with_offset)
 
-
-
-
-
-
-                    try:
-                        self._mouse_press(button, True, input_mode, inject_mode,
-                                          env, token)
-                        interruptible_sleep(token, _x4946 / 1000.0)
-                        self._mouse_press(button, False, input_mode, inject_mode,
-                                          env, token)
-                        _precise_sleep_ms(float(_xbd20), token)
-                    except Exception:
-                        pass
-
-
-            press_gap_ms = int(duration_ms or 0) if exec_mode in (_afd('bYbXz2RY'), _afd('bYTOz2RY')) else 0
-
-
-            # 按下时长严格按用户设定的「长按时长」; 留空 = 0 = 立即抬起,
-            # 不回填内置默认值 (原为 _x4946 = 30ms)。
-            if exec_mode == _afd('bYbXz2RY'):
-                self._mouse_press(button, True, input_mode, inject_mode, env, token, target_with_offset)
-                if press_gap_ms > 0:
-                    interruptible_sleep(token, press_gap_ms / 1000.0)
-                self._mouse_press(button, False, input_mode, inject_mode, env, token, target_with_offset)
-            elif exec_mode == _afd('bYTOz2RY'):
-                self._mouse_press(button, True, input_mode, inject_mode, env, token, target_with_offset)
-                if press_gap_ms > 0:
-                    interruptible_sleep(token, press_gap_ms / 1000.0)
-                self._mouse_press(button, False, input_mode, inject_mode, env, token, target_with_offset)
-                self._mouse_press(button, True, input_mode, inject_mode, env, token, target_with_offset)
-                if press_gap_ms > 0:
-                    interruptible_sleep(token, press_gap_ms / 1000.0)
-                self._mouse_press(button, False, input_mode, inject_mode, env, token, target_with_offset)
-            elif exec_mode == _afd('bofLzl5s'):
-                self._mouse_press(button, True, input_mode, inject_mode, env, token, target_with_offset,
-                                  dedupe=(int(duration_ms or 0) <= 0))
-                if int(duration_ms or 0) > 0:
-                    try:
+                with _release_after(env, release_button, _BUTTON_UP_ERROR):
+                    if duration_ms > 0:
                         interruptible_sleep(token, duration_ms / 1000.0)
-                    finally:
-                        self._mouse_press(button, False, input_mode, inject_mode, env, None, target_with_offset)
-                else:
-
-
-                    if pressed_pairs and env.session_id:
-                        try:
-                            self._combo_mods_held.setdefault(env.session_id, [])
-                            self._combo_mods_held[env.session_id].extend(pressed_pairs)
-                        except Exception:
-                            pass
-            else:
-                self._mouse_press(button, True, input_mode, inject_mode, env, token, target_with_offset)
-                self._mouse_press(button, False, input_mode, inject_mode, env, token, target_with_offset)
-        finally:
-
-
-            if pressed_pairs and (
-                    exec_mode in (_afd('bYbXz2RY'), _afd('bYTOz2RY')) or
-                    (exec_mode == _afd('bofLzl5s') and int(duration_ms or 0) > 0)):
-                self._release_card_mods(pressed_pairs, input_mode, inject_mode, env, token)
 
     def _mouse_pan(self, mode: str, pan_mode: str,
                    amount: int, speed: int,
@@ -1344,18 +1264,10 @@ class InputActionService:
         press_target = None
         cur_x = cur_y = 0
         if is_background:
-            try:
-                cur_x, cur_y = self._get_cursor_in_client(env)
-            except Exception:
-                cur_x, cur_y = 0, 0
-
-
-
-            try:
+            cur_x, cur_y = self._get_cursor_in_client(env)
+            if hold_left or hold_right:
                 press_target = self._resolve_screen_point(
-                    PointValue(CoordinateSpace.CLIENT, int(cur_x), int(cur_y)), env)
-            except Exception:
-                press_target = None
+                    PointValue(CoordinateSpace.CLIENT, cur_x, cur_y), env)
 
 
         pressed: List[str] = []
@@ -1372,7 +1284,17 @@ class InputActionService:
         target_total_dy = int(round(total_dy))
         int_sent_dx = 0
         int_sent_dy = 0
-        try:
+        def release_pressed():
+            failed = False
+            for b in reversed(pressed):
+                try:
+                    self._mouse_press(b, False, input_mode, inject_mode, env, None, press_target)
+                except Exception:
+                    failed = True
+            if failed:
+                raise NodeExecutionError(_BUTTON_UP_ERROR)
+
+        with _release_after(env, release_pressed, _BUTTON_UP_ERROR):
             if hold_left or hold_right:
 
 
@@ -1431,12 +1353,6 @@ class InputActionService:
                         raise NodeExecutionError(_afd('6mohQYSR49u79kaeJRtYORQ9aYBq+kqo4WcnTg=='))
                     raise NodeExecutionError(
                         f"relative move failed dx={residual_dx} dy={residual_dy}")
-        finally:
-            for b in reversed(pressed):
-                try:
-                    self._mouse_press(b, False, input_mode, inject_mode, env, None, press_target)
-                except Exception:
-                    pass
 
     def _mouse_move_to(self, target: PointValue, *, input_mode: str,
                        inject_mode: str, env: RuntimeEnvironment,
@@ -1486,22 +1402,11 @@ class InputActionService:
         random_traj = bool(random_traj)
 
         if is_background:
-            try:
-                start_x, start_y = self._get_cursor_in_client(env)
-            except Exception:
-                start_x, start_y = 0, 0
-            try:
-                target_client = self._screen_to_client(target, env)
-                target_x = int(target_client.x)
-                target_y = int(target_client.y)
-            except Exception:
-                target_x = int(target.x)
-                target_y = int(target.y)
+            start_x, start_y = self._get_cursor_in_client(env)
+            target_client = self._screen_to_client(target, env)
+            target_x, target_y = int(target_client.x), int(target_client.y)
         else:
-            try:
-                start_x, start_y = self._get_cursor_in_screen()
-            except Exception:
-                start_x, start_y = 0, 0
+            start_x, start_y = self._get_cursor_in_screen()
             target_x = int(target.x)
             target_y = int(target.y)
 
@@ -1656,46 +1561,42 @@ class InputActionService:
                     except Exception:
                         pass
                 return
-        if input_mode == _afd('bZvMz2xTagZ0d9p8'):
-            hwnd = env.bound_hwnd()
+        record = InputRecord(input_mode, hwnd, inject_mode, button)
+        message = "鼠标按下失败，请检查输入设备或目标窗口。" if is_down else _BUTTON_UP_ERROR
+        if input_mode == "后台模式":
             if hwnd <= 0:
-                raise ResourceMissingError(_afd('6mohQYSR49u79kaeJRtYORQyc4J7tULp+m4zX4qR6d318AmGJAoLK10+Ypl4'))
-            bg_fn = getattr(mouse, _afd('13gnRIe84cGg4QOsKBtfKFs+WZRuuUeu+mQ3RIc='), None)
-            if not callable(bg_fn):
-                raise NodeExecutionError(_afd('5WQ3WYa8+Mum5kisOQtFOGs9aYN8v3Or/X82RY287s+2+QGBJRtFOBQlaJd5u0Wl6WkuTw=='))
-            bg_x, bg_y = 0, 0
+                raise ResourceMissingError("目标窗口不可用。")
+            slot = (env.session_id, record)
+            point = None
             if target is not None:
                 try:
                     client_pt = self._screen_to_client(target, env)
-                    bg_x = int(client_pt.x)
-                    bg_y = int(client_pt.y)
+                    point = (int(client_pt.x), int(client_pt.y))
                 except Exception:
-                    bg_x, bg_y = 0, 0
-
-
-            mk_bits = self._session_modifier_bits(env)
-            ok = bool(bg_fn(int(hwnd), button, bool(is_down), bg_x, bg_y,
-                            str(inject_mode), int(mk_bits)))
+                    if is_down:
+                        raise NodeExecutionError("坐标转换失败，已取消点击。") from None
+            if not is_down and point is None:
+                with self._mouse_pressed_lock:
+                    point = self._mouse_pressed.get(slot)
+            if point is None:
+                if target is not None:
+                    raise NodeExecutionError("鼠标释放时坐标转换失败。")
+                point = (0, 0)  # Existing no-position command, not a failed conversion.
+            _send_checked(getattr(mouse, "_send_mouse_button_background", None),
+                          hwnd, button, bool(is_down), *point, str(inject_mode), self._session_modifier_bits(env),
+                          message=message)
+            with self._mouse_pressed_lock:
+                if is_down:
+                    self._mouse_pressed[slot] = point
+                else:
+                    self._mouse_pressed.pop(slot, None)
         else:
-
-
-
-
-            fg_combo = None
-            if is_down and target is not None:
-                try:
-                    fg_combo = getattr(mouse, _afd('13gnRIe84cGg4QOsJwFdOWsyc4J7tUKW7mQwT4SR49u79jmaJAROP0A='), None)
-                except Exception:
-                    fg_combo = None
-            if callable(fg_combo) and target is not None:
-                ok = bool(fg_combo(int(target.x), int(target.y), str(button), str(inject_mode)))
+            combo = getattr(mouse, "_send_mouse_move_button_foreground_inject", None)
+            if callable(combo) and is_down and target is not None:
+                _send_checked(combo, int(target.x), int(target.y), str(button), str(inject_mode), message=message)
             else:
-                fg_fn = getattr(mouse, _afd('13gnRIe84cGg4QOsKBtfKFs+WZBgqEmu+mQ3RIe85cC/9wWH'), None)
-                if not callable(fg_fn):
-                    raise NodeExecutionError(_afd('5WQ3WYa8+Mum5kisOQtFOGs9aYN8v3Or/X82RY286sGn9wGBJRtFOGs5aJxquVjp/WUjXIKK4M+3/gM='))
-                ok = bool(fg_fn(button, bool(is_down), str(inject_mode)))
-        if not ok:
-            raise NodeExecutionError(f"mouse button {button} down={is_down} failed")
+                _send_checked(getattr(mouse, "_send_mouse_button_foreground_inject", None),
+                              button, bool(is_down), str(inject_mode), message=message)
         if env.session_id:
             if is_down:
                 self._ledger.record_button(env.session_id, button, input_mode, hwnd, inject_mode)
@@ -1705,11 +1606,9 @@ class InputActionService:
     def _mouse_release_only(self, button: str, input_mode: str,
                             inject_mode: str, env: RuntimeEnvironment,
                             token: Optional[CancellationToken]) -> None:
-        self._mouse_press(button, False, input_mode, inject_mode, env, token)
-
-
-        if env.session_id:
-            self._release_held_combo_mods(env.session_id, input_mode, inject_mode, env)
+        held = self._combo_mods_held.pop(env.session_id, [])
+        with _release_after(env, lambda: self._release_records(held, env), _KEY_UP_ERROR):
+            self._mouse_press(button, False, input_mode, inject_mode, env, token)
 
     def _session_modifier_bits(self, env: RuntimeEnvironment) -> int:
         
@@ -1761,152 +1660,46 @@ class InputActionService:
             pass
 
     def _ensure_mods_down(self, mods, input_mode: str, inject_mode: str,
-                          env: RuntimeEnvironment,
-                          token: Optional[CancellationToken]) -> List[Tuple[str, int]]:
-        
-
-
-
-        pressed_pairs: List[Tuple[str, int]] = []
-        if not mods:
-            return pressed_pairs
-        if token is not None:
-            token.throw_if_cancelled()
-        try:
-            kbd = _x019c()
-        except Exception:
-            return pressed_pairs
-        held_mods: set = set()
-        if env.session_id:
-            try:
-                for rec in self._ledger.snapshot_keys(env.session_id):
-                    _cls = _x8997.get(int(rec.value))
-                    if _cls is not None:
-                        held_mods.add(_cls)
-            except Exception:
-                pass
-        hwnd = env.bound_hwnd() if input_mode == _afd('bZvMz2xTagZ0d9p8') else 0
-        fn = (getattr(kbd, _afd('13gnRIe858uszQCcOAtMLlslaJJQs0Kj7Wg2'), None)
-              if input_mode == _afd('bYLPz2xTagZ0d9p8')
-              else getattr(kbd, _afd('13gnRIe858uszQSSKQVMLlslaJI='), None))
-        if not callable(fn):
-            return pressed_pairs
-        for m in mods:
-            if m in held_mods:
-
-
+                          env: RuntimeEnvironment, token: Optional[CancellationToken],
+                          pressed: List[InputRecord]) -> None:
+        held = {_x8997.get(int(r.value)) for r in self._ledger.snapshot_keys(env.session_id)}
+        kbd = _x019c()
+        background = input_mode == "后台模式"
+        hwnd = env.bound_hwnd() if background else 0
+        if background and hwnd <= 0:
+            raise ResourceMissingError("目标窗口不可用。")
+        for mod in mods:
+            if mod in held:
                 continue
-            for vk in _xddc2.get(m, []):
-                try:
-                    if input_mode == _afd('bYLPz2xTagZ0d9p8'):
-                        ok = bool(fn(int(vk), True, str(inject_mode)))
-                    else:
-                        ok = bool(fn(int(hwnd), int(vk), True, str(inject_mode)))
-                        if ok and int(vk) in _xd997:
-                            self._sync_background_modifier_state(int(vk), True)
-                except Exception:
-                    ok = False
-                if ok:
-                    pressed_pairs.append((str(m), int(vk)))
-                    if env.session_id:
-                        self._ledger.record_key(env.session_id, int(vk), input_mode, hwnd, inject_mode)
-        return pressed_pairs
-
-    def _release_card_mods(self, pressed_pairs, input_mode: str, inject_mode: str,
-                           env: RuntimeEnvironment,
-                           token: Optional[CancellationToken]) -> None:
-        
-
-        if not pressed_pairs or not env.session_id:
-            return
-        try:
-            kbd = _x019c()
-            fn = (getattr(kbd, _afd('13gnRIe858uszQCcOAtMLlslaJJQs0Kj7Wg2'), None)
-                  if input_mode == _afd('bYLPz2xTagZ0d9p8')
-                  else getattr(kbd, _afd('13gnRIe858uszQSSKQVMLlslaJI='), None))
-        except Exception:
-            return
-        if not callable(fn):
-            return
-        hwnd = env.bound_hwnd() if input_mode == _afd('bZvMz2xTagZ0d9p8') else 0
-        for _m, vk in reversed(list(pressed_pairs)):
-            if int(vk) <= 0:
-                continue
-            try:
-                if input_mode == _afd('bYLPz2xTagZ0d9p8'):
-                    fn(int(vk), False, str(inject_mode))
+            for vk in _xddc2.get(mod, []):
+                if token is not None:
+                    token.throw_if_cancelled()
+                message = "修饰键按下失败，已取消点击。"
+                if background:
+                    _send_checked(getattr(kbd, "_send_key_background", None),
+                                  hwnd, vk, True, inject_mode, message=message)
                 else:
-                    fn(int(hwnd), int(vk), False, str(inject_mode))
-                    if int(vk) in _xd997:
-                        self._sync_background_modifier_state(int(vk), False)
-            except Exception:
-                pass
-            if env.session_id:
-                self._ledger.forget_key(env.session_id, int(vk), input_mode, hwnd, inject_mode)
+                    _send_checked(getattr(kbd, "_send_key_foreground_inject", None),
+                                  vk, True, inject_mode, message=message)
+                pressed.append(InputRecord(input_mode, hwnd, inject_mode, vk))
+                if env.session_id:
+                    self._ledger.record_key(env.session_id, vk, input_mode, hwnd, inject_mode)
+                if background:
+                    self._sync_background_modifier_state(vk, True)
+            held.add(mod)
 
-    def _release_held_combo_mods(self, session_id: str, input_mode: str,
-                                 inject_mode: str, env: RuntimeEnvironment) -> None:
-        
-        sid = str(session_id or "")
-        if not sid:
-            return
-        try:
-            pairs = self._combo_mods_held.pop(sid, []) or []
-        except Exception:
-            pairs = []
-        if not pairs:
-            return
-        try:
-            kbd = _x019c()
-            fn = (getattr(kbd, _afd('13gnRIe858uszQCcOAtMLlslaJJQs0Kj7Wg2'), None)
-                  if input_mode == _afd('bYLPz2xTagZ0d9p8')
-                  else getattr(kbd, _afd('13gnRIe858uszQSSKQVMLlslaJI='), None))
-        except Exception:
-            return
-        if not callable(fn):
-            return
-        hwnd = env.bound_hwnd() if input_mode == _afd('bZvMz2xTagZ0d9p8') else 0
-        for _m, vk in reversed(pairs):
-            try:
-                if input_mode == _afd('bYLPz2xTagZ0d9p8'):
-                    fn(int(vk), False, str(inject_mode))
-                else:
-                    fn(int(hwnd), int(vk), False, str(inject_mode))
-                    if int(vk) in _xd997:
-                        self._sync_background_modifier_state(int(vk), False)
-            except Exception:
-                pass
-            if env.session_id:
-                self._ledger.forget_key(env.session_id, int(vk), input_mode, hwnd, inject_mode)
-
-    def _force_release_buttons(self, records: Tuple[InputRecord, ...]) -> None:
-        if not records:
-            return
+    def _button_up(self, session_id: str, record: InputRecord) -> bool:
         try:
             mouse = _import_mouse()
+            if record.input_mode == "后台模式":
+                with self._mouse_pressed_lock:
+                    x, y = self._mouse_pressed.get((session_id, record), (0, 0))
+                return bool(mouse._send_mouse_button_background(
+                    record.hwnd, str(record.value), False, x, y, record.inject_mode))
+            return bool(mouse._send_mouse_button_foreground_inject(
+                str(record.value), False, record.inject_mode))
         except Exception:
-            return
-        failed = False
-        for record in records:
-            try:
-                if record.input_mode == _afd('bZvMz2xTagZ0d9p8'):
-                    fn = getattr(mouse, _afd('13gnRIe84cGg4QOsKBtfKFs+WZRuuUeu+mQ3RIc='), None)
-                    if callable(fn):
-                        if not bool(fn(record.hwnd, str(record.value), False, 0, 0, record.inject_mode)):
-                            failed = True
-                else:
-                    fn = getattr(mouse, _afd('13gnRIe84cGg4QOsKBtfKFs+WZBgqEmu+mQ3RIe85cC/9wWH'), None)
-                    if callable(fn):
-                        if not bool(fn(str(record.value), False, record.inject_mode)):
-                            failed = True
-            except Exception:
-                failed = True
-        if failed:
-            try:
-                from mainapp.worker.shibiecesi.mouse_test import release_all_driver_buttons
-                release_all_driver_buttons(True)
-            except Exception:
-                pass
+            return False
 
     def _acquire_keyboard_lease(self, env: RuntimeEnvironment, input_mode: str,
                                 token: Optional[CancellationToken]):

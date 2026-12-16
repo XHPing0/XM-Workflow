@@ -472,8 +472,8 @@ class ScriptSession:
                 return self._run_activation(node_id, *args)
             except CancelledError:
                 raise
-            except Exception:
-                scope.emit("node_failed", **scope.evidence())
+            except Exception as exc:
+                scope.failed(exc)
                 raise
             finally:
                 if self.control and hasattr(self.control,"end_invocation"):
@@ -1023,8 +1023,8 @@ class ScriptSession:
                 result = self.executor.evaluate_condition(self._request(source, context, token))
             except CancelledError:
                 raise
-            except Exception:
-                scope.emit("node_failed", **scope.evidence())
+            except Exception as exc:
+                scope.failed(exc)
                 raise
             scope.emit("condition_evaluated", matched=result.matched, skipped=result.skipped, **scope.evidence())
             return result
@@ -1525,6 +1525,8 @@ class ScriptSession:
         seq, t_ms = self.clock.stamp()
         if kind=="watchdog.incident":
             details.update(event_seq=seq,t_ms=t_ms)
+        if kind=="node_failed":
+            details.update(source_revision=self.root.plan.revision)
         current = telemetry.active.get()
         if self.parent:
             details = dict({"call_id":self.call_id,"parent_session_id":self.parent.session_id,

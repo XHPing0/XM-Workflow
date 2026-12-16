@@ -11,14 +11,12 @@ def _afd(_aft):
     return _afv
 
 
-import ctypes
-import sys
 import threading
-from ctypes import wintypes
-from types import MappingProxyType
-from typing import Any, Mapping, Optional, Tuple
+from typing import Any, Optional, Tuple
 
-from mainapp.script_engine.errors import ScriptEngineError
+from mainapp.script_engine import telemetry
+from mainapp.script_engine.cancellation import CancelledError
+from mainapp.script_engine.framehub import Unavailable
 from mainapp.script_engine.values import CoordinateSpace
 
 from .base import NodeExecutionError, ResourceMissingError
@@ -56,49 +54,65 @@ class WindowCapture:
     def capture_window(self, hwnd: int):
         hwnd_i = self._coerce_hwnd(hwnd)
         if hwnd_i <= 0:
-            return None
+            raise Unavailable("窗口采集失败，窗口句柄无效。")
+        from mainapp.worker.capture import wgc_capture
+        methods = []
         if self._use_wgc:
-            img = self._capture_via_wgc(hwnd_i)
-            if img is not None:
-                return img
+            methods.append(("WGC", wgc_capture.capture_window))
         if self._use_gdi:
-            img = self._capture_via_gdi_window(hwnd_i)
-            if img is not None:
-                return img
-        return None
+            methods.append(("GDI", wgc_capture._capture_via_gdi_window))
+        failures = []
+        for name, grab in methods:
+            try:
+                img = grab(hwnd_i)
+                if img is None or img.isNull():
+                    failures.append(name + " 无图像")
+                    continue
+            except CancelledError:
+                raise
+            except Exception as exc:
+                failures.append(name + " " + type(exc).__name__)
+                continue
+            if failures:
+                telemetry.fallback("capture", methods[0][0], name)
+            return img
+        raise Unavailable("窗口采集失败。" + (" / ".join(failures) or "未启用采集后端。"))
 
     def capture_window_client(self, hwnd: int):
+        """Do not use the legacy image preview cache as evidence after a capture failure."""
+        from mainapp.xm_control import targets
         hwnd_i = self._coerce_hwnd(hwnd)
         if hwnd_i <= 0:
-            return None
+            raise Unavailable("窗口采集失败，窗口句柄无效。")
+        before = self.get_client_rect_screen(hwnd_i)
+        if not before or before.isEmpty():
+            raise Unavailable("窗口采集失败，无法获取有效客户区。")
+
+        def verify():
+            if before != self.get_client_rect_screen(hwnd_i):
+                raise Unavailable("截图期间窗口已移动或缩放，请重试。")
+
         try:
-            from mainapp.worker.capture import capture_window_client as _wgc_client
-        except Exception:
-            _wgc_client = None
-        if self._use_wgc and callable(_wgc_client):
-            try:
-                img = _wgc_client(hwnd_i)
-                if img is not None:
-                    return img
-            except Exception:
-                pass
-        if self._use_gdi:
-            try:
-                from mainapp.worker.shibiecesi import image_test
-                fn = getattr(image_test, _afd('HG4TY6UQKWJ8XlCZ240LwT1S89AOum0RLmwVdg=='), None)
-                if callable(fn):
-                    img = fn(hwnd_i)
-                    if img is not None:
-                        return img
-            except Exception:
-                pass
-        return None
+            img, _ = targets.grab_client(hwnd_i, (before.width(), before.height()), verify=verify,
+                                         use_wgc=self._use_wgc, use_print=self._use_gdi)
+        except ValueError as exc:
+            raise Unavailable("窗口采集失败。" + str(exc)) from exc
+        return img
 
     def capture_screen_region(self, x: int, y: int, width: int, height: int):
         rect = self._make_rect(int(x), int(y), int(width), int(height))
         if rect is None:
-            return None
-        return self._grab_region_image(rect)
+            raise Unavailable("截图区域无效，请重新框选。")
+        try:
+            from mainapp.worker.shibiecesi import image_test
+            image = image_test._grab_region_image(rect)
+        except CancelledError:
+            raise
+        except Exception as exc:
+            raise Unavailable("屏幕截图失败，请检查采集权限及区域。") from exc
+        if image is None or image.isNull() or image.size() != rect.size():
+            raise Unavailable("屏幕截图失败或尺寸不符，请检查识别区域。")
+        return image
 
     def get_client_rect_screen(self, hwnd: int):
         hwnd_i = self._coerce_hwnd(hwnd)
@@ -122,52 +136,6 @@ class WindowCapture:
             return _x3a12(int(x), int(y), int(width), int(height))
         except Exception:
             return None
-
-    def _capture_via_wgc(self, hwnd: int):
-        try:
-            from mainapp.worker.capture import capture_window
-        except Exception:
-            return None
-        try:
-            return capture_window(int(hwnd))
-        except Exception as exc:
-            raise NodeExecutionError(f"WGC capture failed: {exc}") from exc
-
-    def _capture_via_gdi_window(self, hwnd: int):
-        try:
-            from mainapp.worker.shibiecesi import image_test
-        except Exception:
-            return None
-        try:
-            fn = getattr(image_test, _afd('HG4TY6UQKWJ8XlCZ240LwT1S89AOum0RLmwVdg=='), None)
-            if not callable(fn):
-                return None
-            return fn(int(hwnd))
-        except Exception as exc:
-            raise NodeExecutionError(f"GDI window capture failed: {exc}") from exc
-
-    def _grab_region_image(self, rect):
-        if rect is None:
-            return None
-        try:
-            from mainapp.worker.shibiecesi import image_test
-        except Exception:
-            return None
-        try:
-            fn = getattr(image_test, _afd('HGoAcrM6KWJEQFaZ4IsR/zlb'), None)
-            if not callable(fn):
-                return None
-            img = fn(rect)
-            if img is None:
-                return None
-            try:
-                if img.isNull():
-                    return None
-            except Exception:
-                return img
-            return img
-        except Exception as exc:
-            raise NodeExecutionError(f"region capture failed: {exc}") from exc
 
     def _client_rect_screen(self, hwnd: int):
         try:

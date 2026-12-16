@@ -12,6 +12,7 @@ _FIELDS = frozenset("""
     skipped_by_group_condition skipped_by_parameter_source skipped_by_loop_deadline warning
     absorbed_loop simulated action_kind action_count index iteration status
     role node_type queue_ms duration_ms recognition_ms capture_ms crop_ms inference_ms
+    code severity primary secondary suppressed advice source_revision
     action_ms wait_ms stream_id frame_id captured_ms frame_age_ms method result stage
     direction dx dy displacement_px confirmed score threshold age_ms cache_hit inference_hit
     source generation width height dpi coord_space dip_to_px operator hits progress reason

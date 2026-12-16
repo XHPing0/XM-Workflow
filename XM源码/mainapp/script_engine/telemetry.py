@@ -4,6 +4,8 @@ from contextvars import ContextVar
 from functools import wraps
 from threading import Lock
 from time import perf_counter_ns
+from collections import OrderedDict
+import re
 
 
 active = ContextVar("xm_invocation", default=None)
@@ -14,6 +16,21 @@ class RunClock:
         self.start = perf_counter_ns()
         self._seq = self._calls = 0
         self.lock = Lock()
+        self.warnings = OrderedDict()
+
+    def admit(self, key):
+        """Merge identical recovery notices per run/card for five seconds."""
+        now = perf_counter_ns()
+        with self.lock:
+            last, skipped = self.warnings.get(key, (None, 0))
+            if last is not None and now - last < 5_000_000_000:
+                self.warnings[key] = (last, skipped + 1)
+                return None
+            self.warnings[key] = (now, 0)
+            self.warnings.move_to_end(key)
+            if len(self.warnings) > 256:
+                self.warnings.popitem(last=False)
+            return skipped
 
     def stamp(self):
         with self.lock:
@@ -48,6 +65,24 @@ class Invocation:
 
     def emit(self, kind, **details):
         self.session._emit(kind, node=self.node, details=details)
+
+    def failed(self, exc):
+        from .diagnostics import failure
+        self.emit("node_failed", **self.evidence(), **failure(exc, self.node.node_type))
+
+
+def fallback(stage, primary, secondary):
+    """Report only a completed fallback. Never accept images, parameters or exception text."""
+    scope = active.get()
+    if scope is None or stage not in ("capture", "ocr", "image", "color"):
+        return
+    if not all(isinstance(v,str) and re.fullmatch("[a-zA-Z0-9_-]{1,32}", v) for v in (primary,secondary)):
+        return
+    key = (scope.session.session_id,scope.node.node_id,stage,primary,secondary)
+    skipped = scope.session.clock.admit(key)
+    if skipped is not None:
+        scope.emit("diagnostic.fallback", stage=stage, primary=primary, secondary=secondary,
+                   code="XM_FALLBACK", severity="warning", suppressed=skipped, node_type=scope.node.node_type)
 
 
 @contextmanager

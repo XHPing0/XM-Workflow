@@ -1,5 +1,17 @@
 # XM v3.3 工作区、运行中心与 MCP
 
+从 v3.3.2 起，`xm_run_overview` 和授权的事件时间轴可返回 `node_failed` 的错误编号、原因及建议。用 `xm_list_incidents` 按 `rule_id="node_failure"` 查询执行故障。只有录制已开启且用户授权时才能获取历史画面。
+
+| 编号 | 建议排查 |
+| --- | --- |
+| XM_COORD、XM_RELEASE、XM_INPUT | 目标窗口、按键释放情况、输入设备。确认外部状态后再决定是否重试 |
+| XM_CAPTURE | 捕获范围、DPI、窗口可见性 |
+| XM_OCR、XM_COLOR、XM_IMAGE | 在视觉工作台复测引擎、取色点、模板 |
+| XM_NODE | 卡片属性与上游条件 |
+| XM_FALLBACK | `diagnostic.fallback` 表示备用方式已成功，查看 `primary`、`secondary` 和 `suppressed`。同会话同卡片的相同切换五秒内合并 |
+
+正常未命中用 `matched=false` 表达。发生执行故障时请查看错误记录，不要将异常当作负则条件继续操作。
+
 编辑器顶部的 **运行中心** 和只读工具 `xm_run_overview` 共用会话索引。重启编辑器后，上次的索引会清空。跨重启查找异常用 `xm_list_incidents`，查找录制用 `xm_list_recordings`。
 
 ## 先读取当前工作区

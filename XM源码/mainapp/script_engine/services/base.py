@@ -294,13 +294,23 @@ class InputLedger:
         with self._lock:
             return tuple((self._buttons.get(str(session_id)) or {}).keys())
 
-    def release_session(self, session_id: str) -> Tuple[Tuple[InputRecord, ...], Tuple[InputRecord, ...]]:
+    def release_session(self, session_id: str, *, unshared_only: bool = False
+                        ) -> Tuple[Tuple[InputRecord, ...], Tuple[InputRecord, ...]]:
+        """Atomically claim this session's holds, optionally deferring shared inputs to their last owner."""
         sid = str(session_id or "")
         if not sid:
             return ((), ())
         with self._lock:
             keys = self._keys.pop(sid, {})
             buttons = self._buttons.pop(sid, {})
+            if unshared_only:
+                def exclusive(owned, remaining):
+                    if not owned or not remaining:
+                        return tuple(owned)
+                    # Different drivers can operate the same physical input.
+                    shared = {(r.input_mode, r.hwnd, r.value) for table in remaining.values() for r in table}
+                    return tuple(r for r in owned if (r.input_mode, r.hwnd, r.value) not in shared)
+                return exclusive(keys, self._keys), exclusive(buttons, self._buttons)
         return (tuple(keys.keys()), tuple(buttons.keys()))
 
     def known_sessions(self) -> Tuple[str, ...]:

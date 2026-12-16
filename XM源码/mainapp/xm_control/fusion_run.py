@@ -262,6 +262,13 @@ class Inspector(QFrame):
         self.state.setText("已命中" if hit else "未命中" if hit is False else
                            NAMES.get(r.get("kind"), r.get("kind","暂无执行记录")))
         self.state.setStyleSheet("background:transparent;color:"+ (GREEN if hit else "#536077"))
+        self.state.setToolTip("")
+        if d.get("code"):
+            from mainapp.script_engine.diagnostics import describe
+            self.state.setText(d.get("reason") or "已切换备用方式")
+            self.state.setToolTip(describe(d))
+            self.state.setStyleSheet("background:transparent;color:" +
+                                    ("#ab6100" if d.get("severity")=="warning" else "#bb3344"))
         stamp = r.get("t_ms")
         duration = d.get("duration_ms",d.get("elapsed_ms",d.get("recognition_ms")))
         values = (clock(stamp) if stamp is not None else "—", percent(d.get("score")),

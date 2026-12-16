@@ -106,24 +106,24 @@ def catalog():
     add('OCR命中后按键', '屏幕区域包含“就绪”时，沿正则线请求单击 F。负则没有后继，直接结束。',
         [ready, key('F')], [edge(2, '正则', 3)],
         [case('包含目标', {'2': '状态已就绪'}, ['按键 F']), case('未命中', {'2': '加载中'}, [])],
-        ['services/recognition.py:1502', function_ref('executors/default.py','_recognize')])
+        [function_ref('services/recognition.py','_recognize_ocr'), function_ref('executors/default.py','_recognize')])
     add('OCR点击范围中心', '识别“确定”成功时由 OCR 自带的正则点击请求一次左键操作。坐标取识别范围中心，不定位单个文字框。勿再串联一次鼠标点击。',
         [ocr('确定', 正则点击=True, 正则点击输入模式='前台模式', 正则点击注入模型='普通键鼠')], [],
         [case('命中', {'2': '确定'}, ['左键 (180,140)']), case('未命中', {'2': '取消'}, [])],
-        ['services/recognition.py:1613', function_ref('executors/default.py','_regex_click_if_enabled')])
+        [function_ref('services/recognition.py','_recognize_ocr'), function_ref('executors/default.py','_regex_click_if_enabled')])
     add('图片命中后传递中心', '将图片结果的中心位置传给鼠标卡片，由正则线触发单击。确认-90 表示相似度阈值 90%，模拟命中点与识别范围中心不同。',
         [image, mouse], [edge(2, '正则', 3), data(2, 3)],
         [case('模板命中', {'2': True}, ['左键 (214,132)']), case('未匹配', {'2': False}, [])],
-        ['services/recognition.py:1101', 'services/recognition.py:1471', 'services/input_actions.py:798'],
+        [function_ref('services/recognition.py','_recognize_image'), function_ref('services/recognition.py','_validated_hits'), function_ref('services/input_actions.py','_run_mouse')],
         resources=['示例素材/确认.png 是占位路径，实际使用前需在图片卡片中重新选择模板并确认识别范围。'])
     add('颜色识别后执行', '在 (180,140) 比较颜色，各通道容差为 4。匹配时按 A，偏差越界时不操作。',
         [color, key('A')], [edge(2, '正则', 3)],
         [case('红通道差 4', {'2': '#16AB34'}, ['按键 A']), case('红通道差 5', {'2': '#17AB34'}, [])],
-        ['services/recognition.py:846', 'services/recognition.py:2864'])
+        [function_ref('services/recognition.py','_recognize_color'), function_ref('services/recognition.py','_x2d38')])
     add('变化检测与分支', '在 5 秒限时内从“准备中”变为“就绪”则按 A，否则按 B。模拟直接提供变化卡片的判断结果，不验证帧间状态机。',
         [change, key('A'), key('B')], [edge(2, '正则', 3), edge(2, '负则', 4)],
         [case('发生变化', {'2': True}, ['按键 A']), case('超时未变化', {'2': False}, ['按键 B'])],
-        ['services/recognition.py:1649', function_ref('executors/default.py','_recognize')], positions={4: (760, 300)})
+        [function_ref('services/recognition.py','_recognize_change'), function_ref('executors/default.py','_recognize')], positions={4: (760, 300)})
     add('识别失败后有限重试', '负则回到自身的循环口，连线上设置 3 次重试。加上首次识别，最多识别 4 次。正则立即结束重试并按 F。',
         [ready, key('F')], [loop(2, '负则', 3), edge(2, '正则', 3)],
         [case('第三次成功', {'2': ['等待', '等待', '就绪']}, ['按键 F'], count={'2': 3}),
@@ -144,7 +144,7 @@ def catalog():
     add('提取数字并计算', '输入纯数字文本 x，参数中转计算 (x+10)/2，键盘卡片消费计算后的文本。带单位的混合文本不能直接计算。',
         [extract, number, keyboard_text], relay_links,
         [case('纯数字', {'2': '14'}, ['输入文本 12']), case('全角数字', {'2': '２１'}, ['输入文本 15.5'])],
-        ['number_parameters.py:67', 'services/input_actions.py:485'], positions=relay_pos)
+        ['number_parameters.py:67', function_ref('services/input_actions.py','_run_keyboard')], positions=relay_pos)
     add('多条件组合识别', '组合要求 OCR 与颜色同时命中。正则线触发鼠标，#1 参数传出第一位 OCR 成员的识别范围中心。任一失败时不点击。',
         [group('组合', ocr(参数传出=True, 传输范围中心=True), color), mouse],
         [edge(2, '正则', 3), data(2, 3, '#1 参数')],

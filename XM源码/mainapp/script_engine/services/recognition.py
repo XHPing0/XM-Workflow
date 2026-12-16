@@ -18,7 +18,7 @@ import time
 from types import MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
-from mainapp.script_engine.cancellation import CancellationToken
+from mainapp.script_engine.cancellation import CancelledError, CancellationToken
 from mainapp.script_engine import telemetry
 from . import shared
 from mainapp.script_engine.detection import detector, wait_poll, local_clock
@@ -77,6 +77,92 @@ def _x31cb():
 def _x10c1(token: Optional[CancellationToken]) -> None:
     if token is not None:
         token.throw_if_cancelled()
+
+
+def _valid_frame(image, width, height):
+    return (image is not None and not image.isNull() and
+            (image.width(), image.height()) == (width, height))
+
+
+def _client_bounds(capture, hwnd):
+    if not hwnd:
+        return None
+    bounds = _xa53d(hwnd)
+    if bounds is None:
+        area = capture.get_client_rect_screen(hwnd)
+        if area is not None:
+            bounds = (area.x(), area.y(), area.width(), area.height())
+    if not bounds or min(bounds[2:]) <= 0:
+        raise shared.Unavailable("无法获取截图窗口的客户区，请检查窗口状态。")
+    return bounds
+
+
+def _client_region(capture, hwnd, x, y, width, height):
+    """A failed background request may retry the same client, never the desktop."""
+    if not hwnd or min(x, y) < 0 or min(width, height) <= 0:
+        raise shared.Unavailable("后台采集需要有效的目标窗口和客户区范围。")
+    try:
+        from mainapp.worker.capture.wgc_capture import capture_client_region
+        image = capture_client_region(hwnd, x, y, width, height)
+    except CancelledError:
+        raise
+    except Exception:
+        image = None
+    if _valid_frame(image, width, height):
+        return image
+    try:
+        client = capture.capture_window_client(hwnd)
+        if client is None or client.isNull():
+            raise shared.Unavailable("窗口采集失败，未取得目标窗口画面。")
+        if x + width > client.width() or y + height > client.height():
+            raise shared.Unavailable("截图范围超出客户区，请重新框选。")
+        image = client.copy(x, y, width, height)
+    except (shared.Unavailable, CancelledError):
+        raise
+    except Exception as exc:
+        raise shared.Unavailable("窗口采集失败，请检查目标窗口。") from exc
+    if not _valid_frame(image, width, height):
+        raise shared.Unavailable("截图区域无效或尺寸不符。")
+    telemetry.fallback("capture", "region", "client")
+    return image
+
+
+def _validated_hits(result, engine="图片"):
+    if not isinstance(result, dict) or result.get("error") or not isinstance(result.get("hits"), list):
+        raise shared.Unavailable(f"{engine}识别失败，请检查素材、模型和识别参数。")
+    hits = result["hits"]
+    if any(not isinstance(item, dict) for item in hits):
+        raise shared.Unavailable(f"{engine}识别结果格式无效。")
+    return hits
+
+
+def infer_ocr(engine, pixels, token=None):
+    """Use the detector if the direct pass fails or finds no text. An empty reading is valid."""
+    if not callable(engine):
+        raise shared.Unavailable("OCR 文字识别引擎不可用。")
+    if pixels is None:
+        raise shared.Unavailable("OCR 画面转换失败。")
+    failed = False
+    for direct in (True, False):
+        _x10c1(token)
+        try:
+            options = {"use_det": False} if direct else {}
+            result = telemetry.call("inference_ms", engine, pixels, **options)
+            lines = result.txts
+            text = "\n".join(str(t) for t in lines if str(t).strip()) if lines is not None else ""
+        except CancelledError:
+            raise
+        except Exception as exc:
+            if not direct:
+                raise shared.Unavailable("OCR 推理失败，请检查识别引擎。") from exc
+            failed = True
+            continue
+        if direct and not text:
+            continue
+        _x10c1(token)
+        if not direct and failed:
+            telemetry.fallback("ocr", "recognize", "detect")
+        return result, text
 
 
 def _local_qimage_to_bgr(img) -> Any:
@@ -185,10 +271,6 @@ def _xa112(params: Mapping[str, Any]) -> str:
     return engine if engine in (_afd('KHK8x++OSNVcZl6N'), _afd('l5VRbpSZDLx7BA==')) else _afd('KHK8x++OSNVcZl6N')
 
 
-
-
-_xadfb = (_afd('t7VxTi1cwj2Q475fsAMEIO5fWt8gZgw='), _afd('t7VxTi1cwj2A44RtrB4WP+FR'),
-                       _afd('t7VxTi1cwj2A44Ruqhk6MOBDWNo='), _afd('t7VxTi1cwj2A44RsqgwBCelXX9Inbg=='))
 
 
 def _x46a2(hwnd: int, client_xywh) -> Optional[Tuple[int, int, int, int]]:
@@ -536,11 +618,7 @@ def _yolo_cond_hit(cond: Mapping[str, Any], region_img, env,
         except Exception:
             img_in = region_img
         res = _yolo_match_region(params, env, img_in)
-        if not isinstance(res, dict) or res.get('error'):
-            if shared.enabled():
-                raise shared.Unavailable("目标模型无有效识别结果，请检查模型及类别。")
-            return None
-        hits = res.get('hits') or []
+        hits = _validated_hits(res, "图片目标模型")
         if with_overlay and isinstance(cond, dict):
             # 界面上的「叠加到目标窗口」对侦测卡同样有意义: 看不清它到底框到了
             # 什么的时候, 这是唯一能现场取证的东西。失败一律不影响判定。
@@ -555,11 +633,13 @@ def _yolo_cond_hit(cond: Mapping[str, Any], region_img, env,
         if not hits:
             return None
         best = res.get('best_hit') or hits[0]
-        return best if isinstance(best, dict) else None
+        if not isinstance(best, dict):
+            raise shared.Unavailable("图片模型返回的目标格式无效。")
+        return best
+    except (shared.Unavailable, CancelledError):
+        raise
     except Exception as exc:
-        if shared.enabled():
-            raise shared.Unavailable(f"模型识别失败，无法判定条件。{exc}") from exc
-        return None
+        raise shared.Unavailable("图片模型识别失败，无法判定条件。") from exc
 
 
 class RecognitionService:
@@ -814,7 +894,7 @@ class RecognitionService:
         if params.get("绑定目标窗口") and isinstance(params.get("目标窗口"),Mapping) and "xm_capture" in params["目标窗口"]:
             from ..capture_profile import guard_window
             guard_window(params,env.bound_hwnd())
-        if shared.enabled() and (params.get("绑定目标窗口") or env.target_window) and not env.bound_hwnd():
+        if (params.get("绑定目标窗口") or env.target_window) and not env.bound_hwnd():
             raise shared.Unavailable("绑定的窗口已失效，请重新绑定。")
 
         rec_mode = ensure_str(
@@ -855,6 +935,8 @@ class RecognitionService:
 
         coord_pairs = _parse_coords(coords_text)
         groups = _parse_color_groups(colors_text, color_mode)
+        if not groups or any(not group or any(not _x3163(tok) for tok in group) for group in groups):
+            raise shared.Unavailable("颜色值无效，请重新取色。")
 
 
 
@@ -871,17 +953,15 @@ class RecognitionService:
 
         range_text = ensure_str(params.get(_afd('JnWbxPqaRdVmakC0'), ""), default="")
         range_parsed = parse_text_rect(range_text)
+        if range_text.strip() and range_parsed is None:
+            raise shared.Unavailable("颜色识别范围无效，请重新框选。")
         if range_parsed is not None:
             return self._recognize_color_range(range_parsed, groups, base_tol,
                                                reverse, rec_mode, env, token,
                                                coord_pairs, params)
 
         if not coord_pairs:
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): _afd('q7dtVQtuzjaK/b9pqwwRM/w='), _afd('o7tpQhpUyQaV4LJusR4='): [], _afd('vLtqfh9Q2TqN'): False})
-        if not groups:
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): _afd('q7dtVQtuzjaJ4Klz'), _afd('o7tpQhpUyQaV4LJusR4='): [], _afd('vLtqfh9Q2TqN'): False})
+            raise shared.Unavailable("缺少有效的颜色取色坐标。")
 
         hwnd = env.bound_hwnd()
         per_point: List[Dict[str, Any]] = []
@@ -895,6 +975,8 @@ class RecognitionService:
             pt_ok, info = _x35f6(cx, cy, tokens, base_tol,
                                              rec_mode=rec_mode, hwnd=hwnd,
                                              capture=self._capture)
+            if info.get("actual") is None:
+                raise shared.Unavailable("颜色取色失败，无法读取指定像素。")
             per_point.append(info)
             raw_match = bool(raw_match and pt_ok)
 
@@ -909,26 +991,9 @@ class RecognitionService:
 
         point_space = CoordinateSpace.CLIENT if hwnd > 0 else CoordinateSpace.SCREEN
         if matched:
-            try:
-                first = per_point[0]
-                cx = int(first.get(_afd('tg=='), 0))
-                cy = int(first.get(_afd('tw=='), 0))
-                if point_space == CoordinateSpace.CLIENT and rec_mode != _afd('K0qTxP2BS/FEameP'):
-                    client_xywh = _xa53d(int(hwnd)) if hwnd > 0 else None
-                    if client_xywh is None:
-                        try:
-                            c2 = self._capture.get_client_rect_screen(int(hwnd))
-                            if c2 is not None:
-                                client_xywh = (int(c2.x()), int(c2.y()),
-                                               int(c2.width()), int(c2.height()))
-                        except Exception:
-                            client_xywh = None
-                    if client_xywh is not None:
-                        cx = int(cx) - int(client_xywh[0])
-                        cy = int(cy) - int(client_xywh[1])
-                out_fields[_afd('o7tpQhpUyQaV4LJusQ==')] = PointValue(point_space, cx, cy)
-            except Exception:
-                pass
+            # Bound samples are already in client coordinates. Only the capture added the origin.
+            first = per_point[0]
+            out_fields["matched_point"] = PointValue(point_space, int(first["x"]), int(first["y"]))
 
         packet = make_action_packet(
             fields=out_fields,
@@ -973,9 +1038,6 @@ class RecognitionService:
 
 
 
-        if not groups:
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): _afd('q7dtVQtuzjaJ4Klz'), _afd('o7tpQhpUyQaV4LJusR4='): [], _afd('vLtqfh9Q2TqN'): False})
         x, y, w, h = rect
 
         try:
@@ -985,15 +1047,7 @@ class RecognitionService:
         except Exception:
             pass
         hwnd = env.bound_hwnd()
-        client_xywh = _xa53d(int(hwnd)) if hwnd > 0 else None
-        if hwnd > 0 and client_xywh is None:
-            try:
-                client_xywh = self._capture.get_client_rect_screen(int(hwnd))
-                if client_xywh is not None:
-                    client_xywh = (int(client_xywh.x()), int(client_xywh.y()),
-                                   int(client_xywh.width()), int(client_xywh.height()))
-            except Exception:
-                client_xywh = None
+        client_xywh = _client_bounds(self._capture, hwnd)
         if hwnd > 0 and client_xywh is not None:
             cx0, cy0, _, _ = client_xywh
             screen_rect = to_rect(int(cx0) + int(x), int(cy0) + int(y), int(w), int(h),
@@ -1005,13 +1059,11 @@ class RecognitionService:
         _x10c1(token)
         region_img = self._capture_region_image(rec_mode, int(hwnd), int(x), int(y),
                                                 int(w), int(h), screen_rect)
-        if region_img is None or getattr(region_img, _afd('p6lTVB5d'), lambda: True)():
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): _afd('rbttVQdDyAaD7rJsoAk=')})
+        if not _valid_frame(region_img, w, h):
+            raise shared.Unavailable("颜色截图失败或尺寸不符。")
         bgr = _local_qimage_to_bgr(region_img)
         if bgr is None:
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): _afd('rbttVQdDyAaD7rJsoAk=')})
+            raise shared.Unavailable("颜色识别无法读取原始像素。")
 
 
         rel_points: List[Tuple[int, int]] = []
@@ -1105,19 +1157,11 @@ class RecognitionService:
         rect_text = ensure_str(params.get(_afd('JnWbxPqaRdVmakC0'), ""), default="")
 
         hwnd = env.bound_hwnd()
-        client_xywh = _xa53d(int(hwnd)) if hwnd > 0 else None
-        if hwnd > 0 and client_xywh is None:
-            try:
-                client_xywh = self._capture.get_client_rect_screen(int(hwnd))
-                if client_xywh is not None:
-                    client_xywh = (int(client_xywh.x()), int(client_xywh.y()),
-                                   int(client_xywh.width()), int(client_xywh.height()))
-            except Exception:
-                client_xywh = None
+        client_xywh = _client_bounds(self._capture, hwnd)
 
         rect_parsed = parse_text_rect(rect_text)
         rect_from_param = rect_parsed is not None
-        if rect_parsed is None and engine == _afd('l5VRbpSZDLx7BA=='):
+        if not rect_text.strip() and engine == _afd('l5VRbpSZDLx7BA=='):
 
 
 
@@ -1145,14 +1189,7 @@ class RecognitionService:
         if img_test is None:
             raise NodeExecutionError(_afd('p7d8Rhdu2TyW+/ttqgkQOuoWQ9AjfAgQort/TRcRyzaXr7JtpAoAdv1TVdElZAANp7Vz'))
 
-        capture_window_client_image = getattr(img_test, _afd('kbl8UQZE3zy6+LJuoQISCexaX9ssfjYQo7t6RA=='), None)
-        grab_region_image = getattr(img_test, _afd('kb1vQBBu3zyC5rRumgQIN+hT'), None)
-        match_templates = getattr(img_test, _afd('kbd8VRFZ8i2A4qtspBkAJQ=='), None)
-        get_client_rect_screen = getattr(img_test, _afd('kb14VS1SwTCA4a9ftwgGItBFVcwnbwc='), None)
-        is_capture_full_window_image = getattr(img_test, _afd('kbNufhFQ3S2Q/b5foxgJOtBBX9AmZR4mp7d8Rhc='), None)
-        client_to_window_offset = getattr(img_test, _afd('kblxSBdf2QaR4IR3rAMBOfhpWdgkeQwN'), None)
-        qimage_to_bgr = getattr(img_test, _afd('kat0TBNWyAaR4IRioh8='), None)
-        split_name_similarity = getattr(img_test, _afd('kaltTRtF8jeE4r5ftgQIP+NXRNc2cw=='), None)
+        match_templates = getattr(img_test, "_match_templates", None)
         if not callable(match_templates):
             raise NodeExecutionError(_afd('p7d8Rhdu2TyW+/VfqAwRNedpQtsvegUYur9uARtCjSyL7q1hrAEENONT'))
 
@@ -1218,105 +1255,23 @@ class RecognitionService:
             if not templates:
                 raise ResourceMissingError(_afd('p7d8RhcR2TyI/7dhsQgWduFZQp4kZRwXquA9Tx0RxC2A4qggrANFsxSI0TfF7+HuJnu1'))
 
-        # 前台模式抓的是桌面合成画面: 本软件自己的窗口 (编辑器 / 各卡片的设置窗) 压在上面
-        # 就会被原样抓进来, 然后统一报"未找到匹配图片"。先判遮挡, 被自己挡住时改走目标
-        # 窗口自身的抓法 (WGC, 与后台模式同一支); 没绑定窗口就明确报错, 不静默抓错画面。
-        _occl_note = ''
-        capture_start = time.perf_counter_ns()
-        if shared.enabled():
-            region_img = shared.region(self._capture, rec_mode, hwnd, x, y, w, h, screen_rect, defer=True)
-        else:
-            region_img = None
-            if rec_mode != _afd('K0qTxP2BS/FEameP') or int(hwnd or 0) <= 0:
-                try:
-                    from mainapp.worker.capture import occlusion as _occ
-                    _alt, _occl_info = _occ.capture_region_avoiding_self(
-                        (int(screen_rect.x), int(screen_rect.y),
-                         int(screen_rect.width), int(screen_rect.height)),
-                        target_hwnd=int(hwnd or 0),
-                        client_xywh=tuple(client_xywh) if client_xywh is not None else None)
-                except Exception:
-                    _alt, _occl_info = None, {}
-                try:
-                    _alt_null = bool(_alt is None or _alt.isNull())
-                except Exception:
-                    _alt_null = True
-                if not _alt_null:
-                    region_img = _alt
-                    _occl_note = ('注意: 识别范围被本软件窗口挡住 (%s), 已自动改用目标窗口自身抓图。'
-                                  % str(_occl_info.get('occluders') or ''))
-                elif _occl_info.get('occluded'):
-                    return RecognitionOutcome(False, ParameterPacket.empty(),
-                                              {_afd('q6hvTgA='): _afd('vL9+ThVfxC2M4LVftwgGItBZQ8odZQ8mrbZ0RBxF'),
-                                               'rect_error': 'self_occluded',
-                                               'rect_error_message': ('识别范围被本软件自己的窗口挡住了: %s'
-                                                                      % str(_occl_info.get('occluders') or ''))})
-            if rec_mode == _afd('K0qTxP2BS/FEameP') and hwnd > 0:
-
-
-                try:
-                    from mainapp.worker.capture.wgc_capture import capture_client_region
-                    region_img = capture_client_region(int(hwnd), int(x), int(y), int(w), int(h))
-                except Exception:
-                    region_img = None
-                if (region_img is None
-                        or getattr(region_img, _afd('p6lTVB5d'), lambda: True)()) \
-                        and callable(capture_window_client_image):
-
-                    client_img = capture_window_client_image(int(hwnd))
-                    if client_img is not None and (not getattr(client_img, _afd('p6lTVB5d'), lambda: True)()):
-                        off_x = off_y = 0
-                        try:
-                            if callable(is_full) and callable(client_to_window_offset) and \
-                                    is_full(int(hwnd), int(client_img.width()),
-                                            int(client_img.height())):
-
-
-                                off = client_to_window_offset(int(hwnd),
-                                                              int(client_img.width()),
-                                                              int(client_img.height())) or (0, 0)
-                                off_x, off_y = int(off[0]), int(off[1])
-                        except Exception:
-                            pass
-                        try:
-                            from PySide6.QtCore import QRect as _QR
-                        except Exception:
-                            _QR = None
-                        if _QR is not None:
-                            try:
-                                clip = _QR(0, 0, int(client_img.width()), int(client_img.height()))
-                                want = _QR(int(x) + int(off_x), int(y) + int(off_y),
-                                           int(w), int(h)).intersected(clip)
-                                if want.isValid() and not want.isEmpty():
-                                    region_img = client_img.copy(want)
-                            except Exception:
-                                region_img = None
-            if region_img is None and rec_mode == _afd('K0qTxP2BS/FEameP') and hwnd > 0 and client_xywh is not None:
-
-
-                _cx0, _cy0, _cw0, _ch0 = client_xywh
-                _ix0 = max(0, int(x))
-                _iy0 = max(0, int(y))
-                _ix1 = min(int(_cw0), int(x) + int(w))
-                _iy1 = min(int(_ch0), int(y) + int(h))
-                if int(_ix1) <= int(_ix0) or int(_iy1) <= int(_iy0):
-                    return RecognitionOutcome(False, ParameterPacket.empty(),
-                                              {_afd('q6hvTgA='): _afd('vL9+ThVfxC2M4LVftwgGItBZQ8odZQ8mrbZ0RBxF')})
-            if region_img is None and callable(grab_region_image):
-                try:
-                    from PySide6.QtCore import QRect as _QR
-                    qrect = _QR(int(screen_rect.x), int(screen_rect.y),
-                                int(screen_rect.width), int(screen_rect.height))
-                except Exception:
-                    qrect = None
-                try:
-                    region_img = grab_region_image(qrect) if qrect is not None else None
-                except Exception:
-                    region_img = None
-        telemetry.duration("capture_ms", capture_start)
+        # With a screen-space legacy sample, use the normalized offset for client capture too.
+        if client_xywh is not None:
+            x, y = screen_rect.x - client_xywh[0], screen_rect.y - client_xywh[1]
+        _occl_note = ""
+        region_img = None
+        if not shared.enabled() and rec_mode != "后台模式":
+            from mainapp.worker.capture import occlusion
+            alt, info = occlusion.capture_region_avoiding_self(
+                (screen_rect.x, screen_rect.y, w, h), target_hwnd=int(hwnd or 0), client_xywh=client_xywh)
+            if info.get("occluded"):
+                if not hwnd or not _valid_frame(alt, w, h):
+                    raise shared.Unavailable("截图范围被 XM 窗口挡住，请移开或绑定目标窗口。")
+                region_img = alt
+                _occl_note = "识别范围被 XM 窗口挡住，已改用目标窗口自身画面。"
+                telemetry.fallback("capture", "screen", "window")
         if region_img is None:
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): _afd('rbttVQdDyAaD7rJsoAk=')})
+            region_img = self._read_region(rec_mode, hwnd, x, y, w, h, screen_rect, defer=True)
 
         _x10c1(token)
 
@@ -1334,36 +1289,25 @@ class RecognitionService:
         except Exception:
             pass
         shared.publish(region_img)
-        if engine == _afd('l5VRbpSZDLx7BA=='):
-            match_result = telemetry.call("inference_ms", _yolo_match_region, params, env, region_img)
-        elif precise:
-            from .. import color_match
-            match_result = telemetry.call("inference_ms", color_match.match, region_img, templates,
-                                          check=lambda: _x10c1(token))
-        else:
-            match_result = telemetry.call("inference_ms", match_templates, region_img, templates, index=node_index)
-        if engine == _afd('l5VRbpSZDLx7BA=='):
-
-
-
-
-            _publish_yolo_overlay(env, params, screen_rect, region_img, match_result)
+        try:
+            if engine == "YOLO模型":
+                match_result = telemetry.call("inference_ms", _yolo_match_region, params, env, region_img)
+            elif precise:
+                from .. import color_match
+                match_result = telemetry.call("inference_ms", color_match.match, region_img, templates,
+                                              check=lambda: _x10c1(token))
+            else:
+                match_result = telemetry.call("inference_ms", match_templates, region_img, templates, index=node_index)
+        except (CancelledError, shared.Unavailable):
+            raise
+        except Exception as exc:
+            raise shared.Unavailable("图片识别异常，请检查模板或模型。") from exc
         _x10c1(token)
-        if isinstance(match_result, dict) and match_result.get(_afd('q6hvTgA=')):
-            err = str(match_result.get(_afd('q6hvTgA=')) or _afd('o7tpQhpuyziM475k'))
-
-
-
-            if engine == _afd('l5VRbpSZDLx7BA==') and err.startswith(_xadfb):
-                raise NodeExecutionError(_afd('p7d8RhcR3zyG4LxurBkMOeEWHucNRiZQ9Po=') + err)
-            return RecognitionOutcome(False, ParameterPacket.empty(),
-                                      {_afd('q6hvTgA='): err})
-
-        best_hit = match_result.get(_afd('rL9uVS1ZxC0=')) if isinstance(match_result, dict) else None
-        best_any = match_result.get(_afd('rL9uVS1QwyA=')) if isinstance(match_result, dict) else None
-        hits = match_result.get(_afd('prNpUg==')) if isinstance(match_result, dict) else []
-        if not isinstance(hits, list):
-            hits = []
+        hits = _validated_hits(match_result, "图片目标模型" if engine == "YOLO模型" else "图片")
+        if engine == "YOLO模型":
+            _publish_yolo_overlay(env, params, screen_rect, region_img, match_result)
+        best_hit = match_result.get("best_hit")
+        best_any = match_result.get("best_any")
         raw_match = bool(hits)
         matched = (not raw_match) if reverse else raw_match
 
@@ -1562,15 +1506,7 @@ class RecognitionService:
         x, y, w, h = rect_parsed
 
         hwnd = env.bound_hwnd()
-        client_xywh = _xa53d(int(hwnd)) if hwnd > 0 else None
-        if hwnd > 0 and client_xywh is None:
-            try:
-                client_xywh = self._capture.get_client_rect_screen(int(hwnd))
-                if client_xywh is not None:
-                    client_xywh = (int(client_xywh.x()), int(client_xywh.y()),
-                                   int(client_xywh.width()), int(client_xywh.height()))
-            except Exception:
-                client_xywh = None
+        client_xywh = _client_bounds(self._capture, hwnd)
         if hwnd > 0 and client_xywh is not None:
             cx, cy, _, _ = client_xywh
             screen_rect = to_rect(int(cx) + int(x), int(cy) + int(y), int(w), int(h),
@@ -2220,76 +2156,30 @@ class RecognitionService:
             # (都返回帧内坐标, 位移由调用方算), 只是测点方式不同: 模板靠相关,
             # 这里靠学出来的检测器 —— 所以模板过期/图标换皮都不影响它。
             # 没命中就给 None, 方向环照旧走"这一拍没有读数"的老路 (不猜、不补)。
-            try:
-                if not self._yolo_frame_cond_ok(cond, region_img, env,
-                                                with_overlay=True):
-                    return None
-            except shared.Unavailable:
-                raise
-            except Exception:
+            if not self._yolo_frame_cond_ok(cond, region_img, env, with_overlay=True):
                 return None
             _c = getattr(self._yolo_evidence, "center", None)
             if _c is None:
                 return None
             return (int(_c[0]), int(_c[1]))
-        if detect_type == _afd('K0Gjxvu2'):
+        if detect_type == "图片":
+            result = self._condition_matches(cond, region_img, env)
+            if not result["hits"]:
+                return None
+            best = result.get("best_hit") or result["hits"][0]
             try:
-                img_test = _xa17a()
-            except Exception:
-                img_test = None
-            if img_test is None:
-                if shared.enabled():
-                    raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-                return None
-            try:
-                templates, _attempted, _missing = _x2d38(
-                    cond, env, img_test,
-                    cache=self._template_cache, cache_lock=self._template_cache_lock,
-                )
-            except Exception:
-                templates = []
-            if not templates:
-                if shared.enabled():
-                    raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-                return None
-            try:
-                match_templates = getattr(img_test, _afd('kbd8VRFZ8i2A4qtspBkAJQ=='), None)
-                if not callable(match_templates):
-                    if shared.enabled():
-                        raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-                    return None
-                res = match_templates(region_img, templates)
-            except Exception:
-                if shared.enabled():
-                    raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-                return None
-            if not isinstance(res, dict) or res.get(_afd('q6hvTgA=')):
-                if shared.enabled():
-                    raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-                return None
-            best = res.get(_afd('rL9uVS1ZxC0='))
-            if not isinstance(best, dict):
-                return None
-            try:
-                rx, ry, rw, rh = best.get(_afd('vL9+VQ=='), (0, 0, 0, 0))
-                rx, ry, rw, rh = int(rx), int(ry), int(rw), int(rh)
-            except Exception:
-                return None
+                rx, ry, rw, rh = map(int, best["rect"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise shared.Unavailable("图片侦测返回的目标框无效。") from exc
             if rw <= 0 or rh <= 0:
-                return None
+                raise shared.Unavailable("图片侦测返回的目标框尺寸无效。")
             return (rx + rw // 2, ry + rh // 2)
 
-        try:
-            bgr = _local_qimage_to_bgr(region_img)
-        except Exception:
-            bgr = None
+        bgr = _local_qimage_to_bgr(region_img)
         if bgr is None:
-            return None
-        try:
-            import numpy as np
-            import cv2
-        except Exception:
-            return None
+            raise shared.Unavailable("颜色侦测无法读取原始像素。")
+        import numpy as np
+        import cv2
         color_text = ensure_str(cond.get(_afd('JlOvxPKN'), ""), default="")
         norm = ""
         for tok in _xa968(color_text):
@@ -2298,13 +2188,8 @@ class RecognitionService:
                 norm = n
                 break
         if not norm:
-            return None
-        try:
-            er = int(norm[1:3], 16)
-            eg = int(norm[3:5], 16)
-            eb = int(norm[5:7], 16)
-        except Exception:
-            return None
+            raise shared.Unavailable("颜色侦测缺少有效色值。")
+        er, eg, eb = (int(norm[i:i+2], 16) for i in (1,3,5))
         tol = (
             _xa9d0(cond.get(_afd('nD+zmJeGAw=='), 0)),
             _xa9d0(cond.get(_afd('iT+zmJeGAw=='), 0)),
@@ -2320,45 +2205,32 @@ class RecognitionService:
             if float(m.get(_afd('o+ot'), 0)) < 3:
                 return None
             return (int(m[_afd('o+st')] / m[_afd('o+ot')]), int(m[_afd('o+os')] / m[_afd('o+ot')]))
-        except Exception:
-            return None
+        except Exception as exc:
+            raise shared.Unavailable("颜色侦测失败，无法计算方向。") from exc
+
+    def _condition_matches(self, cond, region_img, env):
+        try:
+            img_test = _xa17a()
+            templates, _, missing = _x2d38(
+                cond, env, img_test, cache=self._template_cache, cache_lock=self._template_cache_lock)
+            if missing or not templates:
+                raise shared.Unavailable("图片侦测缺少有效模板，请检查素材。")
+            if cond.get("原图精确匹配") is True:
+                from .. import color_match
+                match = color_match.match
+            else:
+                match = img_test._match_templates
+            result = telemetry.call("inference_ms", match, region_img, templates)
+        except (shared.Unavailable, CancelledError):
+            raise
+        except Exception as exc:
+            raise shared.Unavailable("图片侦测加载或识别失败。") from exc
+        _validated_hits(result)
+        return result
 
     def _image_cond_ok(self, cond: Mapping[str, Any], region_img: Any,
                        env: RuntimeEnvironment) -> bool:
-        try:
-            img_test = _xa17a()
-        except Exception:
-            img_test = None
-        if img_test is None:
-            if shared.enabled():
-                raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-            return False
-        try:
-            templates, _attempted, _missing = _x2d38(
-                cond, env, img_test,
-                cache=self._template_cache, cache_lock=self._template_cache_lock,
-            )
-        except Exception:
-            templates = []
-        if not templates:
-            if shared.enabled():
-                raise shared.Unavailable("缺少有效图片模板。")
-            return False
-        try:
-            match_templates = getattr(img_test, _afd('kbd8VRFZ8i2A4qtspBkAJQ=='), None)
-            if not callable(match_templates):
-                if shared.enabled():
-                    raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-                return False
-            res = match_templates(region_img, templates)
-        except Exception:
-            if shared.enabled():
-                raise shared.Unavailable("模板加载或识别失败，无法判断目标状态。")
-            return False
-        if shared.enabled() and (not isinstance(res, dict) or res.get("error")):
-            raise shared.Unavailable("图片识别失败，无法用于条件判断。")
-        hits = res.get(_afd('prNpUg=='), []) if isinstance(res, dict) else []
-        raw = bool(hits)
+        raw = bool(self._condition_matches(cond, region_img, env)["hits"])
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         return (not raw) if reverse else raw
 
@@ -2383,14 +2255,11 @@ class RecognitionService:
 
     def _yolo_frame_cond_ok(self, cond: Mapping[str, Any], region_img, env,
                             with_overlay: bool = False) -> bool:
-        # 没选模型 = 这一条没配置: **不要**去碰屏幕/推理, 直接算没命中。
         self._yolo_evidence.center = None
         self._yolo_evidence.rect = None
         self._yolo_evidence.score = None
         if not str(cond.get("YOLO模型", "") or "").strip():
-            if shared.enabled():
-                raise shared.Unavailable("缺少目标模型。")
-            return False
+            raise shared.Unavailable("图片侦测缺少目标模型。")
         raw = self._yolo_cond_ok(cond, region_img, env, with_overlay=with_overlay)
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         if reverse and bool(cond.get(_afd('kaNyTR1uxCq6+7pyoggR'), False)):
@@ -2401,10 +2270,7 @@ class RecognitionService:
         judge = ensure_str(cond.get(_afd('K1K5x+ScS/FEameP'), _afd('K1aYxOKa')), default=_afd('K1aYxOKa'))
         if judge not in (_afd('K1aYxOKa'), _afd('KXeUxci/'), _afd('K366xci/'), _afd('K2qSxci/'), _afd('K366xci/SvRsa2GO'), _afd('K2qSxci/SvRsa2GO')):
             judge = _afd('K1aYxOKa')
-        try:
-            res = _x3a21(_afd('K1K5x+ScSuJ2aUWc'), judge, text, cond)
-        except Exception:
-            res = {}
+        res = _x3a21("判断结果", judge, text, cond)
         raw = bool(res.get(_afd('o7tpQhpUyQ=='), False))
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         return (not raw) if reverse else raw
@@ -2413,8 +2279,8 @@ class RecognitionService:
                        hwnd: int, cx: int, cy: int) -> bool:
         color_text = ensure_str(cond.get(_afd('JlOvxPKN'), ""), default="")
         groups = _parse_color_groups(color_text, _afd('K1eIxvCISNZzZ1Ky'))
-        if not groups or not groups[0]:
-            return False
+        if not groups or not groups[0] or any(not _x3163(tok) for tok in groups[0]):
+            raise shared.Unavailable("颜色侦测缺少有效色值。")
         tol = (
             _xa9d0(cond.get(_afd('nD+zmJeGAw=='), 0)),
             _xa9d0(cond.get(_afd('iT+zmJeGAw=='), 0)),
@@ -2427,194 +2293,48 @@ class RecognitionService:
         reverse = ensure_bool(cond.get(_afd('K1WQxOKgSNFBaU2t'), False), default=False)
         return (not pt_ok) if reverse else pt_ok
 
-    @telemetry.timed("capture_ms")
-    def _capture_region_image(self, rec_mode: str, hwnd: int,
-                              x: int, y: int, w: int, h: int,
+    def _capture_region_image(self, rec_mode: str, hwnd: int, x: int, y: int, w: int, h: int,
                               screen_rect: Any) -> Any:
+        # runtime_debug observes this method for change detection and color regions.
+        return self._read_region(rec_mode, hwnd, x, y, w, h, screen_rect, defer=False)
+
+    @telemetry.timed("capture_ms")
+    def _read_region(self, rec_mode, hwnd, x, y, w, h, screen_rect, *, defer):
         if shared.enabled():
-            return shared.region(self._capture, rec_mode, hwnd, x, y, w, h, screen_rect)
-        region_img = None
-        if rec_mode == _afd('K0qTxP2BS/FEameP') and int(hwnd) > 0:
-            try:
-                from mainapp.worker.capture.wgc_capture import capture_client_region
-                region_img = capture_client_region(int(hwnd), int(x), int(y), int(w), int(h))
-            except Exception:
-                region_img = None
-            if region_img is None or (hasattr(region_img, _afd('p6lTVB5d')) and region_img.isNull()):
-                try:
-                    img_test = _xa17a()
-                    cap = getattr(img_test, _afd('kbl8UQZE3zy6+LJuoQISCexaX9ssfjYQo7t6RA=='), None)
-                    if callable(cap):
-                        client_img = cap(int(hwnd))
-                        if client_img is not None and (not getattr(client_img, _afd('p6lTVB5d'), lambda: True)()):
-                            off_x = off_y = 0
-                            try:
-                                is_full = getattr(img_test, _afd('kbNufhFQ3S2Q/b5foxgJOtBBX9AmZR4mp7d8Rhc='), None)
-                                offset_fn = getattr(img_test, _afd('kblxSBdf2QaR4IR3rAMBOfhpWdgkeQwN'), None)
-                                if callable(is_full) and callable(offset_fn):
-                                    if is_full(int(hwnd), int(client_img.width()),
-                                               int(client_img.height())):
-                                        off = offset_fn(int(hwnd), int(client_img.width()),
-                                                        int(client_img.height())) or (0, 0)
-                                        off_x, off_y = int(off[0]), int(off[1])
-                            except Exception:
-                                pass
-                            try:
-                                from PySide6.QtCore import QRect as _QR
-                            except Exception:
-                                _QR = None
-                            if _QR is not None:
-                                clip = _QR(0, 0, int(client_img.width()), int(client_img.height()))
-                                want = _QR(int(x) + int(off_x), int(y) + int(off_y),
-                                           int(w), int(h)).intersected(clip)
-                                if want.isValid() and not want.isEmpty():
-                                    region_img = client_img.copy(want)
-                except Exception:
-                    region_img = None
-        if region_img is None and screen_rect is not None:
-            try:
-                img_test = _xa17a()
-                grab = getattr(img_test, _afd('kb1vQBBu3zyC5rRumgQIN+hT'), None)
-                if callable(grab):
-                    from PySide6.QtCore import QRect as _QR
-                    qrect = _QR(int(screen_rect.x), int(screen_rect.y),
-                                int(screen_rect.width), int(screen_rect.height))
-                    region_img = grab(qrect)
-            except Exception:
-                region_img = None
-        return region_img
+            frame = shared.region(self._capture, rec_mode, hwnd, x, y, w, h, screen_rect, defer=defer)
+        elif rec_mode == "后台模式":
+            frame = _client_region(self._capture, hwnd, x, y, w, h)
+        else:
+            if screen_rect is None:
+                raise shared.Unavailable("截图范围无效。")
+            if hwnd:
+                left, top, width, height = _client_bounds(self._capture, hwnd)
+                if (min(x,y) < 0 or x+w > width or y+h > height or
+                        (left+x, top+y) != (screen_rect.x, screen_rect.y)):
+                    raise shared.Unavailable("截图范围越过目标窗口边界或窗口已移动。")
+            frame = self._capture.capture_screen_region(screen_rect.x, screen_rect.y, w, h)
+        if not _valid_frame(frame, w, h):
+            raise shared.Unavailable("截图失败或画面尺寸不符，请检查采集范围。")
+        return frame
 
     def _ocr_invoke(self, screen_rect: RectValue, rec_mode: str, hwnd: int,
                     local_x: int, local_y: int, local_w: int, local_h: int,
                     token: Optional[CancellationToken]) -> str:
         engine = self._acquire_ocr_engine()
-        if engine is None:
-            if shared.enabled():
-                raise shared.Unavailable("文字识别引擎不可用。")
-            return ""
+        if not callable(engine):
+            raise shared.Unavailable("OCR 文字识别引擎不可用。")
         _x10c1(token)
-
-        capture_start = time.perf_counter_ns()
-        if shared.enabled():
-            region_img = shared.region(self._capture, rec_mode, hwnd, local_x, local_y,
-                                       local_w, local_h, screen_rect, defer=True)
-        else:
-            region_img: Any = None
-            if rec_mode == _afd('K0qTxP2BS/FEameP') and int(hwnd) > 0:
-
-                try:
-                    from mainapp.worker.capture.wgc_capture import capture_client_region
-                    region_img = capture_client_region(int(hwnd), int(local_x), int(local_y),
-                                                       int(local_w), int(local_h))
-                except Exception:
-                    region_img = None
-                if (region_img is None
-                        or getattr(region_img, _afd('p6lTVB5d'), lambda: True)()):
-
-                    try:
-                        client_img = self._capture.capture_window_client(int(hwnd))
-                    except Exception:
-                        client_img = None
-                    if client_img is not None and (not getattr(client_img, _afd('p6lTVB5d'), lambda: True)()):
-                        off_x = off_y = 0
-                        try:
-                            ocr_mod = _x31cb()
-                        except Exception:
-                            ocr_mod = None
-                        img_test_mod = None
-                        try:
-                            img_test_mod = _xa17a()
-                        except Exception:
-                            img_test_mod = None
-                        is_full = None
-                        offset_fn = None
-                        if img_test_mod is not None:
-                            is_full = getattr(img_test_mod, _afd('kbNufhFQ3S2Q/b5foxgJOtBBX9AmZR4mp7d8Rhc='), None)
-                            offset_fn = getattr(img_test_mod, _afd('kblxSBdf2QaR4IR3rAMBOfhpWdgkeQwN'), None)
-                        if ocr_mod is not None:
-                            is_full = is_full or getattr(ocr_mod, _afd('kbNufhFQ3S2Q/b5foxgJOtBBX9AmZR4mp7d8Rhc='), None)
-                            offset_fn = offset_fn or getattr(ocr_mod, _afd('kblxSBdf2QaR4IR3rAMBOfhpWdgkeQwN'), None)
-                        try:
-                            if callable(is_full) and callable(offset_fn) and \
-                                    is_full(int(hwnd), int(client_img.width()), int(client_img.height())):
-
-
-                                off = offset_fn(int(hwnd), int(client_img.width()),
-                                                int(client_img.height())) or (0, 0)
-                                off_x, off_y = int(off[0]), int(off[1])
-                        except Exception:
-                            pass
-                        try:
-                            from PySide6.QtCore import QRect as _QR
-                        except Exception:
-                            _QR = None
-                        if _QR is not None:
-                            try:
-                                clip = _QR(0, 0, int(client_img.width()), int(client_img.height()))
-                                fx = int(local_x) + int(off_x)
-                                fy = int(local_y) + int(off_y)
-                                want = _QR(int(fx), int(fy),
-                                           int(local_w), int(local_h)).intersected(clip)
-                                if want.isValid() and not want.isEmpty():
-                                    region_img = client_img.copy(want)
-                            except Exception:
-                                region_img = None
-            if region_img is None:
-                try:
-                    region_img = self._capture.capture_screen_region(
-                        int(screen_rect.x), int(screen_rect.y),
-                        int(screen_rect.width), int(screen_rect.height),
-                    )
-                except Exception:
-                    region_img = None
-        telemetry.duration("capture_ms", capture_start)
-        if region_img is None or getattr(region_img, "isNull", lambda: True)():
-            return ""
-
-        try:
-            from mainapp.script_engine import coord_scale
-            if coord_scale.is_active():
-                region_img = coord_scale.scale_qimage_to_author(region_img)
-        except Exception:
-            pass
+        region_img = self._read_region(rec_mode, hwnd, local_x, local_y, local_w, local_h,
+                                       screen_rect, defer=True)
+        from mainapp.script_engine import coord_scale
+        if coord_scale.is_active():
+            region_img = coord_scale.scale_qimage_to_author(region_img)
         shared.publish(region_img)
         _x10c1(token)
-
-        try:
-            img_test_mod = _xa17a()
-        except Exception:
-            img_test_mod = None
-        try:
-            ocr_mod = _x31cb()
-        except Exception:
-            ocr_mod = None
-        bgr = _xbdf1(img_test_mod, ocr_mod, region_img)
-        if bgr is None:
-            if shared.enabled():
-                raise shared.Unavailable("文字识别画面转换失败。")
-            return ""
-        _x10c1(token)
-
-        try:
-            res = telemetry.call("inference_ms", engine, bgr, use_det=False)
-        except Exception:
-            res = None
-        if res is None or not getattr(res, _afd('uqJpUg=='), None):
-            try:
-                res = telemetry.call("inference_ms", engine, bgr)
-            except Exception:
-                res = None
-        if res is None:
-            if shared.enabled():
-                raise shared.Unavailable("OCR 推理失败。")
-            return ""
-        txts = getattr(res, _afd('uqJpUg=='), None)
-        if not txts:
-            return ""
-        try:
-            return _afd('xA==').join(str(t) for t in list(txts) if str(t).strip())
-        except Exception:
-            return ""
+        # Keep the OCR observer after scaling, matching the actual inference input.
+        bgr = _xbdf1(None, None, region_img)
+        _, text = infer_ocr(engine, bgr, token)
+        return text
 
     def _acquire_ocr_engine(self) -> Any:
         engine = self._ocr_engine_instance
@@ -2748,7 +2468,7 @@ def _x3163(text: str) -> str:
         if _xb651.match(right or ""):
             base = left.strip()
             return _x3163(base)
-        return _x3163(s)
+        return ""
     if s.startswith(_afd('7Q==')):
         s2 = s[1:]
     else:
@@ -2873,76 +2593,22 @@ def _x35f6(cx: int, cy: int, tokens: List[str],
 def _grab_pixel_color(cx: int, cy: int, *, rec_mode: str, hwnd: int,
                       capture: WindowCapture) -> Optional[Tuple[int, int, int]]:
     if shared.enabled():
-        color = shared.region(capture, rec_mode, hwnd, cx, cy, 1, 1).pixelColor(0, 0)
-        return color.red(), color.green(), color.blue()
-    try:
-        if rec_mode == _afd('K0qTxP2BS/FEameP') and hwnd > 0:
-            client_img = capture.capture_window_client(int(hwnd))
-            if client_img is not None and (not getattr(client_img, _afd('p6lTVB5d'), lambda: True)()):
-                try:
-                    off_x = off_y = 0
-                    try:
-                        from mainapp.worker.shibiecesi import image_test
-                        is_full = getattr(image_test, _afd('kbNufhFQ3S2Q/b5foxgJOtBBX9AmZR4mp7d8Rhc='), None)
-                        offset_fn = getattr(image_test, _afd('kblxSBdf2QaR4IR3rAMBOfhpWdgkeQwN'), None)
-                        if callable(is_full) and callable(offset_fn):
-                            if is_full(int(hwnd), int(client_img.width()),
-                                       int(client_img.height())):
-
-
-                                off = offset_fn(int(hwnd), int(client_img.width()),
-                                                int(client_img.height())) or (0, 0)
-                                off_x, off_y = int(off[0]), int(off[1])
-                    except Exception:
-                        pass
-                    fx = int(cx) + int(off_x)
-                    fy = int(cy) + int(off_y)
-                    if 0 <= fx < int(client_img.width()) and 0 <= fy < int(client_img.height()):
-                        c = client_img.pixelColor(int(fx), int(fy))
-                        return (int(c.red()), int(c.green()), int(c.blue()))
-                except Exception:
-                    pass
-            client_xywh = capture.get_client_rect_screen(int(hwnd))
-            if client_xywh is not None:
-                try:
-                    sx = int(client_xywh.x()) + int(cx)
-                    sy = int(client_xywh.y()) + int(cy)
-                except Exception:
-                    sx = int(cx)
-                    sy = int(cy)
-                try:
-                    img = capture.capture_screen_region(int(sx), int(sy), 1, 1)
-                except Exception:
-                    img = None
-                if img is not None and (not getattr(img, _afd('p6lTVB5d'), lambda: True)()):
-                    c = img.pixelColor(0, 0)
-                    return (int(c.red()), int(c.green()), int(c.blue()))
-            return None
-
-
-        grab_x = int(cx)
-        grab_y = int(cy)
-        if int(hwnd or 0) > 0:
-            try:
-                client_xywh = capture.get_client_rect_screen(int(hwnd))
-            except Exception:
-                client_xywh = None
-            if client_xywh is not None:
-                try:
-                    grab_x = int(client_xywh.x()) + int(cx)
-                    grab_y = int(client_xywh.y()) + int(cy)
-                except Exception:
-                    pass
-        try:
-            img = capture.capture_screen_region(int(grab_x), int(grab_y), 1, 1)
-        except Exception:
-            img = None
-        if img is not None and (not getattr(img, _afd('p6lTVB5d'), lambda: True)()):
-            c = img.pixelColor(0, 0)
-            return (int(c.red()), int(c.green()), int(c.blue()))
-        return None
-    except Exception:
-        return None
+        image = shared.region(capture, rec_mode, hwnd, cx, cy, 1, 1)
+    elif rec_mode == "后台模式":
+        image = _client_region(capture, hwnd, cx, cy, 1, 1)
+    else:
+        if hwnd:
+            area = capture.get_client_rect_screen(hwnd)
+            if area is None or not (0 <= cx < area.width() and 0 <= cy < area.height()):
+                raise shared.Unavailable("颜色取色失败，无法定位目标窗口内的点。")
+            cx, cy = cx + area.x(), cy + area.y()
+        image = capture.capture_screen_region(cx, cy, 1, 1)
+    if not _valid_frame(image, 1, 1):
+        raise shared.Unavailable("颜色取色失败，未取得指定像素。")
+    color = image.pixelColor(0, 0)
+    if not color.isValid():
+        raise shared.Unavailable("颜色取色失败，像素无效。")
+    return color.red(), color.green(), color.blue()
 
 
 def _scan_range_pattern(bgr, rel_points, groups, base_tol):
@@ -3368,13 +3034,12 @@ def _resolve_recognition_rect(rec_mode: str, hwnd: int,
                                    int(rect.width()), int(rect.height()))
                 except Exception:
                     client_xywh = None
-    if hwnd > 0 and client_xywh is not None:
+    if hwnd > 0:
+        if client_xywh is None:
+            raise shared.Unavailable("截图失败，无法定位目标窗口。")
         cx, cy, _, _ = client_xywh
-        try:
-            return to_rect(int(cx) + int(x), int(cy) + int(y), int(w), int(h),
-                           CoordinateSpace.SCREEN)
-        except Exception:
-            pass
+        return to_rect(int(cx) + int(x), int(cy) + int(y), int(w), int(h),
+                       CoordinateSpace.SCREEN)
     return to_rect(int(x), int(y), int(w), int(h), CoordinateSpace.SCREEN)
 
 

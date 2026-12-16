@@ -76,8 +76,8 @@
   },
   "resources": [],
   "sources": [
-    "XM源码/mainapp/script_engine/services/recognition.py:846",
-    "XM源码/mainapp/script_engine/services/recognition.py:2864"
+    "XM源码/mainapp/script_engine/services/recognition.py:917",
+    "XM源码/mainapp/script_engine/services/recognition.py:2835"
   ],
   "status": "已验证",
   "validation": {

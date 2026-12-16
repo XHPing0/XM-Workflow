@@ -16,6 +16,7 @@ from mainapp.zujian.interface_editor import button,footer
 from .trigger_panel import HandlerWidget,choices,columns,fill,handler_choices,tab
 
 NAMES = {k:v[0] for k,v in cfg.RULES.items()}
+INCIDENT_NAMES = {**NAMES, "node_failure":"卡片执行失败"}
 STATES = {"pending":"已触发","logged":"仅记录","recovering":"恢复中","waiting":"待人工接管",
           "stopped":"已终止","cancelled":"已取消","recovered":"已恢复"}
 MEDIA = {"not_recording":"未开启录制","recording_stopped":"录制已停止","quota_exhausted":"空间不足",
@@ -297,6 +298,8 @@ def status_text(row):
 def summary(row):
     sections = [row["reason"],f"工作流　{row['name']}　版本 {row['source_revision'][:10]}",
                 f"发生时间　{row['t_ms']/1000:.3f} 秒　　步骤 {row.get('node_id') or '—'}　　场景 {row.get('scene_id') or '未知'}"]
+    if row.get("code"):
+        sections += ["错误编号　"+row["code"],"建议　"+row.get("advice","")]
     for item in row["hits"]:
         sections.append(f"{NAMES.get(item['rule_id'],item['rule_id'])}　{item['value']} / {item['threshold']} {item['unit']}")
     progress = row.get("last_progress") or {}
@@ -330,7 +333,7 @@ class Incidents(QDialog):
         top.setContentsMargins(16,16,16,16)
         top.setSpacing(10)
         row = QHBoxLayout()
-        self.kind = choices({"":"全部规则",**NAMES})
+        self.kind = choices({"":"全部规则",**INCIDENT_NAMES})
         self.state = choices({"":"全部状态",**STATES})
         self.when = choices({"":"全部日期","1":"今天","7":"最近七天","30":"最近三十天"})
         self.search = QLineEdit()
@@ -405,7 +408,7 @@ class Incidents(QDialog):
                      for k in ("name","recording_id","session_id","incident_id"))]
         self.table.blockSignals(True)
         fill(self.table,[(r["name"],datetime.fromtimestamp(r["created_at"]).strftime("%Y-%m-%d %H:%M:%S"),
-            NAMES.get(r["rule_id"],r["rule_id"]),r.get("node_id") or "—",status_text(r),
+            INCIDENT_NAMES.get(r["rule_id"],r["rule_id"]),r.get("node_id") or "—",status_text(r),
             MEDIA.get(r.get("evidence"),"不可用")) for r in self.rows])
         if self.rows:
             self.table.selectRow(next((i for i,r in enumerate(self.rows) if r["incident_id"]==current),0))

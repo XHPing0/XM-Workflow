@@ -45,7 +45,8 @@ def runtime(session):
 def event_row(row):
     item = pick(row, "seq t_ms kind state node_id invocation_id recording_id")
     item.update(pick(row["details"], "node_type duration_ms matched scene_id frame_id trigger_id "
-                     "rule_id checkpoint_id call_id phase workflow_revision"))
+                     "rule_id checkpoint_id call_id phase workflow_revision "
+                     "code severity reason advice stage primary secondary suppressed"))
     return item
 
 
